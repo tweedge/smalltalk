@@ -5,13 +5,13 @@
 # L4T 36 driver (CUDA 12.6) cannot load), so the runtime is built from source at
 # a pinned tag and packaged as a wheel for the service venv.
 #
-# Output: /opt/super-soaker/cache/onnxruntime_gpu-<ver>-cp310-*.whl
+# Output: /opt/smalltalk/cache/onnxruntime_gpu-<ver>-cp310-*.whl
 set -euo pipefail
 
 ORT_VERSION="1.22.0"                                   # pinned: matches kk-onnx validation
 ORT_TAG="v${ORT_VERSION}"
-SRC_ROOT="${SRC_ROOT:-/opt/super-soaker/build}"
-CACHE_DIR="${CACHE_DIR:-/opt/super-soaker/cache}"
+SRC_ROOT="${SRC_ROOT:-/opt/smalltalk/build}"
+CACHE_DIR="${CACHE_DIR:-/opt/smalltalk/cache}"
 . "$(dirname "${BASH_SOURCE[0]}")/limit-jobs.sh"   # JOBS guard: 1 default, 2 max, >2 needs --force
 
 CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"

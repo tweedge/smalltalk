@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# super-soaker bootstrap.sh — provision a bare NVIDIA Jetson (L4T r36.x) into a
+# smalltalk bootstrap.sh — provision a bare NVIDIA Jetson (L4T r36.x) into a
 # running three-service voice stack:
 #
 #   1-stt-wyoming-whisper-tiny      Wyoming STT  tcp/10300
-#   2-llm-llama.cpp-super-soaker-managed
+#   2-llm-llama.cpp-smalltalk-managed
 #                                   OpenAI API   tcp/8080  (LFM3-1.7B + DSpark)
 #   3-tts-wyoming-kokoro-82m        Wyoming TTS  tcp/10210
 #
 # Everything is built locally at pinned versions and installed natively (no
-# Docker): one shared toolchain in /opt/super-soaker, models in
-# /var/lib/super-soaker, three systemd services that start on boot, power
+# Docker): one shared toolchain in /opt/smalltalk, models in
+# /var/lib/smalltalk, three systemd services that start on boot, power
 # mode set to MAXN_SUPER (clocks boost under load, scale down at idle —
 # nothing is pinned).
 #
@@ -19,7 +19,7 @@
 # option is simpler to run and maintain, and it is the best fit measured today.
 #
 # Usage:  sudo ./bootstrap.sh [--skip-build] [--no-reboot] [--force-jobs]
-#   --skip-build   reuse wheels/binaries already in /opt/super-soaker/cache
+#   --skip-build   reuse wheels/binaries already in /opt/smalltalk/cache
 #   --no-reboot    do not reboot at the end (services start anyway)
 #   --force-jobs   allow JOBS>2 (dangerous on 8 GB devices — see below)
 # Build parallelism is RAM-critical: the compilers (especially nvcc for ONNX
@@ -34,12 +34,12 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INSTALL_ROOT="/opt/super-soaker"
+INSTALL_ROOT="/opt/smalltalk"
 CACHE_DIR="${INSTALL_ROOT}/cache"
-MODEL_DIR="/var/lib/super-soaker/models"
-STT_DIR="/var/lib/super-soaker/stt"
-TTS_DIR="/var/lib/super-soaker/tts"
-SERVICE_USER="super-soaker"
+MODEL_DIR="/var/lib/smalltalk/models"
+STT_DIR="/var/lib/smalltalk/stt"
+TTS_DIR="/var/lib/smalltalk/tts"
+SERVICE_USER="smalltalk"
 
 SKIP_BUILD=0
 DO_REBOOT=1
@@ -105,7 +105,7 @@ fi
 # ---- 2. service user + directories ----------------------------------------
 log "creating ${SERVICE_USER} user and directory layout"
 id -u "${SERVICE_USER}" >/dev/null 2>&1 || \
-    useradd --system --create-home --home-dir /var/lib/super-soaker \
+    useradd --system --create-home --home-dir /var/lib/smalltalk \
         --shell /usr/sbin/nologin "${SERVICE_USER}"
 # GPU access on L4T r36 needs TWO groups:
 #   video  — /dev/nvhost-* and /dev/nvgpu/igpu0/* device nodes
@@ -115,8 +115,8 @@ id -u "${SERVICE_USER}" >/dev/null 2>&1 || \
 usermod -aG video,render "${SERVICE_USER}" 2>/dev/null || true
 
 mkdir -p "${INSTALL_ROOT}" "${CACHE_DIR}" "${MODEL_DIR}" "${STT_DIR}" "${TTS_DIR}"
-mkdir -p /etc/super-soaker
-chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/super-soaker
+mkdir -p /etc/smalltalk
+chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/smalltalk
 
 # ---- 3. pinned native builds ----------------------------------------------
 if [ "${SKIP_BUILD}" = "1" ]; then
@@ -147,7 +147,7 @@ python3 -m venv "${INSTALL_ROOT}/venv-stt"
     "wyoming-faster-whisper==3.3.1"
 # replace the CPU-only ctranslate2 that pip pulled in with our CUDA build
 "${INSTALL_ROOT}/venv-stt/bin/pip" install --no-cache-dir -q --force-reinstall --no-deps "${CT2_WHEEL}"
-# the locally built ctranslate2 wheel links against /opt/super-soaker/ctranslate2/lib
+# the locally built ctranslate2 wheel links against /opt/smalltalk/ctranslate2/lib
 export LD_LIBRARY_PATH="${INSTALL_ROOT}/ctranslate2/lib:${LD_LIBRARY_PATH:-}"
 
 log "  TTS venv (kokoro-onnx 0.5.0 + CUDA onnxruntime)"
@@ -200,7 +200,7 @@ log "  LLM: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0 drafter"
 # STT+TTS resident. The drafter is the community DSpark-Q8_0 for LFM3
 # (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI publishes DSpark only for
 # LFM2.5, and this is the matched pair that loads and measures a warm-path
-# win on this box (see PERFORMANCE.md).
+# win on this box (see docs/PERFORMANCE.md).
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452"
@@ -225,7 +225,7 @@ snapshot_download("Systran/faster-whisper-tiny")
 print("  whisper tiny cached")
 EOF
 
-chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/super-soaker
+chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/smalltalk
 
 # ---- 6. install service code + config -------------------------------------
 log "installing service code into ${INSTALL_ROOT}/services"
@@ -260,7 +260,7 @@ write_env() {
 # legacy file is rewritten wholesale to restore the validated budget (160)
 # rather than patched. REASONING_BUDGET_MESSAGE is also healed into env files
 # that predate it. No model/profile switch exists.
-LLM_ENV=/etc/super-soaker/llm.env
+LLM_ENV=/etc/smalltalk/llm.env
 if [ -f "$LLM_ENV" ] && grep -q "^LLM_MODEL=" "$LLM_ENV"; then
     echo "  legacy multi-profile $LLM_ENV detected; rewriting for the fixed model"
     rm -f "$LLM_ENV"
@@ -270,7 +270,7 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^REASONING_BUDGET_MESSAGE=" "$LLM_ENV"; then
     rm -f "$LLM_ENV"
 fi
 write_env "$LLM_ENV" \
-    "# super-soaker LLM tuning (see notes/03-final-config.md and notes/08-lfm3-frontier.md)" \
+    "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
     "# One fixed model: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0, draft-dspark+ngram-mod." \
     "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=q8_0" \
     "SPEC=auto" "CACHE_REUSE=256" "PRIO=2" \
@@ -284,20 +284,20 @@ write_env "$LLM_ENV" \
     "# REASONING_BUDGET_MESSAGE is required: injected before the end-of-" \
     "# thinking tag when the budget force-closes a draft." \
     "#CTX=32768"
-write_env /etc/super-soaker/stt.env \
-    "# super-soaker STT tuning" \
+write_env /etc/smalltalk/stt.env \
+    "# smalltalk STT tuning" \
     "PORT=10300" "MODEL=tiny" "LANGUAGE=en" "COMPUTE_TYPE=int8" "BEAM_SIZE=5" \
     "SELF_TEST=on"
-write_env /etc/super-soaker/tts.env \
-    "# super-soaker TTS tuning" \
+write_env /etc/smalltalk/tts.env \
+    "# smalltalk TTS tuning" \
     "WYOMING_PORT=10210" "KOKORO_QUANTIZATION=fp16" "KOKORO_VOICE=af_heart" \
     "KOKORO_SPEED=1.0" "KOKORO_GPU_MEM_MB=1024" \
-    "KOKORO_MODEL_DIR=/var/lib/super-soaker/tts" "SELF_TEST=on"
+    "KOKORO_MODEL_DIR=/var/lib/smalltalk/tts" "SELF_TEST=on"
 
 # ---- 7. system config: no service pages in swap, MAXN_SUPER power mode -----
 log "applying system configuration (swap policy, power mode)"
-cat > /etc/sysctl.d/90-super-soaker.conf <<'EOF'
-# super-soaker: keep voice-stack latency deterministic.
+cat > /etc/sysctl.d/90-smalltalk.conf <<'EOF'
+# smalltalk: keep voice-stack latency deterministic.
 # Services are also pinned with MemorySwapMax=0; this discourages the kernel
 # from pushing anything anonymous (incl. the LLM) to zram under pressure.
 vm.swappiness=10
@@ -310,7 +310,7 @@ sysctl --system >/dev/null
 # constant idle power on an always-on box. nvpmodel MAXN_SUPER does NOT lock
 # clocks; it only raises the ceilings.) The mode persists in
 # /var/lib/nvpmodel and NVIDIA's stock nvpmodel.service re-applies it on
-# every boot — no super-soaker unit involved.
+# every boot — no smalltalk unit involved.
 MODE_ID="$(awk -F'[= >]' '/POWER_MODEL/ && /NAME=MAXN_SUPER/ {for(i=1;i<=NF;i++) if($i=="ID") print $(i+1)}' /etc/nvpmodel.conf | head -1)"
 if [ -z "${MODE_ID}" ]; then
     # fall back to whatever mode is the highest-power one currently set
@@ -321,25 +321,25 @@ else
     nvpmodel -m "${MODE_ID}"
 fi
 
-cp "${REPO_DIR}/systemd/super-soaker-stt.service" /etc/systemd/system/
-cp "${REPO_DIR}/systemd/super-soaker-llm.service" /etc/systemd/system/
-cp "${REPO_DIR}/systemd/super-soaker-tts.service" /etc/systemd/system/
+cp "${REPO_DIR}/systemd/smalltalk-stt.service" /etc/systemd/system/
+cp "${REPO_DIR}/systemd/smalltalk-llm.service" /etc/systemd/system/
+cp "${REPO_DIR}/systemd/smalltalk-tts.service" /etc/systemd/system/
 # the old clock-lock unit/script are gone: purge them from installed nodes
-if [ -f /etc/systemd/system/super-soaker-clocks.service ]; then
-    log "removing stale unit super-soaker-clocks.service (clock pinning removed)"
-    systemctl disable --now super-soaker-clocks.service >/dev/null 2>&1 || true
-    rm -f /etc/systemd/system/super-soaker-clocks.service
+if [ -f /etc/systemd/system/smalltalk-clocks.service ]; then
+    log "removing stale unit smalltalk-clocks.service (clock pinning removed)"
+    systemctl disable --now smalltalk-clocks.service >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/smalltalk-clocks.service
 fi
 rm -f "${INSTALL_ROOT}/deps/lock-clocks.sh"
 systemctl daemon-reload
-systemctl enable super-soaker-llm.service \
-                  super-soaker-stt.service \
-                  super-soaker-tts.service
+systemctl enable smalltalk-llm.service \
+                  smalltalk-stt.service \
+                  smalltalk-tts.service
 
 log "starting services"
-systemctl restart super-soaker-llm.service
-systemctl restart super-soaker-stt.service
-systemctl restart super-soaker-tts.service
+systemctl restart smalltalk-llm.service
+systemctl restart smalltalk-stt.service
+systemctl restart smalltalk-tts.service
 
 # ---- 8. wait for healthy + self-tests -------------------------------------
 log "waiting for services to pass their built-in self-tests"
@@ -347,14 +347,14 @@ fail=0
 for svc in llm stt tts; do
     echo -n "  ${svc}: "
     for i in $(seq 1 240); do
-        state="$(systemctl is-active "super-soaker-${svc}.service" || true)"
+        state="$(systemctl is-active "smalltalk-${svc}.service" || true)"
         if [ "${state}" = "active" ] && \
-           journalctl -u "super-soaker-${svc}.service" --since "-10 min" -q 2>/dev/null | grep -q "self-test PASSED"; then
+           journalctl -u "smalltalk-${svc}.service" --since "-10 min" -q 2>/dev/null | grep -q "self-test PASSED"; then
             echo "OK"
             break
         fi
         if [ "$i" = "240" ]; then
-            echo "FAILED (see: journalctl -u super-soaker-${svc})"
+            echo "FAILED (see: journalctl -u smalltalk-${svc})"
             fail=1
         fi
         sleep 2
@@ -364,18 +364,18 @@ done
 
 # ---- 9. summary -----------------------------------------------------------
 log "done — service status"
-systemctl --no-pager --type=service status "super-soaker-*" 2>/dev/null | \
+systemctl --no-pager --type=service status "smalltalk-*" 2>/dev/null | \
     grep -E "^●|Active:|MemorySwapMax" || true
 free -h | head -3
 cat <<'EOF'
 
 [bootstrap] stack ready:
   STT  wyoming   tcp://<host>:10300   (1-stt-wyoming-whisper-tiny)
-  LLM  OpenAI    http://<host>:8080   (2-llm-llama.cpp-super-soaker-managed)
+  LLM  OpenAI    http://<host>:8080   (2-llm-llama.cpp-smalltalk-managed)
   TTS  wyoming   tcp://<host>:10210   (3-tts-wyoming-kokoro-82m)
 
-  logs:   journalctl -u super-soaker-{stt,llm,tts} -f
-  tests:  /opt/super-soaker/services/*/selftest.py
+  logs:   journalctl -u smalltalk-{stt,llm,tts} -f
+  tests:  /opt/smalltalk/services/*/selftest.py
   RAM:    all three services pinned with MemorySwapMax=0 (never swapped)
 EOF
 

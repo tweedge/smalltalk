@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker end-to-end self-test (stdlib only).
+"""smalltalk end-to-end self-test (stdlib only).
 
 Runs against a local OpenAI-compatible endpoint after boot:
   1. model list sanity

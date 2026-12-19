@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker TTS stress test (stdlib only).
+"""smalltalk TTS stress test (stdlib only).
 
 Hammers the Wyoming TTS with plausible assistant answers: short replies,
 medium paragraphs, a long multi-sentence answer, and the worst-case

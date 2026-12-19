@@ -1,22 +1,22 @@
 #!/bin/bash
-# super-soaker TTS service (native): Kokoro-82M via ONNX Runtime (CUDA), Wyoming.
+# smalltalk TTS service (native): Kokoro-82M via ONNX Runtime (CUDA), Wyoming.
 set -uo pipefail
 
-log() { echo "[super-soaker-tts] $*"; }
+log() { echo "[smalltalk-tts] $*"; }
 
 export WYOMING_PORT="${WYOMING_PORT:-10210}"
 export KOKORO_SPEED="${KOKORO_SPEED:-1.0}"
 export KOKORO_QUANTIZATION="${KOKORO_QUANTIZATION:-fp16}"
 export KOKORO_VOICE="${KOKORO_VOICE:-af_heart}"
 export KOKORO_GPU_MEM_MB="${KOKORO_GPU_MEM_MB:-1024}"
-export KOKORO_MODEL_DIR="${KOKORO_MODEL_DIR:-/var/lib/super-soaker/tts}"
-VENV="${VENV:-/opt/super-soaker/venv-tts}"
+export KOKORO_MODEL_DIR="${KOKORO_MODEL_DIR:-/var/lib/smalltalk/tts}"
+VENV="${VENV:-/opt/smalltalk/venv-tts}"
 SELF_TEST="${SELF_TEST:-on}"
 SELF_TEST_STRICT="${SELF_TEST_STRICT:-off}"
-SELFTEST="${SELFTEST:-/opt/super-soaker/services/3-tts-wyoming-kokoro-82m/selftest.py}"
+SELFTEST="${SELFTEST:-/opt/smalltalk/services/3-tts-wyoming-kokoro-82m/selftest.py}"
 
 log "quantization=$KOKORO_QUANTIZATION voice=$KOKORO_VOICE gpu_mem=${KOKORO_GPU_MEM_MB}MB port=$WYOMING_PORT"
-"$VENV/bin/python3" /opt/super-soaker/services/3-tts-wyoming-kokoro-82m/kokoro_wyoming.py &
+"$VENV/bin/python3" /opt/smalltalk/services/3-tts-wyoming-kokoro-82m/kokoro_wyoming.py &
 SERVER_PID=$!
 trap 'log "shutting down"; kill $SERVER_PID 2>/dev/null; exit 0' TERM INT
 

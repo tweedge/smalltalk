@@ -4,7 +4,7 @@
  
  // Host function: returns the max batch size for the current arch+type at runtime.
  int get_mmvq_mmid_max_batch(ggml_type type, int cc) {
-+    // SUPER_SOAKER_ORIN_PATCH: on Orin (SM 8.7) MMQ-ids beats MMVQ-ids at batch
++    // SMALLTALK_ORIN_PATCH: on Orin (SM 8.7) MMQ-ids beats MMVQ-ids at batch
 +    // >= 2 for every MMQ-supported type, not only K-quants (upstream #28285
 +    // covered K-quants only; IQ/simple quants carry the same per-column dequant
 +    // tax in MMVQ). Measured on Orin Nano Super, 2026-10.
@@ -29,7 +29,7 @@
      }
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && cc == GGML_CUDA_CC_ORIN) {
          switch (type) { // tuned for Jetson Orin
-+            // SUPER_SOAKER_ORIN_PATCH: see get_mmvq_mmid_max_batch above.
++            // SMALLTALK_ORIN_PATCH: see get_mmvq_mmid_max_batch above.
 +            case GGML_TYPE_IQ1_S:   case GGML_TYPE_IQ1_M:
 +            case GGML_TYPE_IQ2_XXS: case GGML_TYPE_IQ2_XS: case GGML_TYPE_IQ2_S:
 +            case GGML_TYPE_IQ3_XXS: case GGML_TYPE_IQ3_S:

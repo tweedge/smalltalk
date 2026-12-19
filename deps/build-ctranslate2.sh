@@ -5,14 +5,14 @@
 # The PyPI ctranslate2 wheel for aarch64 is CPU-only, so this compiles from
 # source at a pinned tag (same approach as the old wyoming-whisper-gpu image).
 #
-# Output: /opt/super-soaker/cache/ctranslate2-<ver>-cp310-*.whl
+# Output: /opt/smalltalk/cache/ctranslate2-<ver>-cp310-*.whl
 set -euo pipefail
 
 CT2_VERSION="4.5.0"                                    # pinned
 CT2_TAG="v${CT2_VERSION}"
 CUDA_ARCH="${CUDA_ARCH:-87}"
-SRC_ROOT="${SRC_ROOT:-/opt/super-soaker/build}"
-CACHE_DIR="${CACHE_DIR:-/opt/super-soaker/cache}"
+SRC_ROOT="${SRC_ROOT:-/opt/smalltalk/build}"
+CACHE_DIR="${CACHE_DIR:-/opt/smalltalk/cache}"
 . "$(dirname "${BASH_SOURCE[0]}")/limit-jobs.sh"   # JOBS guard: 1 default, 2 max, >2 needs --force
 
 CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
@@ -47,7 +47,7 @@ git submodule update --init --recursive
 # ---- C++ library -----------------------------------------------------------
 cmake -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/opt/super-soaker/ctranslate2 \
+    -DCMAKE_INSTALL_PREFIX=/opt/smalltalk/ctranslate2 \
     -DWITH_CUDA=ON \
     -DWITH_CUDNN=ON \
     -DWITH_MKL=OFF \
@@ -65,14 +65,14 @@ python3 -m venv "${CACHE_DIR}/ct2-wheel-venv"
 "${CACHE_DIR}/ct2-wheel-venv/bin/pip" install --no-cache-dir -q setuptools wheel pybind11
 CT2_CUDA_ARCHS="${CUDA_ARCH}" \
 CT2_CUDA_ROOT="${CUDA_HOME}" \
-CTRANSLATE2_ROOT=/opt/super-soaker/ctranslate2 \
+CTRANSLATE2_ROOT=/opt/smalltalk/ctranslate2 \
 CMAKE_ARGS="-DWITH_CUDA=ON -DWITH_CUDNN=ON -DWITH_MKL=OFF -DWITH_OPENBLAS=ON \
             -DCUDA_TOOLKIT_ROOT_DIR=${CUDA_HOME} \
             -DCUDNN_INCLUDE_DIR=${CUDNN_STAGE}/include \
             -DCUDNN_LIBRARY=${CUDNN_STAGE}/lib/libcudnn.so \
             -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH}" \
-CFLAGS="-I/opt/super-soaker/ctranslate2/include" \
-LDFLAGS="-L/opt/super-soaker/ctranslate2/lib -Wl,-rpath,/opt/super-soaker/ctranslate2/lib" \
+CFLAGS="-I/opt/smalltalk/ctranslate2/include" \
+LDFLAGS="-L/opt/smalltalk/ctranslate2/lib -Wl,-rpath,/opt/smalltalk/ctranslate2/lib" \
 "${CACHE_DIR}/ct2-wheel-venv/bin/pip" wheel \
     --no-build-isolation --no-cache-dir \
     -w "${CACHE_DIR}" ./python

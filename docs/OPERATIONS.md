@@ -1,0 +1,75 @@
+# Operations
+
+How the shipped stack is laid out, how to run it day to day, and what to check when something breaks. Read this after the README's quick start.
+
+## Services
+
+- `services/1-stt-wyoming-whisper-tiny`: speech to text (Whisper tiny/en, CUDA) over Wyoming on `tcp/10300`, unit `smalltalk-stt.service`.
+- `services/2-llm-llama.cpp-smalltalk-managed`: text to text (LFM3-1.7B QAD-Q4_0 with the DSpark-Q8_0 drafter) over OpenAI HTTP on `tcp/8080`, unit `smalltalk-llm.service`.
+- `services/3-tts-wyoming-kokoro-82m`: text to speech (Kokoro-82M fp16, CUDA, streaming) over Wyoming on `tcp/10210`, unit `smalltalk-tts.service`.
+
+The numeric prefix encodes pipeline order and startup order. The LLM service directory stays model-agnostic; the model lives in `serve.sh` and `/etc/smalltalk/llm.env`.
+
+## How it works
+
+All three services start at boot, restart on failure, and run as the unprivileged `smalltalk` user in the `video` and `render` groups. Both groups matter: without `render`, CUDA silently reports zero devices and everything downstream fails with unhelpful errors.
+
+**STT** is [wyoming-faster-whisper](https://github.com/rhasspy/wyoming-faster-whisper) 3.3.1 on CUDA via a locally built CTranslate2, because the PyPI aarch64 wheel is CPU-only. It runs Whisper `tiny` with language fixed to `en`, int8 compute, and beam 5. On start it warms CUDA with two transcription round-trips, then runs its self-test.
+
+**LLM** is `llama-server` pinned at llama.cpp v0.9.0, the release that adds LFM3 support (LFM3 needs b11960 or newer), built with `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM` (the Jetson iGPU VMM workaround). `serve.sh` fixes the model to LFM3-1.7B QAD-Q4_0 with the DSpark-Q8_0 drafter, and `/etc/smalltalk/llm.env` tunes it. Speculation comma-combines `draft-dspark` and `ngram-mod`. The server runs a single slot because LFM2/LFM3 short-conv state corrupts under co-batching, and this stack has one caller anyway. It uses a q8_0 KV cache, `--cache-reuse 256` for the Home Assistant prefix, and a reasoning budget that keeps thinking bounded.
+
+**TTS** is [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) 0.5.0 on a locally built ONNX Runtime 1.22 with the CUDA execution provider. The Wyoming wrapper is vendored into the service directory, based on [nullable-eth/kokoro-wyoming](https://github.com/nullable-eth/kokoro-wyoming). It streams audio at the first sentence boundary, strips markdown, thinking blocks, tool JSON, and stray angle brackets before phonemization, and pre-sizes its CUDA arena with a full 503-phoneme batch at boot so no request can grow it into an OOM. Synthesis is serialized behind a lock; concurrent requests queue instead of fighting over the arena cap.
+
+## Day-2 operations
+
+```bash
+journalctl -u smalltalk-llm -f          # logs
+systemctl restart smalltalk-tts         # bounce one service
+free -h; swapon --show                  # RAM and swap picture
+for p in $(pgrep -f '/opt/smalltalk/services/.*/serve.sh'); do
+  grep -H VmSwap "/proc/$p/status"      # should be zero for every service
+done
+```
+
+On disk:
+
+```
+/opt/smalltalk/          builds, virtualenvs, service code, pinned wheels (cache/)
+/var/lib/smalltalk/      models and caches, owned by smalltalk
+/etc/smalltalk/          per-service env files (llm.env, stt.env, tts.env)
+/etc/systemd/system/     smalltalk-{llm,stt,tts}.service
+```
+
+The env files are the supported tuning surface. They are written once by `bootstrap.sh` and preserved on re-runs, so local edits survive. `REASONING_BUDGET`, `CTX`, `MODEL_PATH`, and `DRAFT_PATH` are the ones most people touch; `stt.env` and `tts.env` expose the model, beam size, voice, speed, and arena cap. See [Configuration](CONFIG.md) for every variable.
+
+Every service unit sets `MemorySwapMax=0`, and `bootstrap.sh` sets `vm.swappiness=10` in `/etc/sysctl.d/90-smalltalk.conf`. Nothing should be swapped by construction. If `VmSwap` is not zero, something is wrong; check `free -h` and whether another process is eating the budget.
+
+## Self-tests
+
+Each service ships a stdlib-only, end-to-end self-test that runs at every start (`SELF_TEST=on`) and can be run by hand:
+
+```bash
+sudo -u smalltalk /opt/smalltalk/venv-stt/bin/python3 \
+    /opt/smalltalk/services/1-stt-wyoming-whisper-tiny/selftest.py
+
+sudo -u smalltalk python3 \
+    /opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/selftest.py
+
+sudo -u smalltalk /opt/smalltalk/venv-tts/bin/python3 \
+    /opt/smalltalk/services/3-tts-wyoming-kokoro-82m/selftest.py
+```
+
+The STT test synthesizes "hello world" with espeak-ng and requires a non-empty transcript round trip. The LLM test checks the model list, warmup completions, streaming speed, forced and automatic tool calls like the ones `hass_local_openai_llm` uses, and prompt-cache behavior. The TTS test runs the text-sanitation unit tests, covers plain and streaming synthesis, and sends a worst-case 503-phoneme long-form batch, asserting 24 kHz audio, plausible duration, non-silence RMS, and a first streaming chunk under 3 seconds (10 seconds for the long-form gate).
+
+Set `SELF_TEST_STRICT=on` in an env file to make a failed self-test kill the service instead of only logging the failure.
+
+## Troubleshooting
+
+- **The build thrashes or the machine wedges.** You raised `JOBS`. Go back to 1, or 2 at most on this board.
+- **The LLM service exits at boot.** Check `journalctl -u smalltalk-llm` for a missing model file. The shipped pair is `LFM3-1.7B-QAD-Q4_0.gguf` plus `LFM3-1.7B-DSpark-Q8_0.gguf`; re-running `bootstrap.sh` fetches and hash-verifies them.
+- **CUDA reports zero devices.** The service user is missing the `video` or `render` group. Run `usermod -aG video,render smalltalk` and restart the services.
+- **A service is down or restart-looping.** Check its log, then run the matching self-test above by hand; it prints the actual failure instead of the systemd wrapper.
+- **The first reply after a restart is very slow.** That is a cold prompt cache. The static HA Assist prefix prefills at roughly 15 seconds cold versus 0.3 seconds warm; it is a one-time cost per context change.
+- **The TTS dies mid-answer.** Check whether the arena cap was lowered or a second synthesis was allowed to run concurrently. The default `KOKORO_GPU_MEM_MB=1024` is sized for a full 503-phoneme batch, and the service serializes synthesis for a reason.
+- **Home Assistant gets no tool calls.** Confirm the model alias from `/v1/models` and run the LLM self-test's tool-calling probe. The dense models occasionally map "turn on the lights" to `HassLightSet` instead of `HassTurnOn`; a nudge in HA's own tool descriptions is the fix, not a server change.
+- **Home Assistant hears nothing.** Confirm its Wyoming STT endpoint points at `tcp://<jetson-ip>:10300`, then run the STT self-test. If transcripts work but replies do not, check the LLM endpoint and the model alias.

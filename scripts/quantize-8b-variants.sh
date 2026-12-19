@@ -1,7 +1,7 @@
 #!/bin/bash
 # scripts/quantize-8b-variants.sh <variant> — build custom LFM2.5-8B-A1B quants
 # from BF16. This is the experimental record of the 2026-10 optimization
-# campaign (notes/04-decode-optimization-research.md); the shipped profile
+# campaign (see docs/PERFORMANCE.md); the shipped profile
 # stays on Unsloth UD-IQ2_M because every custom variant was quality-gated
 # against bench/ha_battery.json and none beat it on tool accuracy.
 #
@@ -10,7 +10,7 @@
 #   variants: min-bytes draft-fid q2k-experts prot-q2k prot-q3k prot-q40
 #             prot-q2k-plus prot-iq2m-fast tq-fast iq2xxs-fastconv iq2m-draftfid
 # Requires: LiquidAI LFM2.5-8B-A1B-BF16.gguf + unsloth imatrix in
-# /var/lib/super-soaker/models (bootstrap fetches none of these by default).
+# /var/lib/smalltalk/models (bootstrap fetches none of these by default).
 #
 # Variants (all keep attn_v/attn_output/embeddings high — quality levers):
 #   min-bytes   experts q2_0/q2_0/q4_0, shortconv q2_0, embd q4_k
@@ -22,8 +22,8 @@
 # Uses unsloth's 1.5M-token imatrix when present.
 set -euo pipefail
 VARIANT="${1:?usage: quantize_custom.sh min-bytes|draft-fid|q2k-experts|prot-q2k|prot-q40|prot-q3k|prot-q2k-plus|prot-iq2m-fast|tq-fast|iq2xxs-fastconv|iq2m-draftfid}"
-M=/var/lib/super-soaker/models
-Q=/opt/super-soaker/build/llama.cpp/build/bin/llama-quantize
+M=/var/lib/smalltalk/models
+Q=/opt/smalltalk/build/llama.cpp/build/bin/llama-quantize
 SRC="$M/LFM2.5-8B-A1B-BF16.gguf"
 IMAT="$M/imatrix_unsloth.gguf_file"
 OUT="$M/LFM2.5-8B-A1B-CUSTOM-${VARIANT}.gguf"

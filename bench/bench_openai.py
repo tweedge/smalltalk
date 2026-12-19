@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker real-world OpenAI-compatible benchmark suite (stdlib only).
+"""smalltalk real-world OpenAI-compatible benchmark suite (stdlib only).
 
 Measures what Home Assistant / hass_local_openai_llm actually experiences:
 TTFT, decode tok/s, prefill tok/s, multi-turn prompt-cache behavior,

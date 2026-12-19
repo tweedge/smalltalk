@@ -168,7 +168,7 @@ class KokoroEventHandler(AsyncEventHandler):
 
 
 def load_kokoro() -> Kokoro:
-    model_dir = os.environ.get("KOKORO_MODEL_DIR", "/var/lib/super-soaker/tts")
+    model_dir = os.environ.get("KOKORO_MODEL_DIR", "/var/lib/smalltalk/tts")
     quant = {"fp32": "kokoro-v1.0.onnx", "fp16": "kokoro-v1.0.fp16.onnx",
              "int8": "kokoro-v1.0.int8.onnx"}
     if KOKORO_QUANTIZATION not in quant:
