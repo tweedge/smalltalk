@@ -3,19 +3,19 @@
 #
 # Pin: v0.9.0 (cd959bae99) — the release that adds LFM3 support (llama.cpp
 # #31252, LFM3-1.7B needs >= b11960) and the LFM3 spec-decode plumbing (#31598).
-# It is the exact build validated by the super-soaker self-test/bench for the
+# It is the exact build validated by the smalltalk self-test/bench for the
 # `frontier` profile, and the LFM2.5 profiles pass their self-test on it too.
 # Flags mirror the original Dockerfile: FA_ALL_QUANTS + GRAPHS on, GGML_CUDA_NO_VMM=ON
 # (Jetson iGPU VMM crash workaround, llama.cpp #29142).
 #
-# Output: /opt/super-soaker/llama.cpp/{bin,lib,include}
+# Output: /opt/smalltalk/llama.cpp/{bin,lib,include}
 set -euo pipefail
 
 LLAMA_TAG="${LLAMA_TAG:-v0.9.0}"
 LLAMA_COMMIT="cd959bae99ff4bed22bef2604f45241c09bbb8c8"   # pinned: v0.9.0
 CUDA_ARCH="${CUDA_ARCH:-87}"
-SRC_ROOT="${SRC_ROOT:-/opt/super-soaker/build}"
-PREFIX="${PREFIX:-/opt/super-soaker/llama.cpp}"
+SRC_ROOT="${SRC_ROOT:-/opt/smalltalk/build}"
+PREFIX="${PREFIX:-/opt/smalltalk/llama.cpp}"
 . "$(dirname "${BASH_SOURCE[0]}")/limit-jobs.sh"   # JOBS guard: 1 default, 2 max, >2 needs --force
 
 # nvcc is not on the default PATH on L4T — point CMake at it explicitly.
@@ -38,10 +38,10 @@ git fetch origin --tags --force
 git checkout --force "${LLAMA_COMMIT}"
 git submodule update --init --recursive
 
-# super-soaker local patch: Orin (SM 8.7) MMVQ->MMQ crossover for IQ/simple
+# smalltalk local patch: Orin (SM 8.7) MMVQ->MMQ crossover for IQ/simple
 # quants (upstream PR #28285 covered K-quants only). Idempotent.
 PATCH_FILE="$(dirname "${BASH_SOURCE[0]}")/patches/mmvq-orin-crossover.patch"
-if [ -f "$PATCH_FILE" ] && ! grep -q "SUPER_SOAKER_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
+if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
     git apply "$PATCH_FILE" || { echo "WARN: mmvq patch did not apply" >&2; }
 fi
 

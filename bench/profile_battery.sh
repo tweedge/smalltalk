@@ -1,10 +1,10 @@
 #!/bin/bash
 # profile_battery.sh — run the frozen HA battery against an arbitrary
-# llama-server configuration, with the super-soaker serving flags, and record
+# llama-server configuration, with the smalltalk serving flags, and record
 # per-rep JSON plus a RAM/swap/power sample.
 #
 # This exists so model/quant/spec comparisons are apples-to-apples: it mirrors
-# services/2-llm-llama.cpp-super-soaker-managed/serve.sh's flags exactly
+# services/2-llm-llama.cpp-smalltalk-managed/serve.sh's flags exactly
 # (ngl 99, np 1, fa on, b/ub, q8_0 KV, cache-reuse, jinja, metrics) and only
 # varies what the caller asks for.
 #
@@ -13,12 +13,12 @@
 #
 # Env (defaults match serve.sh):
 #   PORT=8080 CTX=16384 N_BATCH=1024 UBATCH=256 KV_TYPE=q8_0 CACHE_REUSE=256
-#   THREADS=$(nproc) LLAMA_BIN=/opt/super-soaker/llama.cpp/bin/llama-server
+#   THREADS=$(nproc) LLAMA_BIN=/opt/smalltalk/llama.cpp/bin/llama-server
 #   OUT_DIR=bench/results BATTERY=bench/ha_battery.json RAISE_NICE=0
 #
 # Example (quant sweep, no speculation):
 #   CTX=16384 bench/profile_battery.sh \
-#       /var/lib/super-soaker/models/LFM3-1.7B-Q6_K.gguf LFM3-1.7B Q6_K 3 -- \
+#       /var/lib/smalltalk/models/LFM3-1.7B-Q6_K.gguf LFM3-1.7B Q6_K 3 -- \
 #       --reasoning-budget 256 --reasoning-budget-message "[budget reached]"
 #
 # Example (ngram-mod speculation):
@@ -41,7 +41,7 @@ UBATCH="${UBATCH:-256}"
 KV_TYPE="${KV_TYPE:-q8_0}"
 CACHE_REUSE="${CACHE_REUSE:-256}"
 THREADS="${THREADS:-$(nproc)}"
-LLAMA_BIN="${LLAMA_BIN:-/opt/super-soaker/llama.cpp/bin/llama-server}"
+LLAMA_BIN="${LLAMA_BIN:-/opt/smalltalk/llama.cpp/bin/llama-server}"
 OUT_DIR="${OUT_DIR:-$HERE/results}"
 BATTERY="${BATTERY:-$HERE/ha_battery.json}"
 BASE="http://127.0.0.1:${PORT}"

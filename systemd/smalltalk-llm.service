@@ -1,0 +1,18 @@
+[Unit]
+Description=smalltalk 2/3 LLM: llama.cpp (LFM3-1.7B + DSpark, from /etc/smalltalk/llm.env) (HTTP tcp/8080)
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=smalltalk
+Group=smalltalk
+EnvironmentFile=-/etc/smalltalk/llm.env
+ExecStart=/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/serve.sh
+Restart=always
+RestartSec=5
+MemorySwapMax=0
+LimitMEMLOCK=infinity
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

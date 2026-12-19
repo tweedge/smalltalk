@@ -1,11 +1,11 @@
 #!/bin/bash
-# super-soaker LLM service (native): configure + launch llama-server, self-test, serve.
+# smalltalk LLM service (native): configure + launch llama-server, self-test, serve.
 # One shipped model: LFM3-1.7B (QAD-Q4_0) + its DSpark-Q8_0 drafter, with
 # draft-dspark,ngram-mod speculative decoding. There is no profile switch;
 # environment overrides remain a tuning knob but the stack itself is fixed.
 set -uo pipefail
 
-log() { echo "[super-soaker-llm] $*"; }
+log() { echo "[smalltalk-llm] $*"; }
 
 # ---- configuration (env) ----------------------------------------------------
 PORT="${PORT:-8080}"
@@ -23,8 +23,8 @@ SELF_TEST="${SELF_TEST:-on}"
 SELF_TEST_STRICT="${SELF_TEST_STRICT:-off}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"
 SLOT_SAVE_PATH="${SLOT_SAVE_PATH:-}"
-LLAMA_BIN="${LLAMA_BIN:-/opt/super-soaker/llama.cpp/bin/llama-server}"
-SELFTEST="${SELFTEST:-/opt/super-soaker/services/2-llm-llama.cpp-super-soaker-managed/selftest.py}"
+LLAMA_BIN="${LLAMA_BIN:-/opt/smalltalk/llama.cpp/bin/llama-server}"
+SELFTEST="${SELFTEST:-/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/selftest.py}"
 # required wrap-up, injected before the end-of-thinking tag when the reasoning
 # budget force-closes thinking (llama-server --reasoning-budget-message); a
 # bare mid-thought cut otherwise dumps the ragged draft tail into the reply
@@ -41,7 +41,7 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 #     step, so it is warm-path profit on novel prompts but flat on cold traffic.
 #   * ngram-mod carries HA's templated tool-JSON/phrasing where the drafter
 #     drifts, and is quality-neutral. Comma-combined they measured ~97 tok/s
-#     warm vs ~85 for ngram-mod alone (PERFORMANCE.md).
+#     warm vs ~85 for ngram-mod alone (docs/PERFORMANCE.md).
 # REASONING_BUDGET=160 keeps the thinking pass inside the battery's answer
 # budget — LFM3 always thinks first, and a budget at or above the caller's
 # max_tokens truncates the answer instead of landing the wrap-up. The LFM3
@@ -50,7 +50,7 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # is what the HA warm path relies on (measured: a follow-up turn reused 749 of
 # 1008 prompt tokens, 238 ms prefill).
 # Explicit env overrides (MODEL_PATH, DRAFT_PATH, CTX, etc.) still win.
-M=/var/lib/super-soaker/models
+M=/var/lib/smalltalk/models
 MODEL_PATH="${MODEL_PATH:-$M/LFM3-1.7B-QAD-Q4_0.gguf}"
 DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DSpark-Q8_0.gguf}"
 CTX="${CTX:-16384}"
@@ -202,7 +202,7 @@ done
 if [ "$SELF_TEST" = "on" ]; then
     log "running end-to-end self-test..."
     if python3 "$SELFTEST" --base-url "http://127.0.0.1:${PORT}" \
-            --model "$ALIAS" --out /tmp/super-soaker-llm-selftest.json; then
+            --model "$ALIAS" --out /tmp/smalltalk-llm-selftest.json; then
         log "self-test PASSED"
     else
         log "self-test FAILED"

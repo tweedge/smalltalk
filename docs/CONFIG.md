@@ -1,0 +1,83 @@
+# Configuration
+
+Every environment variable, bootstrap flag, and runtime config file for smalltalk. Change these only after reading the defaults; the shipped configuration is the one measured in [Performance notes](PERFORMANCE.md).
+
+## Bootstrap flags and environment
+
+`bootstrap.sh` accepts:
+
+- `--skip-build`: reuse wheels and binaries already in `/opt/smalltalk/cache`.
+- `--no-reboot`: do not reboot at the end; services start anyway.
+- `--force-jobs`: allow `JOBS>2`. Only sensible on a 16 GB device such as a Jetson Orin NX.
+
+The rename from `super-soaker` is a clean cut: `bootstrap.sh` uses `/opt/smalltalk`, `/var/lib/smalltalk`, and `/etc/smalltalk` only and does not migrate an old install. On a node provisioned under the old name, either start from a fresh bootstrap or move those paths and remove the old `super-soaker-*.service` units by hand before installing the new ones.
+
+`JOBS` controls build parallelism and defaults to 1. `JOBS=2` is the tested maximum on the 8 GB Orin Nano Super; `JOBS>2` is refused unless `--force-jobs` is passed. The build scripts enforce the same guard through `deps/limit-jobs.sh` (`--force` is the direct-script equivalent of `--force-jobs`).
+
+`bootstrap.sh` writes the env files once and preserves local edits on later runs:
+
+- `/etc/smalltalk/llm.env`
+- `/etc/smalltalk/stt.env`
+- `/etc/smalltalk/tts.env`
+
+It rewrites `/etc/sysctl.d/90-smalltalk.conf` (sets `vm.swappiness=10`) on every run.
+
+If an existing `/etc/smalltalk/llm.env` contains a legacy `LLM_MODEL=` line or lacks `REASONING_BUDGET_MESSAGE=`, `bootstrap.sh` rewrites it with the current defaults. The systemd units also set `MemorySwapMax=0` and run as the `smalltalk` user in the `video` and `render` groups.
+
+Restart the matching service after editing an env file.
+
+## LLM service
+
+`/etc/smalltalk/llm.env` is read by `smalltalk-llm.service`. Defaults come from `services/2-llm-llama.cpp-smalltalk-managed/serve.sh`:
+
+- `PORT=8080`, `HOST=0.0.0.0`: OpenAI-compatible HTTP listen address.
+- `MODEL_PATH=/var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0.gguf`: target model.
+- `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DSpark-Q8_0.gguf`: matched DSpark drafter; must stay paired with the target model.
+- `ALIAS`: model id returned by `/v1/models`; defaults to the basename of `MODEL_PATH` without `.gguf` (`LFM3-1.7B-QAD-Q4_0`).
+- `CTX=16384`: context ceiling in tokens.
+- `REASONING_BUDGET=160`: cap on LFM3's thinking pass. `0` or `off` disables thinking; the shipped value keeps the wrap-up inside a voice-length answer.
+- `REASONING_BUDGET_MESSAGE`: wrap-up text injected when the reasoning budget force-closes thinking. Required; do not remove.
+- `SPEC=auto`: `auto`, `on`, or `off` for speculative decoding.
+- `SPEC_TYPE=draft-dspark,ngram-mod`: comma-combined drafter and n-gram speculation.
+- `SPEC_N_MAX=7`: draft block length and `ngram-mod` block size.
+- `SPEC_EXTRA`: extra flags passed only when speculation is enabled.
+- `N_BATCH=1024`, `UBATCH=256`: logical and physical batch sizes.
+- `KV_TYPE=q8_0`: KV-cache quantization.
+- `CACHE_REUSE=256`: prompt-cache reuse window for the Home Assistant prefix.
+- `THREADS`: CPU threads; defaults to `$(nproc)`.
+- `PRIO=2`: llama-server process priority (`--prio`).
+- `API_KEY`, `API_KEY_FILE`: optional API key or file containing one.
+- `TEMPLATE_FILE`, `REASONING_FORMAT`: optional chat-template override and reasoning format passed to llama-server.
+- `SLOT_SAVE_PATH`, `EXTRA_ARGS`: optional slot-save directory and extra llama-server arguments.
+- `SELF_TEST=on`: run the self-test at service start.
+- `SELF_TEST_STRICT=off`: when `on`, a failed self-test kills the service.
+- `LLAMA_BIN=/opt/smalltalk/llama.cpp/bin/llama-server`, `SELFTEST=/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/selftest.py`: path overrides for development.
+
+## STT service
+
+`/etc/smalltalk/stt.env` is read by `smalltalk-stt.service`. Defaults come from `services/1-stt-wyoming-whisper-tiny/serve.sh`:
+
+- `PORT=10300`, `HOST=0.0.0.0`: Wyoming listen address.
+- `MODEL=tiny`, `LANGUAGE=en`: Whisper model and language. Changing `MODEL` needs the model in `/var/lib/smalltalk/stt` or network access for the download.
+- `COMPUTE_TYPE=int8`, `BEAM_SIZE=5`: CTranslate2 compute type and Whisper beam width.
+- `DATA_DIR=/var/lib/smalltalk/stt`: model cache directory.
+- `WARMUP_RUNS=2`: CUDA warmup transcription rounds before the self-test.
+- `SELF_TEST=on`, `SELF_TEST_STRICT=off`: same behavior as the LLM service.
+- `VENV=/opt/smalltalk/venv-stt`, `CT2_LIB=/opt/smalltalk/ctranslate2/lib`, `SELFTEST`, `WARMUP`: path overrides for development.
+
+## TTS service
+
+`/etc/smalltalk/tts.env` is read by `smalltalk-tts.service`. Defaults come from `services/3-tts-wyoming-kokoro-82m/serve.sh` and `kokoro_wyoming.py`:
+
+- `WYOMING_PORT=10210`: Wyoming listen port.
+- `KOKORO_QUANTIZATION=fp16`: model precision. `fp16` is the fetched and validated build; `int8` is slower on this GPU and `fp32` uses more RAM.
+- `KOKORO_VOICE=af_heart`: default voice. Any of the 53 Kokoro voices works.
+- `KOKORO_SPEED=1.0`: speaking speed; must be between 0.5 and 2.0.
+- `KOKORO_GPU_MEM_MB=1024`: CUDA arena cap. Sized for a full 503-phoneme batch; lowering it risks mid-answer allocation failures.
+- `KOKORO_MODEL_DIR=/var/lib/smalltalk/tts`: directory holding the ONNX model and `voices.npy`.
+- `SELF_TEST=on`, `SELF_TEST_STRICT=off`: same behavior as the LLM service.
+- `VENV=/opt/smalltalk/venv-tts`, `SELFTEST`: path overrides for development.
+
+## System settings
+
+`bootstrap.sh` sets the `MAXN_SUPER` power mode through `nvpmodel` and never pins clocks. It also writes `/etc/sysctl.d/90-smalltalk.conf` with `vm.swappiness=10`. Both are intentional; the rationale is in [Performance notes](PERFORMANCE.md) and [AGENTS.md](../AGENTS.md).

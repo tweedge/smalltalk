@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker LLM stress test (stdlib only).
+"""smalltalk LLM stress test (stdlib only).
 
 Sends plausible Home Assistant Assist traffic to the OpenAI-compatible
 endpoint: tool-calling control commands (the hass_local_openai_llm path),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Home Assistant voice-assistant benchmark for super-soaker.
+"""Home Assistant voice-assistant benchmark for smalltalk.
 
 Model-agnostic battery runner: point it at any OpenAI-compatible server
 (llama-server) and it measures

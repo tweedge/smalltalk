@@ -1,8 +1,8 @@
 #!/bin/bash
-# super-soaker STT service (native): wyoming-faster-whisper (tiny/en) on CUDA.
+# smalltalk STT service (native): wyoming-faster-whisper (tiny/en) on CUDA.
 set -uo pipefail
 
-log() { echo "[super-soaker-stt] $*"; }
+log() { echo "[smalltalk-stt] $*"; }
 
 PORT="${PORT:-10300}"
 HOST="${HOST:-0.0.0.0}"
@@ -10,14 +10,14 @@ MODEL="${MODEL:-tiny}"
 LANGUAGE="${LANGUAGE:-en}"
 COMPUTE_TYPE="${COMPUTE_TYPE:-int8}"
 BEAM_SIZE="${BEAM_SIZE:-5}"
-DATA_DIR="${DATA_DIR:-/var/lib/super-soaker/stt}"
-VENV="${VENV:-/opt/super-soaker/venv-stt}"
+DATA_DIR="${DATA_DIR:-/var/lib/smalltalk/stt}"
+VENV="${VENV:-/opt/smalltalk/venv-stt}"
 SELF_TEST="${SELF_TEST:-on}"
 SELF_TEST_STRICT="${SELF_TEST_STRICT:-off}"
-SELFTEST="${SELFTEST:-/opt/super-soaker/services/1-stt-wyoming-whisper-tiny/selftest.py}"
-WARMUP="${WARMUP:-/opt/super-soaker/services/1-stt-wyoming-whisper-tiny/warmup.py}"
+SELFTEST="${SELFTEST:-/opt/smalltalk/services/1-stt-wyoming-whisper-tiny/selftest.py}"
+WARMUP="${WARMUP:-/opt/smalltalk/services/1-stt-wyoming-whisper-tiny/warmup.py}"
 WARMUP_RUNS="${WARMUP_RUNS:-2}"
-CT2_LIB="${CT2_LIB:-/opt/super-soaker/ctranslate2/lib}"
+CT2_LIB="${CT2_LIB:-/opt/smalltalk/ctranslate2/lib}"
 export LD_LIBRARY_PATH="${CT2_LIB}:${LD_LIBRARY_PATH:-}"
 
 mkdir -p "$DATA_DIR"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker STT stress test (stdlib only).
+"""smalltalk STT stress test (stdlib only).
 
 Generates plausible voice-assistant utterances with espeak-ng (16-bit mono
 WAVs, real sample rate sent in audio-start), then streams them through the

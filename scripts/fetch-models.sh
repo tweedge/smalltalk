@@ -15,7 +15,7 @@
 #   unsloth/LFM2.5-8B-A1B-GGUF (historical, Unsloth Dynamic quants, UD-*)
 set -euo pipefail
 
-MODELS_DIR="${MODELS_DIR:-/var/lib/super-soaker/models}"
+MODELS_DIR="${MODELS_DIR:-/var/lib/smalltalk/models}"
 REPOS=(
     "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main"
     "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main"

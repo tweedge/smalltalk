@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# super-soaker clean.sh — OPTIONAL desktop/minimal cleanup.
+# smalltalk clean.sh — OPTIONAL desktop/minimal cleanup.
 #
 # The voice stack does not need a GUI. Removing the desktop frees several
 # hundred MB of RAM, which matters on the 8 GB Orin Nano. This script is

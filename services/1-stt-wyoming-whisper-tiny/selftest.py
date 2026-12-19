@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker STT end-to-end self-test (stdlib only).
+"""smalltalk STT end-to-end self-test (stdlib only).
 
 Generates a known utterance with espeak-ng, sends it through the Wyoming
 protocol, and asserts the transcript round-trips. Exit code 0 = pass.

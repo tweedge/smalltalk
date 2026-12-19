@@ -12,12 +12,12 @@
 #   BEST=Q8_0 bench/sweep_frontier.sh spec
 #   BEST=Q8_0 bench/sweep_frontier.sh reason
 #
-# Env: MODELS (default /var/lib/super-soaker/models), REPS (default 3),
+# Env: MODELS (default /var/lib/smalltalk/models), REPS (default 3),
 #      REASONING_BUDGET (default 256), LLAMA_BIN, OUT_DIR.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-M="${MODELS:-/var/lib/super-soaker/models}"
+M="${MODELS:-/var/lib/smalltalk/models}"
 STAGE="${1:-quants}"
 REPS="${REPS:-3}"
 RB="${REASONING_BUDGET:-256}"

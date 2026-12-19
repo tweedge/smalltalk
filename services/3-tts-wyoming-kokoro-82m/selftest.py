@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-soaker TTS end-to-end self-test (stdlib only).
+"""smalltalk TTS end-to-end self-test (stdlib only).
 
 Speaks a phrase via the Wyoming protocol (plain + streaming) and asserts audio
 comes back at the expected rate with plausible duration and non-silence.
@@ -130,7 +130,7 @@ def main() -> int:
     # gate 2: Wyoming end-to-end audio
     for streaming in (False, True):
         label = "streaming" if streaming else "plain"
-        t = "This is a super soaker self test. One two three four five."
+        t = "This is a smalltalk self test. One two three four five."
         try:
             r = synthesize(args.host, args.port, t, args.voice, streaming)
         except Exception as e:
