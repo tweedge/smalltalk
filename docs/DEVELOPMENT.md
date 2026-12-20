@@ -6,7 +6,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 
 - `bootstrap.sh`, `clean.sh`: one-shot provisioning and the optional desktop cleanup for a Jetson.
 - `services/`: the three services, one directory each with `serve.sh`, `selftest.py`, `stress.py`, and supporting modules.
-- `deps/`: pinned build scripts for llama.cpp, CTranslate2, and ONNX Runtime, plus `limit-jobs.sh` and the local llama.cpp patch.
+- `deps/`: pinned build scripts for llama.cpp, whisper.cpp, and ONNX Runtime, plus `limit-jobs.sh` and the local llama.cpp patch.
 - `scripts/`: extra model fetches and quant recipes.
 - `bench/`: the Home Assistant benchmark battery, sweep drivers, and archived results.
 - `systemd/`: service units installed by `bootstrap.sh`.
@@ -18,7 +18,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 `bootstrap.sh` calls the three scripts in `deps/`:
 
 - `deps/build-llamacpp.sh`: llama.cpp `v0.9.0` (`cd959bae99`), built with CUDA, `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM`, installed to `/opt/smalltalk/llama.cpp`.
-- `deps/build-ctranslate2.sh`: CTranslate2 `4.5.0` with CUDA, cuDNN, and OpenBLAS, packaged as a wheel in `/opt/smalltalk/cache`.
+- `deps/build-whispercpp.sh`: whisper.cpp `v1.9.6` (`96ec4d98`), built with CUDA and `GGML_CUDA_NO_VMM`, installed with `whisper-server` and its shared libraries to `/opt/smalltalk/whisper.cpp`.
 - `deps/build-onnxruntime.sh`: ONNX Runtime `1.22.0` with the CUDA execution provider, packaged as a wheel in `/opt/smalltalk/cache`.
 
 `deps/limit-jobs.sh` enforces the RAM guard: `JOBS=1` by default, `JOBS=2` tested maximum on 8 GB, and `JOBS>2` refused unless `--force` or `--force-jobs` is given. The local patch in `deps/patches/mmvq-orin-crossover.patch` extends the Orin MMVQ to MMQ crossover to IQ and simple quants, worth 4 to 10 percent on speculative verify batches.
@@ -44,4 +44,19 @@ Service self-tests run at every start and can be run by hand with the commands i
 python3 services/3-tts-wyoming-kokoro-82m/test_clean.py
 ```
 
-Run `bash -n` on shell files after editing them. There is no repository lint gate; `shellcheck` cleanliness is welcome but not enforced.
+STT unit tests are stdlib `unittest` and type-checked with mypy (`mypy.ini`):
+
+```bash
+python3 -m unittest discover -s tests -p 'test_stt_wyoming.py' -v
+python3 -m mypy --no-incremental
+```
+
+The integration test runs the real `serve.sh` against a built whisper-server and checked-in WAV fixtures in `tests/fixtures/`:
+
+```bash
+WHISPER_SERVER_BIN=/path/to/whisper-server WHISPER_LIB=/path/to/lib \
+STT_MODEL_PATH=/path/to/ggml-tiny.en.bin \
+python3 -m unittest discover -s tests -p 'test_stt_integration.py' -v
+```
+
+CI (`.github/workflows/ci.yml`) runs mypy, unit tests, shell/Python syntax checks, and an integration job that builds whisper.cpp (CPU) and fetches the tiny.en model. Run `bash -n` on shell files after editing them; `shellcheck` cleanliness is welcome but not enforced.

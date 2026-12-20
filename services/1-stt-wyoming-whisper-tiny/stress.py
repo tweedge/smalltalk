@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""smalltalk STT stress test (stdlib only).
+"""smalltalk STT stress test (stdlib only, typed).
 
 Generates plausible voice-assistant utterances with espeak-ng (16-bit mono
 WAVs, real sample rate sent in audio-start), then streams them through the
@@ -9,11 +9,12 @@ breakdown) is printed at the end. --duration 0 runs until Ctrl-C.
 
     python3 stress.py --duration 300 --concurrency 2
 """
+
+from __future__ import annotations
+
 import argparse
-import json
 import os
 import random
-import socket
 import statistics
 import subprocess
 import sys
@@ -22,6 +23,9 @@ import threading
 import time
 import wave
 from collections import Counter
+from dataclasses import dataclass, field
+
+from wyoming_proto import Event, WyomingClient
 
 UTTERANCES = [
     "Turn on the kitchen light.",
@@ -37,42 +41,18 @@ UTTERANCES = [
 ]
 
 
-def send_event(sock, event_type, data=None, payload=b""):
-    data_bytes = json.dumps(data).encode() if data is not None else b""
-    header = {"type": event_type, "version": "1.0"}
-    if data_bytes:
-        header["data_length"] = len(data_bytes)
-    if payload:
-        header["payload_length"] = len(payload)
-    sock.sendall(json.dumps(header).encode() + b"\n" + data_bytes + payload)
+@dataclass
+class Stats:
+    """Shared stress counters."""
+
+    done: int = 0
+    errors: Counter[str] = field(default_factory=Counter)
+    latencies: list[float] = field(default_factory=list)
 
 
-def recv_event(sock, buf):
-    while b"\n" not in buf:
-        chunk = sock.recv(65536)
-        if not chunk:
-            raise ConnectionError("server closed connection")
-        buf.extend(chunk)
-    line, rest = buf.split(b"\n", 1)
-    buf[:] = rest
-    header = json.loads(line)
-    data_length = header.get("data_length", 0)
-    while len(buf) < data_length:
-        buf.extend(sock.recv(65536))
-    if data_length:
-        header.setdefault("data", {}).update(json.loads(bytes(buf[:data_length])))
-        del buf[:data_length]
-    payload_length = header.get("payload_length", 0)
-    while len(buf) < payload_length:
-        buf.extend(sock.recv(65536))
-    if payload_length:
-        header["payload"] = bytes(buf[:payload_length])
-        del buf[:payload_length]
-    return header
-
-
-def make_samples(tmpdir):
-    samples = []
+def make_samples(tmpdir: str) -> list[tuple[str, int, bytes]]:
+    """Synthesize each utterance into a WAV and return (text, rate, pcm)."""
+    samples: list[tuple[str, int, bytes]] = []
     for i, text in enumerate(UTTERANCES):
         path = os.path.join(tmpdir, f"utt{i}.wav")
         subprocess.run(
@@ -81,43 +61,53 @@ def make_samples(tmpdir):
         )
         with wave.open(path, "rb") as w:
             rate = w.getframerate()
-            assert w.getsampwidth() == 2 and w.getnchannels() == 1
+            if w.getsampwidth() != 2 or w.getnchannels() != 1:
+                raise ValueError("want 16-bit mono wav")
             pcm = w.readframes(w.getnframes())
         samples.append((text, rate, pcm))
     return samples
 
 
-def transcribe(host, port, rate, pcm, timeout):
-    sock = socket.create_connection((host, port), timeout=30)
-    sock.settimeout(timeout)
-    buf = bytearray()
-    send_event(sock, "transcribe", {"language": "en"})
-    fmt = {"rate": rate, "width": 2, "channels": 1}
-    send_event(sock, "audio-start", fmt)
-    for i in range(0, len(pcm), 3200):
-        send_event(sock, "audio-chunk", fmt, pcm[i:i + 3200])
-    send_event(sock, "audio-stop")
+def transcribe(host: str, port: int, rate: int, pcm: bytes, timeout: float) -> tuple[str, bool]:
+    """Send one utterance through Wyoming and return (text, done)."""
     text = ""
     done = False
+    fmt = {"rate": rate, "width": 2, "channels": 1}
     try:
-        while True:
-            ev = recv_event(sock, buf)
-            typ = ev["type"]
-            if typ == "transcript":
-                text += ev.get("data", {}).get("text", "")
-            elif typ == "transcribe-done":
-                done = True
-                break
-            elif typ == "error":
-                raise RuntimeError(f"server error: {ev.get('data')}")
-    except (ConnectionError, EOFError):
-        done = True
-    finally:
-        sock.close()
+        with WyomingClient(host, port, timeout=timeout) as client:
+            client.send(Event(type="transcribe", data={"language": "en"}))
+            client.send(Event(type="audio-start", data=fmt))
+            for i in range(0, len(pcm), 3200):
+                client.send(Event(type="audio-chunk", data=fmt, payload=pcm[i:i + 3200]))
+            client.send(Event(type="audio-stop"))
+            while True:
+                try:
+                    ev = client.recv()
+                except (ConnectionError, EOFError):
+                    done = True
+                    break
+                if ev.type == "transcript":
+                    value = ev.data.get("text")
+                    text += value if isinstance(value, str) else ""
+                elif ev.type == "transcribe-done":
+                    done = True
+                    break
+                elif ev.type == "error":
+                    raise RuntimeError(f"server error: {ev.data}")
+    except OSError as exc:
+        raise RuntimeError(f"connection error: {exc}") from exc
     return text, done
 
 
-def worker(idx, args, deadline, samples, stats, lock, stop):
+def worker(
+    idx: int,
+    args: argparse.Namespace,
+    deadline: float | None,
+    samples: list[tuple[str, int, bytes]],
+    stats: Stats,
+    lock: threading.Lock,
+    stop: threading.Event,
+) -> None:
     rng = random.Random(args.seed + idx)
     while not stop.is_set():
         if deadline is not None and time.monotonic() >= deadline:
@@ -127,20 +117,20 @@ def worker(idx, args, deadline, samples, stats, lock, stop):
         try:
             transcript, done = transcribe(args.host, args.port, rate, pcm, args.timeout)
             wall = time.monotonic() - t0
-            error = None
+            error: str | None = None
             if not transcript.strip():
                 error = "empty transcript"
             elif not done:
                 error = "no transcribe-done"
             with lock:
-                stats["done"] += 1
+                stats.done += 1
                 if error:
-                    stats["errors"][error.split(" ")[0]] += 1
+                    stats.errors[error.split(" ")[0]] += 1
                 else:
-                    stats["latencies"].append(wall)
-                if stats["done"] % 20 == 0:
-                    print(f"[stress-stt] {stats['done']} requests, "
-                          f"{stats['errors'].total()} errors, last {wall:.2f}s",
+                    stats.latencies.append(wall)
+                if stats.done % 20 == 0:
+                    print(f"[stress-stt] {stats.done} requests, "
+                          f"{stats.errors.total()} errors, last {wall:.2f}s",
                           flush=True)
             if error:
                 print(f"[stress-stt] FAIL worker={idx} audio={text!r} {error}", flush=True)
@@ -149,8 +139,8 @@ def worker(idx, args, deadline, samples, stats, lock, stop):
         except Exception as exc:
             wall = time.monotonic() - t0
             with lock:
-                stats["done"] += 1
-                stats["errors"][type(exc).__name__] += 1
+                stats.done += 1
+                stats.errors[type(exc).__name__] += 1
             print(f"[stress-stt] FAIL worker={idx} audio={text!r} "
                   f"after {wall:.2f}s: {type(exc).__name__}: {exc}", flush=True)
 
@@ -172,7 +162,7 @@ def main() -> int:
         print(f"[stress-stt] generated {len(samples)} utterances "
               f"({sum(len(p) / (r * 2) for _, r, p in samples):.1f}s total)", flush=True)
         deadline = None if args.duration == 0 else time.monotonic() + args.duration
-        stats = {"done": 0, "errors": Counter(), "latencies": []}
+        stats = Stats()
         lock = threading.Lock()
         stop = threading.Event()
         threads = [threading.Thread(target=worker,
@@ -194,15 +184,15 @@ def main() -> int:
                 t.join(timeout=30)
         elapsed = time.monotonic() - started
 
-        lat = sorted(stats["latencies"])
+        lat = sorted(stats.latencies)
         p50 = statistics.median(lat) if lat else 0.0
         p95 = lat[int(len(lat) * 0.95) - 1] if len(lat) >= 20 else (lat[-1] if lat else 0.0)
-        print(f"[stress-stt] summary: {stats['done']} requests in {elapsed:.1f}s "
-              f"({stats['done'] / elapsed:.2f}/s), {stats['errors'].total()} errors, "
+        print(f"[stress-stt] summary: {stats.done} requests in {elapsed:.1f}s "
+              f"({stats.done / elapsed:.2f}/s), {stats.errors.total()} errors, "
               f"p50={p50:.2f}s p95={p95:.2f}s", flush=True)
-        for err, count in stats["errors"].most_common():
+        for err, count in stats.errors.most_common():
             print(f"[stress-stt]   {count} x {err}", flush=True)
-        return 1 if stats["errors"] else 0
+        return 1 if stats.errors else 0
 
 
 if __name__ == "__main__":

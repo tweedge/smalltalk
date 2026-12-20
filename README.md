@@ -19,7 +19,7 @@ cd smalltalk
 sudo ./bootstrap.sh
 ```
 
-The first build takes one to two hours. `bootstrap.sh` installs the build toolchain, CUDA 12.6, cuDNN, and OpenBLAS; builds llama.cpp, CTranslate2, and ONNX Runtime into `/opt/smalltalk`; creates two pinned virtualenvs; downloads the model files with SHA-256 checks into `/var/lib/smalltalk` and pre-warms the Whisper cache; installs three systemd services with `MemorySwapMax=0`; sets the `MAXN_SUPER` power mode; waits for each service's self-test; and reboots. Re-running it is safe and idempotent.
+The first build takes one to two hours. `bootstrap.sh` installs the build toolchain, CUDA 12.6, and cuDNN; builds llama.cpp, whisper.cpp, and ONNX Runtime into `/opt/smalltalk`; creates one pinned virtualenv; downloads the model files (LFM3, Kokoro, and whisper tiny.en) with SHA-256 checks into `/var/lib/smalltalk`; installs three systemd services with `MemorySwapMax=0`; sets the `MAXN_SUPER` power mode; waits for each service's self-test; and reboots. Re-running it is safe and idempotent.
 
 Flags are `--skip-build`, `--no-reboot`, and `--force-jobs`. The build is RAM-bound: `JOBS=1` is the default and safe on 8 GB, `JOBS=2` is the tested maximum, and `JOBS>2` needs `--force-jobs` and a 16 GB board.
 
