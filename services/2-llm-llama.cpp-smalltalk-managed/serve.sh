@@ -241,6 +241,9 @@ if [ "$LOG_REQUESTS" = "on" ]; then
     case "$PROBE_HOST" in
         0.0.0.0|::|"") PROBE_HOST="127.0.0.1" ;;
     esac
+    case "$PROBE_HOST" in
+        *:*) PROBE_HOST="[${PROBE_HOST}]" ;;
+    esac
     PROXY_OK=0
     for i in $(seq 1 60); do
         if ! kill -0 "$PROXY_PID" 2>/dev/null; then
@@ -279,4 +282,15 @@ else
 fi
 
 log "ready — OpenAI-compatible API on http://${HOST}:${PORT}/v1"
-wait $SERVER_PID
+RC=1
+while kill -0 "$SERVER_PID" 2>/dev/null; do
+    if [ -n "$PROXY_PID" ] && ! kill -0 "$PROXY_PID" 2>/dev/null; then
+        log "ERROR: log proxy exited; stopping llama-server"
+        kill "$SERVER_PID" 2>/dev/null
+        break
+    fi
+    sleep 1
+done
+cleanup
+wait 2>/dev/null
+exit "$RC"

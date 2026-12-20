@@ -59,7 +59,13 @@ With logging on, `serve.sh` runs llama-server on `127.0.0.1:8081` and starts `ll
 The log contains raw prompts, tool definitions, and replies; the directory is mode `0700` and the file `0600`, owned by the `smalltalk` service user (readable with `sudo` or as `smalltalk`), and rotates to `requests.jsonl.1` at `LOG_MAX_MB` (default 50). Inspect it with `jq` (not installed by `bootstrap.sh`; install it separately if needed) or `python3`:
 
 ```bash
-sudo python3 -c 'import json; [print(m.get("content")) for l in open("/var/lib/smalltalk/llm-logs/requests.jsonl") for m in (json.loads(l)["request"].get("messages") or []) if m.get("role")=="user"]' | sort | uniq -c | sort -rn
+sudo python3 -c 'import json
+for l in open("/var/lib/smalltalk/llm-logs/requests.jsonl"):
+    r = json.loads(l).get("request")
+    if isinstance(r, dict):
+        for m in r.get("messages") or []:
+            if isinstance(m, dict) and m.get("role") == "user":
+                print(m.get("content"))' | sort | uniq -c | sort -rn
 ```
 
 Each record also has `.response.tool_calls`, `.response.content`, `.response.reasoning`, `.duration_ms`, and `.response.timings`. When sampling is done, set `LOG_REQUESTS=off` in `/etc/smalltalk/llm.env` and restart `smalltalk-llm`; the proxy is not started and the log file is left in place.
