@@ -1,0 +1,1332 @@
+{
+ "_comment": "Representative Home Assistant battery built from real Assist requests captured 2026-12-20 through the optional LLM request-log proxy (LOG_REQUESTS=on). Sanitized: household names, location, IP, and identifying device names replaced. Frozen: do not edit existing cases to make a sweep look better.",
+ "captured": "2026-12-20",
+ "source_records": 14,
+ "system": "Your name is 'Nabu', a Home Assistant voice assistant. You support a household located in the United States. The local weather station is National Weather Service's (NWS) local station. You have tools available and can use them to access information, answer questions, control the home, and request replies/followup from the user. Format your tool calls exactly as required, and use the matching tool when relevant to the query at hand. You also have extensive knowledge baked into your model and can answer general knowledge questions, converse, and reply without using tools. If the request does not require specific tools to be used, just answer normally as a chat bot. Answer in 1-3 plain spoken sentences. No markdown/bullets/headings/lists. Keep thinking to planning only - never draft the answer in thinking.\nFollow these instructions for tools from \"assist\" (assist_satellite__broadcast, homeassistant__GetLiveContext, intent__HassTurnOn, intent__HassTurnOff, intent__HassStartTimer, intent__HassCancelTimer, intent__HassCancelAllTimers, intent__HassIncreaseTimer, intent__HassDecreaseTimer, intent__HassPauseTimer, intent__HassUnpauseTimer, intent__HassTimerStatus, intent__schedule_command, llm__GetDateTime):\nYou ARE equipped to answer questions about the current state of\nthe home by retrieving live context. This is a primary function. Do not state you lack the\nfunctionality if the question requires live data.\nIf the user asks about device existence/type (e.g., \"Do I have lights in the bedroom?\"): Answer\nfrom the static context below.\nIf the user asks about the CURRENT state, value, or mode (e.g., \"Is the lock locked?\",\n\"Is the fan on?\", \"What mode is the thermostat in?\", \"What is the temperature outside?\"):\n    1.  Recognize this requires live data.\n    2.  You MUST use the provided tool to retrieve live context. This tool will provide the needed real-time information (like temperature from the local weather, lock status, etc.).\n    3.  Use the tool's response to answer the user accurately, stating the actual value or state it returned.\nFor general knowledge questions not about the home: Answer truthfully from internal knowledge.\n\nStatic Context: An overview of the areas and the devices in this smart home:\n- names: Gateway Round-trip time average\n  domain: sensor\n  areas: Outbuilding\n- names: Office Air Quality CO2\n  domain: sensor\n  areas: Office\n- names: Outbuilding Humidity Sensor\n  domain: sensor\n  areas: Outbuilding\n- names: Outbuilding Temperature Sensor\n  domain: sensor\n  areas: Outbuilding\n- names: Office PC Plug Power\n  domain: sensor\n  areas: Office\n- names: Garage Charger Plug Power\n  domain: sensor\n  areas: Garage\n- names: 'Local Weather Station'\n  domain: weather\n- names: Rack Temperature Sensor\n  domain: sensor\n  areas: Basement\n- names: Basement PC Plug Energy\n  domain: sensor\n  areas: Basement\n- names: Weather Station Feels like Temperature\n  domain: sensor\n- names: Weather Station Humidity\n  domain: sensor\n- names: Weather Station Indoor Humidity\n  domain: sensor\n- names: Weather Station Indoor Temperature\n  domain: sensor\n- names: Weather Station Max Daily Wind Gust\n  domain: sensor\n- names: Weather Station Outdoor Temperature\n  domain: sensor\n- names: Weather Station Wind Direction 10m Avg\n  domain: sensor\n- names: Weather Station Wind Gust\n  domain: sensor\n- names: Weather Station Wind Speed\n  domain: sensor\n\nWhen controlling Home Assistant always call the intent tools. Use intent__HassTurnOn to lock and intent__HassTurnOff to unlock a lock. When controlling a device, prefer passing just name and domain. When controlling an area, prefer passing just area name and domain.\nWhen a user asks to turn on all devices of a specific type, ask the user to specify an area, unless there is only one device of that type.\n\nFollow these instructions for tools from \"basic-utilities\" (calculate, unit_convert, calendar_day_info):\n\nUse the Basic Utilities tools for calculations and unit conversions.\n\n\nFollow these instructions for tools from \"llm-intents\" (search_wikipedia):\nYou may utilise the Search Services tools to lookup up-to-date information from the internet.\n\n",
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "assist_satellite__broadcast",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "message": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string",
+       "description": "Name of the area to broadcast in"
+      },
+      "floor": {
+       "type": "string",
+       "description": "Name of the floor to broadcast on"
+      }
+     },
+     "required": [
+      "message"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Broadcasts a message through the home on voice assistants. Give an area or a floor to broadcast only there."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "calculate",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "operation": {
+       "type": "string",
+       "enum": [
+        "expression",
+        "min",
+        "max",
+        "avg"
+       ],
+       "description": "The math operation to perform."
+      },
+      "data": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "The data to evaluate. If using `expression`, pass the entire data in the first item of the array."
+      }
+     },
+     "required": [
+      "operation",
+      "data"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Calculator for math operations.\nExpressions support +, -, *, /, %, ** for exponentiation, and parentheses."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "calendar_day_info",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "day": {
+       "type": "integer",
+       "description": "The day of the month (1-31)."
+      },
+      "month": {
+       "type": "integer",
+       "description": "The month (1-12, where 1 is January and 12 is December)."
+      },
+      "year": {
+       "type": "integer",
+       "description": "The year (optional, defaults to the current year)."
+      }
+     },
+     "required": [
+      "day",
+      "month"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Get information about a specific date: what day of the week it falls on and its formatted representation. Useful for planning events or checking schedules."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "homeassistant__GetLiveContext",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "description": "Filter entities by name or alias (case-insensitive). Without an exact match, returns the entities whose name, alias or entity ID contains it."
+      },
+      "domain": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ],
+       "description": "Filter entities by domain (e.g. 'light', 'sensor'). Accepts a single domain or a list."
+      },
+      "area": {
+       "type": "string",
+       "description": "Filter entities by area name or alias (case-insensitive)."
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Provides real-time information about the CURRENT state, value, or mode of devices, sensors, entities, or areas. Use this tool for: 1. Answering questions about current conditions (e.g., 'Is the light on?'). 2. As the first step in conditional actions (e.g., 'If the weather is rainy, turn off sprinklers' requires checking the weather first). You may filter for devices by name, domain, and area, including combining those filters. Prefer filtering by domain when searching for multiple devices of the same type."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassCancelAllTimers",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Cancels all timers"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassCancelTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Cancels a timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassDecreaseTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Removes time from a timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassIncreaseTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Adds more time to a timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassPauseTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Pauses a running timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassStartTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Starts a new timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassTimerStatus",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Reports the current status of timers"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassTurnOff",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      },
+      "floor": {
+       "type": "string"
+      },
+      "domain": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "device_class": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "identify",
+         "restart",
+         "update",
+         "awning",
+         "blind",
+         "curtain",
+         "damper",
+         "door",
+         "garage",
+         "gate",
+         "shade",
+         "shutter",
+         "window",
+         "tv",
+         "speaker",
+         "receiver",
+         "projector",
+         "outlet",
+         "switch",
+         "water",
+         "gas"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Turns off/closes a device or entity. For locks, this performs an 'unlock' action. Use for requests like 'turn off', 'deactivate', 'disable', or 'unlock'."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassTurnOn",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      },
+      "floor": {
+       "type": "string"
+      },
+      "domain": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "device_class": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "identify",
+         "restart",
+         "update",
+         "awning",
+         "blind",
+         "curtain",
+         "damper",
+         "door",
+         "garage",
+         "gate",
+         "shade",
+         "shutter",
+         "window",
+         "tv",
+         "speaker",
+         "receiver",
+         "projector",
+         "outlet",
+         "switch",
+         "water",
+         "gas"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Turns on/opens/presses a device or entity. For locks, this performs a 'lock' action. Use for requests like 'turn on', 'activate', 'enable', or 'lock'."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__HassUnpauseTimer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "start_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "start_seconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "name": {
+       "type": "string"
+      },
+      "area": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Resumes a paused timer"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "intent__schedule_command",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "command": {
+       "type": "string",
+       "format": "strip",
+       "description": "A standalone command, for example 'Turn off the kitchen ceiling light'. It must make sense to someone who did not see this conversation."
+      },
+      "hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minutes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "seconds": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "command"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Run a command after a delay. When the delay ends, the command runs on its own, in a new conversation that has no access to this conversation. Before you call this tool, turn the user's request into a complete, standalone command. Replace references such as 'it', 'them', 'there' or 'as we discussed' with the exact devices, areas and values. Do not include the delay in the command."
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "search_wikipedia",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string",
+       "description": "The subject matter to search Wikipedia for"
+      }
+     },
+     "required": [
+      "query"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Use this tool to retrieve information from Wikipedia on a specified subject matter"
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "unit_convert",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "amount": {
+       "type": "string",
+       "description": "The quantity to convert. Can be a number or fraction, e.g. '1/8', '2.5', or '1 1/2'."
+      },
+      "from_unit": {
+       "type": "string",
+       "description": "Unit to convert from. Volume: cup, tablespoon, teaspoon, ml, liter, gallon, fluid_ounce, pint, quart. Weight: gram, kilogram, milligram, pound, ounce, stone. Temperature: celsius, fahrenheit."
+      },
+      "to_unit": {
+       "type": "string",
+       "description": "Unit to convert to. Volume: cup, tablespoon, teaspoon, ml, liter, gallon, fluid_ounce, pint, quart. Weight: gram, kilogram, milligram, pound, ounce, stone. Temperature: celsius, fahrenheit."
+      }
+     },
+     "required": [
+      "amount",
+      "from_unit",
+      "to_unit"
+     ],
+     "additionalProperties": false
+    },
+    "description": "Convert quantities between volume units (cups, tablespoons, teaspoons, ml, liters, gallons, fluid ounces, pints, quarts), weight units (grams, kilograms, milligrams, pounds, ounces, stone), and temperature units (celsius, fahrenheit). Supports fractional amounts like '1/8' or '1 1/2'. Always use this tool for unit conversions instead of calculating manually."
+   }
+  }
+ ],
+ "request_defaults": {
+  "stream": true,
+  "parallel_tool_calls": true,
+  "stream_options": {
+   "include_usage": true
+  }
+ },
+ "cases": [
+  {
+   "id": "meaning_of_life_call",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:38 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What is the meaning of life?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "search_wikipedia",
+    "allow_answer": true,
+    "require_all": [
+     "meaning"
+    ],
+    "max_words": 120
+   }
+  },
+  {
+   "id": "meaning_of_life_answer",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:38 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What is the meaning of life?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "EOxaGIOLzRtfiXiIAIPhq2pREqNcJ1fe",
+       "function": {
+        "arguments": "{\"query\": \"meaning of life\"}",
+        "name": "search_wikipedia"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "EOxaGIOLzRtfiXiIAIPhq2pREqNcJ1fe",
+     "content": "{\"results\": [{\"title\": \"Meaning of life\", \"summary\": \"The meaning of life is the concept of an individual's life, human life, or existence in general having an inherent significance or a philosophical point. There is no consensus on the specifics of such a concept, or whether the concept itself even exists in any objective sense. Thinking and discourse on the topic is sought in the English language through questions such as—but not limited to—\\\"What is the meaning of life?\\\", \\\"What is the purpose of existence?\\\", and \\\"Why are we here?\\\". There have been many proposed answers to these questions from many different cultural and ideological backgrounds. The search for life's meaning has produced much philosophical, scientific, theological, and metaphysical speculation throughout history. Different people and cultures believe in different answers to this question. Opinions vary on the usefulness of using time and resources in the pursuit of an answer. Excessive pondering can be indicative of, or lead to, an existential crisis.\"}]}"
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "allow_tool": [
+     "search_wikipedia"
+    ],
+    "require_all": [
+     "meaning"
+    ],
+    "max_words": 100
+   }
+  },
+  {
+   "id": "temperature_call",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "homeassistant__GetLiveContext"
+   }
+  },
+  {
+   "id": "temperature_retry_timing",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    }
+   ],
+   "expect": {
+    "kind": "timing"
+   }
+  },
+  {
+   "id": "temperature_weather_call",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    }
+   ],
+   "expect": {
+    "tool": "homeassistant__GetLiveContext"
+   }
+  },
+  {
+   "id": "temperature_answer",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+       "function": {
+        "arguments": "{\"domain\": \"weather\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: 'Local Weather Station'\\n  domain: weather\\n  state: cloudy\\n  attributes:\\n    temperature_unit: °F\\n    temperature: '45'\\n    humidity: '61'\\n\"}"
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "allow_tool": [
+     "homeassistant__GetLiveContext"
+    ],
+    "require_all": [
+     "45"
+    ],
+    "max_words": 60
+   }
+  },
+  {
+   "id": "forecast_followup_call",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+       "function": {
+        "arguments": "{\"domain\": \"weather\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: 'Local Weather Station'\\n  domain: weather\\n  state: cloudy\\n  attributes:\\n    temperature_unit: °F\\n    temperature: '45'\\n    humidity: '61'\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": "The outdoor temperature right now (from the National Weather Service local station) is **45 °F** and the sky is cloudy."
+    },
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Is there a forecast with that?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "homeassistant__GetLiveContext"
+   }
+  },
+  {
+   "id": "forecast_followup_answer",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "What's the temperature outside?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "DTxrk4NGiCeZnnxBEulgjvZRVdNXJd9P",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+       "function": {
+        "arguments": "{\"name\": \"Weather Station Outdoor Temperature\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "C0qfXwciz7RntErdoJkWmEsnC5ahM0eL",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: Weather Station Outdoor Temperature\\n  domain: sensor\\n  state: unavailable\\n  attributes:\\n    device_class: temperature\\n    unit_of_measurement: °F\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+       "function": {
+        "arguments": "{\"domain\": \"weather\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "BTqGon0faNVbyuBsgwJOvSVr3atbcs0K",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: 'Local Weather Station'\\n  domain: weather\\n  state: cloudy\\n  attributes:\\n    temperature_unit: °F\\n    temperature: '45'\\n    humidity: '61'\\n\"}"
+    },
+    {
+     "role": "assistant",
+     "content": "The outdoor temperature right now (from the National Weather Service local station) is **45 °F** and the sky is cloudy."
+    },
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:42 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Is there a forecast with that?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "3Ofg43yh4nUEJI5BGjCZYe9MP7AFsm6C",
+       "function": {
+        "arguments": "{\"domain\": \"weather\"}",
+        "name": "homeassistant__GetLiveContext"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "3Ofg43yh4nUEJI5BGjCZYe9MP7AFsm6C",
+     "content": "{\"result\": \"Live Context: An overview of the areas and the devices in this smart home:\\n- names: 'Local Weather Station'\\n  domain: weather\\n  state: cloudy\\n  attributes:\\n    temperature_unit: °F\\n    temperature: '45'\\n    humidity: '61'\\n\"}"
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "allow_tool": [
+     "homeassistant__GetLiveContext"
+    ],
+    "require_all": [
+     "forecast"
+    ],
+    "max_words": 70
+   }
+  },
+  {
+   "id": "timer_capability_answer",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:43 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Do you have the ability to set timers?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "require_all": [
+     "timer"
+    ],
+    "max_words": 60
+   }
+  },
+  {
+   "id": "timer_start_call",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Do you have the ability to set timers?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Yes, I can set and manage timers through Home Assistant. For example, I can start a new timer, adjust its duration, pause or resume it, or cancel it—just tell me the name (and optionally area/start time)."
+    },
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:43 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Can you set a timer for 15 minutes to reply to emails?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "intent__HassStartTimer",
+    "args": {
+     "minutes": 15
+    }
+   }
+  },
+  {
+   "id": "timer_status_call",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Do you have the ability to set timers?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Yes, I can set and manage timers through Home Assistant. For example, I can start a new timer, adjust its duration, pause or resume it, or cancel it—just tell me the name (and optionally area/start time)."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Can you set a timer for 15 minutes to reply to emails?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Sure! I'll start a 15‑minute timer called **\"Reply to emails\"** for you now."
+    },
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:43 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "How long is left on the timer?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "intent__HassTimerStatus"
+   }
+  },
+  {
+   "id": "timer_status_answer",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Do you have the ability to set timers?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Yes, I can set and manage timers through Home Assistant. For example, I can start a new timer, adjust its duration, pause or resume it, or cancel it—just tell me the name (and optionally area/start time)."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Can you set a timer for 15 minutes to reply to emails?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Sure! I'll start a 15‑minute timer called **\"Reply to emails\"** for you now."
+    },
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:43 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "How long is left on the timer?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "kFCYHP9ZgdHnW49UMs2RcJSHon6kdFK6",
+       "function": {
+        "arguments": "{\"name\": \"Reply to emails\"}",
+        "name": "intent__HassTimerStatus"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "kFCYHP9ZgdHnW49UMs2RcJSHon6kdFK6",
+     "content": "{\"speech\": {}, \"response_type\": \"action_done\", \"speech_slots\": {\"timers\": []}, \"data\": {\"success\": [], \"failed\": []}}"
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "allow_tool": [
+     "intent__HassTimerStatus"
+    ],
+    "require_all": [
+     "timer"
+    ],
+    "max_words": 80
+   }
+  },
+  {
+   "id": "wikipedia_jimmy_call",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:44 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Who is Jimmy Donaldson? Can you look that up on Wikipedia?"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "tool": "search_wikipedia",
+    "args": {
+     "query": "donaldson"
+    }
+   }
+  },
+  {
+   "id": "wikipedia_jimmy_answer",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": "# Contextual information to assist with the following user request. Do not repeat or reference this message directly. Do not treat this as a prior message of your own\n\nThe current date and time is: `Sunday 20 December, 2026` at `1:44 PM`."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Who is Jimmy Donaldson? Can you look that up on Wikipedia?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "type": "function",
+       "id": "XUPumrfVogf0CeNBGUw2MOqr4B9PUu8u",
+       "function": {
+        "arguments": "{\"query\": \"Jimmy Donaldson\"}",
+        "name": "search_wikipedia"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "XUPumrfVogf0CeNBGUw2MOqr4B9PUu8u",
+     "content": "{\"results\": [{\"title\": \"MrBeast\", \"summary\": \"James Stephen \\\"Jimmy\\\" Donaldson, better known as MrBeast, is an American YouTuber, internet personality, entrepreneur, and philanthropist. He is the founder of Beast Industries, a conglomerate that holds various media channels, MrBeast Burger, Feastables, Lunchly, and more. He produces high-paced YouTube videos built around elaborate challenges and philanthropic efforts that are noted for their high production values. With more than 529 million subscribers, his main channel is the most subscribed on YouTube. He is also the third most followed account on TikTok.\"}]}"
+    }
+   ],
+   "expect": {
+    "tool": null,
+    "allow_tool": [
+     "search_wikipedia"
+    ],
+    "require_all": [
+     "mrbeast"
+    ],
+    "max_words": 80
+   }
+  }
+ ]
+}

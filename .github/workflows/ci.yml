@@ -27,11 +27,13 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_stt_wyoming.py' -v
       - name: LLM log proxy unit tests
         run: python3 -m unittest discover -s tests -p 'test_llm_log_proxy.py' -v
+      - name: Real battery sanity tests
+        run: python3 -m unittest discover -s tests -p 'test_ha_real_battery.py' -v
       - name: Shell syntax check
         run: |
           for f in bootstrap.sh clean.sh deps/*.sh scripts/*.sh bench/*.sh services/*/serve.sh; do bash -n "$f"; done
       - name: Python syntax check
-        run: python3 -m compileall -q services/1-stt-wyoming-whisper-tiny services/2-llm-llama.cpp-smalltalk-managed/llm_log_proxy.py tests
+        run: python3 -m compileall -q services/1-stt-wyoming-whisper-tiny services/2-llm-llama.cpp-smalltalk-managed/llm_log_proxy.py bench/ha_benchmark.py tests
 
   stt-integration:
     runs-on: ubuntu-latest

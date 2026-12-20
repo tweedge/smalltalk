@@ -417,6 +417,211 @@ def run_battery(args):
     return results
 
 
+def _real_case_check(sc, content, calls, declared_tools=None):
+    """Check one real-battery case. Returns (pass, fail message).
+
+    ``declared_tools`` is the set of tool names offered in the request; when
+    given, any tool call in a response must name a declared tool.
+    """
+    expect = sc.get("expect") or {}
+    if expect.get("kind") == "timing":
+        return True, ""
+    for call in calls:
+        name = str(call.get("name", ""))
+        if not name:
+            return False, "tool call with empty name"
+        if declared_tools is not None and name not in declared_tools:
+            return False, f"undeclared tool {name}"
+    want_tool = expect.get("tool")
+    allow_answer = bool(expect.get("allow_answer"))
+    allow_tool_raw = expect.get("allow_tool")
+    allow_tool = bool(allow_tool_raw)
+    if want_tool is None:
+        if calls:
+            if allow_tool:
+                if len(calls) > 1:
+                    return False, f"{len(calls)} tool calls (expected at most 1 continuing call)"
+                if isinstance(allow_tool_raw, list) and calls[0].get("name") not in allow_tool_raw:
+                    return False, f"continuing call {calls[0].get('name')} not in {allow_tool_raw}"
+                return True, ""
+            return False, f"called {calls[0]['name']} (expected no tool)"
+    elif allow_answer and not calls:
+        pass  # a direct answer is a valid alternative for this case
+    else:
+        if not calls:
+            return False, "no tool call"
+        wanted = want_tool if isinstance(want_tool, list) else [want_tool]
+        matched = [c for c in calls if c.get("name") in wanted]
+        if not matched:
+            return False, f"tool {calls[0]['name']} not in {wanted}"
+        if isinstance(expect.get("args"), dict):
+            raw_args = matched[0].get("args")
+            got_args = raw_args if isinstance(raw_args, dict) else {}
+            for k, v in expect["args"].items():
+                got = got_args.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    try:
+                        if got is None or abs(float(got) - float(v)) > 1e-6:
+                            return False, f"arg {k}={got!r}!={v!r}"
+                    except (TypeError, ValueError):
+                        return False, f"arg {k}={got!r}!={v!r}"
+                else:
+                    if str(v).lower() not in str(got if got is not None else "").lower():
+                        return False, f"arg {k}={got!r} lacks {v!r}"
+        return True, ""
+    low = (content or "").lower()
+    fails = []
+    for kw in expect.get("require_all", []):
+        if kw.lower() not in low:
+            fails.append(f"missing {kw!r}")
+    for kw in expect.get("forbid_any", []):
+        if kw.lower() in low:
+            fails.append(f"forbidden {kw!r}")
+    nwords = words(content)
+    if expect.get("max_words") and nwords > expect["max_words"]:
+        fails.append(f"{nwords} words > {expect['max_words']}")
+    if fails:
+        return False, "; ".join(fails)
+    return True, ""
+
+
+def stream_chat_timed(base_url, payload, timeout=180):
+    """Like stream_chat, but also returns llama.cpp timings and usage."""
+    t0 = time.perf_counter()
+    req = urllib.request.Request(
+        base_url.rstrip("/") + "/v1/chat/completions",
+        data=json.dumps({**payload, "stream": True}).encode(),
+        headers={"Content-Type": "application/json"})
+    ttft = None
+    text = []
+    reasoning = []
+    tool_calls = {}
+    timings = None
+    usage = None
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data: "):
+                continue
+            body = line[6:]
+            if body == "[DONE]":
+                break
+            try:
+                chunk = json.loads(body)
+            except json.JSONDecodeError:
+                continue
+            if ttft is None and time.perf_counter() - t0 > 0:
+                ttft = time.perf_counter() - t0
+            if chunk.get("timings"):
+                timings = chunk["timings"]
+            if chunk.get("usage"):
+                usage = chunk["usage"]
+            for ch in chunk.get("choices", []):
+                delta = ch.get("delta", {})
+                if delta.get("content"):
+                    text.append(delta["content"])
+                if delta.get("reasoning_content"):
+                    reasoning.append(delta["reasoning_content"])
+                for tc in delta.get("tool_calls") or []:
+                    idx = tc.get("index", 0)
+                    slot = tool_calls.setdefault(idx, {"name": "", "args": []})
+                    fn = tc.get("function") or {}
+                    if fn.get("name"):
+                        slot["name"] += fn["name"]
+                    if fn.get("arguments"):
+                        slot["args"].append(fn["arguments"])
+    total = time.perf_counter() - t0
+    calls = []
+    for idx in sorted(tool_calls):
+        slot = tool_calls[idx]
+        try:
+            args = json.loads("".join(slot["args"]))
+        except (json.JSONDecodeError, TypeError):
+            args = {"_raw": "".join(slot["args"])}
+        calls.append({"name": slot["name"], "args": args})
+    return {
+        "ttft_s": round(ttft, 3) if ttft is not None else None,
+        "total_s": round(total, 3),
+        "text": "".join(text),
+        "reasoning": "".join(reasoning),
+        "calls": calls,
+        "timings": timings or {},
+        "usage": usage or {},
+    }
+
+
+def run_real_battery(args, battery):
+    """Run the representative battery captured from real Home Assistant traffic."""
+    base = args.base_url
+    label = args.label
+    results = {"label": label, "model": args.model, "base_url": base,
+               "battery": "real", "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    system = battery["system"]
+    tools = battery["tools"]
+    declared_tools = {
+        str(t.get("function", {}).get("name", ""))
+        for t in tools if isinstance(t, dict)
+    }
+    defaults = battery.get("request_defaults") or {}
+    cases_out = []
+    total_s = 0.0
+    tok_s_vals = []
+    ttft_vals = []
+    for sc in battery["cases"]:
+        payload = {
+            "model": args.model,
+            "messages": [{"role": "system", "content": system}] + sc["messages"],
+            "tools": tools,
+            **defaults,
+        }
+        timing_only = (sc.get("expect") or {}).get("kind") == "timing"
+        item = {"id": sc["id"], "n_messages": len(sc["messages"]), "timing_only": timing_only}
+        try:
+            r = stream_chat_timed(base, payload)
+            item["ttft_s"] = r["ttft_s"]
+            item["latency_s"] = r["total_s"]
+            item["reasoning_chars"] = len(r["reasoning"])
+            item["content"] = r["text"][:200]
+            item["calls"] = r["calls"]
+            timings = r["timings"]
+            if timings:
+                item["tok_s"] = timings.get("predicted_per_second")
+                item["prompt_n"] = timings.get("prompt_n")
+                item["predicted_n"] = timings.get("predicted_n")
+                if timings.get("predicted_per_second"):
+                    tok_s_vals.append(float(timings["predicted_per_second"]))
+            if r["ttft_s"] is not None:
+                ttft_vals.append(r["ttft_s"])
+            ok, fail = _real_case_check(sc, r["text"], r["calls"], set(declared_tools))
+            item["pass"] = ok
+            if fail:
+                item["fail"] = fail
+            total_s += r["total_s"]
+        except Exception as e:
+            item["pass"] = False
+            item["fail"] = f"error: {str(e)[:160]}"
+        cases_out.append(item)
+    scored = [c for c in cases_out if not c["timing_only"]]
+    results["cases"] = cases_out
+    results["case_acc"] = round(100 * sum(1 for c in scored if c["pass"]) / len(scored), 1) if scored else 0.0
+    results["scored_cases"] = len(scored)
+    results["total_s"] = round(total_s, 1)
+    results["tok_s_mean"] = round(sum(tok_s_vals) / len(tok_s_vals), 1) if tok_s_vals else None
+    results["ttft_s_mean"] = round(sum(ttft_vals) / len(ttft_vals), 3) if ttft_vals else None
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w") as f:
+            json.dump(results, f, indent=2)
+    print(f"\n=== {label} ({args.model}) [representative battery] ===")
+    print(f"  cases     : {results['case_acc']}% ({sum(1 for c in scored if c['pass'])}/{len(scored)} scored, {len(cases_out) - len(scored)} timing-only)")
+    print(f"  latency   : mean TTFT {results['ttft_s_mean']}s | total {results['total_s']}s")
+    print(f"  decode    : mean {results['tok_s_mean']} tok/s")
+    for c in cases_out:
+        if not c["pass"]:
+            print(f"    FAIL {c['id']}: {c.get('fail', '')[:120]}")
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", required=True)
@@ -430,7 +635,12 @@ def main():
     a = ap.parse_args()
     if not a.out:
         a.out = os.path.join(HERE, "results", f"ha_{a.label}.json")
-    run_battery(a)
+    with open(a.battery) as f:
+        battery = json.load(f)
+    if "cases" in battery and "system" in battery:
+        run_real_battery(a, battery)
+    else:
+        run_battery(a)
 
 
 if __name__ == "__main__":

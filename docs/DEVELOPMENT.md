@@ -32,6 +32,16 @@ python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
     --model <alias from /v1/models> --label my-run
 ```
 
+`bench/ha_real_battery.json` is a second, representative battery built from real Home Assistant Assist requests captured on 2026-12-20 through the optional LLM request log (see [Operations](OPERATIONS.md#sampling-real-llm-requests)). It holds the real 17-tool set, real system prompt with household details sanitized, and 14 scripted requests (including multi-turn tool loops) replayed as-is. Run it the same way:
+
+```bash
+python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
+    --model <alias from /v1/models> --label real-run \
+    --battery bench/ha_real_battery.json
+```
+
+Cases are scored on tool call / answer content / brevity; tool calls must name a tool declared in the request, and numeric arguments match exactly. Trajectory-only steps (such as a retry after an unavailable sensor) are marked `timing` and are excluded from the accuracy denominator. The system prompt lists the prompt's own tool names as HA captured them, including `llm__GetDateTime`, which HA did not expose in `tools`; calling it counts as an undeclared tool. Do not edit existing cases to make a sweep look better; add new cases instead.
+
 For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it.
 
 The older interactive sweeps are `bench/bench_openai.py`, `bench/quality_check.py`, and `bench/matrix.sh`. `scripts/fetch-models.sh` pulls extra GGUFs for quant matrices, and `scripts/quantize-8b-variants.sh` holds the custom 8B recipes. Never edit an archived result file; add a new label instead. The measurements and methodology are in [Performance notes](PERFORMANCE.md).
