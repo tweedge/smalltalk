@@ -1,9 +1,9 @@
 # smalltalk
 
 [![License](https://img.shields.io/github/license/tweedge/smalltalk)](https://github.com/tweedge/smalltalk)
-[![Written By](https://img.shields.io/badge/written%20by-some%20nerd-red.svg)](https://chris.partridge.tech)
-[![Follow author on Bluesky](https://img.shields.io/bluesky/followers/tweedge.net)](https://bsky.app/profile/tweedge.net)
-[![Follow author on Mastodon](https://img.shields.io/mastodon/follow/108210086817505115?domain=https%3A%2F%2Fcybersecurity.theater)](https://cybersecurity.theater/@tweedge)
+[![hey i'm tweedge](https://chris.partridge.tech/images/badges/blog.svg)](https://chris.partridge.tech)
+[![i do nerd stuff](https://chris.partridge.tech/images/badges/mastodon.svg)](https://cybersecurity.theater/@tweedge)
+[![come say hi](https://chris.partridge.tech/images/badges/bluesky.svg)](https://bsky.app/profile/tweedge.net)
 
 smalltalk is a local voice assistant stack for the **NVIDIA Jetson Orin Nano Super (8 GB)**: Whisper tiny/en for speech-to-text, [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) with [DSpark](https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF) speculative decoding for the assistant, and Kokoro-82M for text-to-speech. All three build locally at pinned versions, run natively under systemd, and stay resident in RAM with zero swap. On this box, a page in swap is latency you can hear.
 
