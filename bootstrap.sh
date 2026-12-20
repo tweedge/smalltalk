@@ -3,7 +3,7 @@
 # smalltalk bootstrap.sh — provision a bare NVIDIA Jetson (L4T r36.x) into a
 # running three-service voice stack:
 #
-#   1-stt-wyoming-whisper-tiny      Wyoming STT  tcp/10300
+#   1-stt-wyoming-whisper-tiny      Wyoming STT  tcp/10300  (whisper.cpp tiny.en)
 #   2-llm-llama.cpp-smalltalk-managed
 #                                   OpenAI API   tcp/8080  (LFM3-1.7B + DSpark)
 #   3-tts-wyoming-kokoro-82m        Wyoming TTS  tcp/10210
@@ -87,7 +87,7 @@ ARCH="$(uname -m)"
 [ "${ID:-}" = "ubuntu" ] || die "expected Ubuntu, got ${ID:-unknown}"
 
 # ---- 1. apt dependencies ---------------------------------------------------
-log "installing apt packages (build toolchain, CUDA 12.6, cuDNN, OpenBLAS, espeak)"
+log "installing apt packages (build toolchain, CUDA 12.6, cuDNN, espeak)"
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential cmake ninja-build git pkg-config wget curl ca-certificates \
@@ -95,7 +95,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     cuda-nvcc-12-6 cuda-cudart-dev-12-6 libcublas-dev-12-6 libcurand-dev-12-6 \
     libcufft-dev-12-6 libcusparse-dev-12-6 cuda-nvrtc-dev-12-6 \
     libcudnn9-cuda-12 libcudnn9-dev-cuda-12 \
-    libopenblas-dev libgomp1 espeak-ng alsa-utils
+    libgomp1 espeak-ng alsa-utils
 # ORT needs cmake >= 3.28 (system cmake is 3.22 on Ubuntu 22.04)
 if ! cmake --version | head -1 | awk '{exit !($3>="3.28.0")}'; then
     log "installing cmake >= 3.28 via pip (for onnxruntime build)"
@@ -122,33 +122,23 @@ chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/smalltalk
 if [ "${SKIP_BUILD}" = "1" ]; then
     log "--skip-build: reusing ${CACHE_DIR}"
 else
-    log "building llama.cpp (pinned v0.9.0 / cd959bae99), CTranslate2 4.5.0, ONNX Runtime 1.22.0"
+    log "building llama.cpp (pinned v0.9.0 / cd959bae99), whisper.cpp (pinned v1.9.6), ONNX Runtime 1.22.0"
     log "  JOBS=${JOBS} — this takes a WHILE at 1-2 threads (1-2 h total); it is"
     log "  RAM-critical on the 8 GB box, so do not raise JOBS past 2 without"
     log "  --force-jobs on a 16 GB device (see deps/limit-jobs.sh)"
     bash "${REPO_DIR}/deps/build-llamacpp.sh"
-    bash "${REPO_DIR}/deps/build-ctranslate2.sh"
+    bash "${REPO_DIR}/deps/build-whispercpp.sh"
     bash "${REPO_DIR}/deps/build-onnxruntime.sh"
 fi
 
-CT2_WHEEL="$(ls -t "${CACHE_DIR}"/ctranslate2-*.whl | head -1)" || die "no ctranslate2 wheel in ${CACHE_DIR}"
 ORT_WHEEL="$(ls -t "${CACHE_DIR}"/onnxruntime_gpu-*.whl | head -1)" || die "no onnxruntime wheel in ${CACHE_DIR}"
 [ -x "${INSTALL_ROOT}/llama.cpp/bin/llama-server" ] || die "llama-server missing (build first)"
-echo "  ctranslate2 wheel: $(basename "${CT2_WHEEL}")"
+[ -x "${INSTALL_ROOT}/whisper.cpp/bin/whisper-server" ] || die "whisper-server missing (build first)"
 echo "  onnxruntime wheel: $(basename "${ORT_WHEEL}")"
 
-# ---- 4. Python environments (pinned) --------------------------------------
-log "creating service venvs with pinned Python packages"
-
-log "  STT venv (wyoming-faster-whisper 3.3.1 + CUDA ctranslate2)"
-python3 -m venv "${INSTALL_ROOT}/venv-stt"
-"${INSTALL_ROOT}/venv-stt/bin/pip" install --no-cache-dir -q --upgrade pip setuptools wheel
-"${INSTALL_ROOT}/venv-stt/bin/pip" install --no-cache-dir -q \
-    "wyoming-faster-whisper==3.3.1"
-# replace the CPU-only ctranslate2 that pip pulled in with our CUDA build
-"${INSTALL_ROOT}/venv-stt/bin/pip" install --no-cache-dir -q --force-reinstall --no-deps "${CT2_WHEEL}"
-# the locally built ctranslate2 wheel links against /opt/smalltalk/ctranslate2/lib
-export LD_LIBRARY_PATH="${INSTALL_ROOT}/ctranslate2/lib:${LD_LIBRARY_PATH:-}"
+# ---- 4. Python environment (pinned) ---------------------------------------
+# STT is a stdlib-only Python adapter over whisper-server (no venv needed).
+log "creating the TTS service venv with pinned Python packages"
 
 log "  TTS venv (kokoro-onnx 0.5.0 + CUDA onnxruntime)"
 python3 -m venv "${INSTALL_ROOT}/venv-tts"
@@ -168,11 +158,6 @@ import onnxruntime as rt
 p = rt.get_available_providers()
 assert "CUDAExecutionProvider" in p, f"CUDAExecutionProvider missing: {p}"
 print("  onnxruntime", rt.__version__, "providers:", p)
-EOF
-"${INSTALL_ROOT}/venv-stt/bin/python3" - <<'EOF'
-import ctranslate2
-print("  ctranslate2", ctranslate2.__version__,
-      "cuda devices:", ctranslate2.get_cuda_device_count())
 EOF
 
 # ---- 5. models (pinned URLs + sha256) -------------------------------------
@@ -216,14 +201,9 @@ fetch "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 # kokoro-onnx expects voices.npy; the release ships the same npy blob as .bin
 [ -f "${TTS_DIR}/voices.npy" ] || cp "${TTS_DIR}/voices-v1.0.bin" "${TTS_DIR}/voices.npy"
 
-# whisper tiny (en): pre-warm the huggingface hub cache into STT_DIR so first
-# boot works offline (wyoming-faster-whisper resolves "tiny" -> this repo).
-log "  pre-warming whisper-tiny model cache"
-HF_HOME="${STT_DIR}" "${INSTALL_ROOT}/venv-stt/bin/python3" - <<'EOF'
-from huggingface_hub import snapshot_download
-snapshot_download("Systran/faster-whisper-tiny")
-print("  whisper tiny cached")
-EOF
+fetch "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin" \
+      "${STT_DIR}/ggml-tiny.en.bin" \
+      "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f"
 
 chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/smalltalk
 
@@ -233,6 +213,9 @@ mkdir -p "${INSTALL_ROOT}/services" "${INSTALL_ROOT}/deps"
 cp -a "${REPO_DIR}/services/." "${INSTALL_ROOT}/services/"
 cp -a "${REPO_DIR}/deps/." "${INSTALL_ROOT}/deps/"
 chmod +x "${INSTALL_ROOT}"/services/*/serve.sh "${INSTALL_ROOT}"/deps/*.sh
+# legacy CTranslate2 STT bits from older installs are no longer used
+rm -rf "${INSTALL_ROOT}/venv-stt" "${INSTALL_ROOT}/ctranslate2" "${INSTALL_ROOT}/deps/build-ctranslate2.sh"
+rm -f "${CACHE_DIR}"/ctranslate2-*.whl
 # service dirs renamed/removed in the repo must not linger on installed nodes
 for d in "${INSTALL_ROOT}/services"/*/; do
     name="$(basename "$d")"
@@ -284,10 +267,15 @@ write_env "$LLM_ENV" \
     "# REASONING_BUDGET_MESSAGE is required: injected before the end-of-" \
     "# thinking tag when the budget force-closes a draft." \
     "#CTX=32768"
-write_env /etc/smalltalk/stt.env \
-    "# smalltalk STT tuning" \
-    "PORT=10300" "MODEL=tiny" "LANGUAGE=en" "COMPUTE_TYPE=int8" "BEAM_SIZE=5" \
-    "SELF_TEST=on"
+STT_ENV=/etc/smalltalk/stt.env
+if [ -f "$STT_ENV" ] && grep -qE "^COMPUTE_TYPE=|^MODEL=tiny$" "$STT_ENV"; then
+    echo "  legacy CTranslate2 $STT_ENV detected; rewriting for whisper.cpp"
+    rm -f "$STT_ENV"
+fi
+write_env "$STT_ENV" \
+    "# smalltalk STT tuning (whisper.cpp behind the Wyoming adapter)" \
+    "PORT=10300" "MODEL_PATH=/var/lib/smalltalk/stt/ggml-tiny.en.bin" \
+    "MODEL_NAME=tiny.en" "LANGUAGE=en" "BEAM_SIZE=5" "SELF_TEST=on"
 write_env /etc/smalltalk/tts.env \
     "# smalltalk TTS tuning" \
     "WYOMING_PORT=10210" "KOKORO_QUANTIZATION=fp16" "KOKORO_VOICE=af_heart" \
@@ -348,10 +336,16 @@ for svc in llm stt tts; do
     echo -n "  ${svc}: "
     for i in $(seq 1 240); do
         state="$(systemctl is-active "smalltalk-${svc}.service" || true)"
-        if [ "${state}" = "active" ] && \
-           journalctl -u "smalltalk-${svc}.service" --since "-10 min" -q 2>/dev/null | grep -q "self-test PASSED"; then
-            echo "OK"
-            break
+        if [ "${state}" = "active" ]; then
+            # Avoid journalctl | grep -q: grep exits on first match and pipefail
+            # turns the resulting SIGPIPE (141) into a failed check.
+            svc_log="$(journalctl -u "smalltalk-${svc}.service" --since "-10 min" -q 2>/dev/null || true)"
+            case "${svc_log}" in
+                *"self-test PASSED"*)
+                    echo "OK"
+                    break
+                    ;;
+            esac
         fi
         if [ "$i" = "240" ]; then
             echo "FAILED (see: journalctl -u smalltalk-${svc})"

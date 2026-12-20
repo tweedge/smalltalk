@@ -55,15 +55,19 @@ Restart the matching service after editing an env file.
 
 ## STT service
 
-`/etc/smalltalk/stt.env` is read by `smalltalk-stt.service`. Defaults come from `services/1-stt-wyoming-whisper-tiny/serve.sh`:
+`/etc/smalltalk/stt.env` is read by `smalltalk-stt.service`. Defaults come from `services/1-stt-wyoming-whisper-tiny/serve.sh`, `stt_service.py`, and `whisper_client.py`:
 
 - `PORT=10300`, `HOST=0.0.0.0`: Wyoming listen address.
-- `MODEL=tiny`, `LANGUAGE=en`: Whisper model and language. Changing `MODEL` needs the model in `/var/lib/smalltalk/stt` or network access for the download.
-- `COMPUTE_TYPE=int8`, `BEAM_SIZE=5`: CTranslate2 compute type and Whisper beam width.
-- `DATA_DIR=/var/lib/smalltalk/stt`: model cache directory.
+- `WHISPER_HOST=127.0.0.1`, `WHISPER_PORT=10301`: internal whisper-server listen address (not exposed).
+- `MODEL_PATH=/var/lib/smalltalk/stt/ggml-tiny.en.bin`, `MODEL_NAME=tiny.en`: whisper.cpp model and the name advertised via Wyoming `describe`.
+- `LANGUAGE=en`: language passed to whisper-server. `tiny.en` is English-only; the server forces `en` for non-multilingual models.
+- `BEAM_SIZE=5`: Whisper beam width.
+- `THREADS`: CPU threads; defaults to `$(nproc)`.
+- `INITIAL_PROMPT`: optional initial prompt passed to whisper-server (empty by default).
+- `REQUEST_TIMEOUT=120`: seconds the adapter waits for a whisper-server response.
 - `WARMUP_RUNS=2`: CUDA warmup transcription rounds before the self-test.
 - `SELF_TEST=on`, `SELF_TEST_STRICT=off`: same behavior as the LLM service.
-- `VENV=/opt/smalltalk/venv-stt`, `CT2_LIB=/opt/smalltalk/ctranslate2/lib`, `SELFTEST`, `WARMUP`: path overrides for development.
+- `WHISPER_BIN=/opt/smalltalk/whisper.cpp/bin/whisper-server`, `WHISPER_LIB=/opt/smalltalk/whisper.cpp/lib`, `SELFTEST`, `WARMUP`, `SERVICE`, `PYTHON`: path overrides for development.
 
 ## TTS service
 
