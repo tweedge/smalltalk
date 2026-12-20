@@ -90,6 +90,47 @@ class TestRealCaseCheck(unittest.TestCase):
         ok, _ = ha_benchmark._real_case_check(
             sc, "", [{"name": "homeassistant__GetLiveContext", "args": {}}])
         self.assertTrue(ok)
+        # more than one continuing call is rejected
+        ok, why = ha_benchmark._real_case_check(
+            sc, "", [{"name": "a", "args": {}}, {"name": "b", "args": {}}])
+        self.assertFalse(ok)
+        self.assertIn("expected at most 1", why)
+        # with no call, content is checked normally
+        ok, why = ha_benchmark._real_case_check(sc, "It is 45 degrees.", [])
+        self.assertTrue(ok)
+        ok, why = ha_benchmark._real_case_check(sc, "It is warm.", [])
+        self.assertFalse(ok)
+        self.assertIn("missing", why)
+
+    def test_undeclared_tool_rejected(self) -> None:
+        sc = {"expect": {"tool": None, "allow_tool": True}}
+        ok, why = ha_benchmark._real_case_check(
+            sc, "", [{"name": "llm__GetDateTime", "args": {}}], declared_tools={"calculate"})
+        self.assertFalse(ok)
+        self.assertIn("undeclared tool", why)
+
+    def test_matched_call_args_not_first_call(self) -> None:
+        sc = {"expect": {"tool": "search_wikipedia", "args": {"query": "donaldson"}}}
+        ok, why = ha_benchmark._real_case_check(
+            sc, "", [{"name": "calculate", "args": {}},
+                     {"name": "search_wikipedia", "args": {"query": "wrong"}}])
+        self.assertFalse(ok)
+        self.assertIn("lacks", why)
+        ok, _ = ha_benchmark._real_case_check(
+            sc, "", [{"name": "calculate", "args": {}},
+                     {"name": "search_wikipedia", "args": {"query": "Jimmy Donaldson"}}])
+        self.assertTrue(ok)
+
+    def test_numeric_args_exact(self) -> None:
+        sc = {"expect": {"tool": "intent__HassStartTimer", "args": {"minutes": 15}}}
+        ok, _ = ha_benchmark._real_case_check(
+            sc, "", [{"name": "intent__HassStartTimer", "args": {"minutes": 15}}])
+        self.assertTrue(ok)
+        for bad in (150, 115, 15.5, "15 minutes"):
+            ok, why = ha_benchmark._real_case_check(
+                sc, "", [{"name": "intent__HassStartTimer", "args": {"minutes": bad}}])
+            self.assertFalse(ok, f"minutes={bad!r} should fail")
+            self.assertIn("!=", why)
 
     def test_no_tool_required_by_default(self) -> None:
         sc = {"expect": {"tool": None, "require_all": ["timer"]}}

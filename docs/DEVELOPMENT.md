@@ -40,7 +40,7 @@ python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
     --battery bench/ha_real_battery.json
 ```
 
-Cases are scored on tool call / answer content / brevity; trajectory-only steps (such as a retry after an unavailable sensor) are marked `timing` and do not affect accuracy. Do not edit existing cases to make a sweep look better; add new cases instead.
+Cases are scored on tool call / answer content / brevity; tool calls must name a tool declared in the request, and numeric arguments match exactly. Trajectory-only steps (such as a retry after an unavailable sensor) are marked `timing` and are excluded from the accuracy denominator. The system prompt lists the prompt's own tool names as HA captured them, including `llm__GetDateTime`, which HA did not expose in `tools`; calling it counts as an undeclared tool. Do not edit existing cases to make a sweep look better; add new cases instead.
 
 For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it.
 
