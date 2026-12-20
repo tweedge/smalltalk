@@ -27,8 +27,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_stt_wyoming.py' -v
       - name: Shell syntax check
         run: |
-          bash -n bootstrap.sh clean.sh
-          for f in deps/*.sh scripts/*.sh bench/*.sh services/*/serve.sh; do bash -n "$f"; done
+          for f in bootstrap.sh clean.sh deps/*.sh scripts/*.sh bench/*.sh services/*/serve.sh; do bash -n "$f"; done
       - name: Python syntax check
         run: python3 -m compileall -q services/1-stt-wyoming-whisper-tiny tests
 

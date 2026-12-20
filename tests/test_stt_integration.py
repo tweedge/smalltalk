@@ -59,7 +59,12 @@ def _wav_pcm(path: Path) -> tuple[int, bytes]:
 
 
 @unittest.skipUnless(
-    WHISPER_BIN and MODEL_PATH and os.path.exists(WHISPER_BIN) and os.path.exists(MODEL_PATH),
+    WHISPER_BIN
+    and WHISPER_LIB
+    and MODEL_PATH
+    and os.path.exists(WHISPER_BIN)
+    and os.path.isdir(WHISPER_LIB)
+    and os.path.exists(MODEL_PATH),
     "set WHISPER_SERVER_BIN, WHISPER_LIB and STT_MODEL_PATH to run integration test",
 )
 class TestWhisperCppService(unittest.TestCase):
@@ -82,6 +87,7 @@ class TestWhisperCppService(unittest.TestCase):
             "MODEL_PATH": MODEL_PATH,
             "WHISPER_BIN": WHISPER_BIN,
             "WHISPER_LIB": WHISPER_LIB,
+            "LANGUAGE": "en",
             "THREADS": "2",
             "WARMUP_RUNS": "1",
             "SELF_TEST": "off",
@@ -95,26 +101,32 @@ class TestWhisperCppService(unittest.TestCase):
             start_new_session=True,
         )
         if not _wait_port("127.0.0.1", cls.port, timeout=120.0):
+            cls._stop_proc()
             out = b""
-            if cls.proc.poll() is not None and cls.proc.stdout is not None:
+            if cls.proc is not None and cls.proc.stdout is not None:
                 out = cls.proc.stdout.read()
             raise RuntimeError(f"service did not start: {out.decode('utf-8', 'replace')[-2000:]}")
 
     @classmethod
-    def tearDownClass(cls) -> None:
-        if cls.proc is not None:
+    def _stop_proc(cls) -> None:
+        if cls.proc is None:
+            return
+        try:
+            os.killpg(os.getpgid(cls.proc.pid), 15)
+        except ProcessLookupError:
+            pass
+        try:
+            cls.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
             try:
-                os.killpg(os.getpgid(cls.proc.pid), 15)
+                os.killpg(os.getpgid(cls.proc.pid), 9)
             except ProcessLookupError:
                 pass
-            try:
-                cls.proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(os.getpgid(cls.proc.pid), 9)
-                except ProcessLookupError:
-                    pass
-                cls.proc.wait(timeout=5)
+            cls.proc.wait(timeout=5)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._stop_proc()
 
     def _transcribe_wav(self, path: Path) -> str:
         rate, pcm = _wav_pcm(path)

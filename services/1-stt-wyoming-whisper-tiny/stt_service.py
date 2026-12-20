@@ -27,6 +27,9 @@ LOGGER = logging.getLogger("smalltalk-stt")
 TARGET_RATE = 16000
 TARGET_WIDTH = 2
 TARGET_CHANNELS = 1
+MIN_RATE = 8000
+MAX_RATE = 48000
+MAX_AUDIO_SECONDS = 120.0
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,7 @@ class SttConfig:
     whisper_version: str = "1.9.6"
     initial_prompt: str = ""
     timeout: float = 120.0
+    max_audio_seconds: float = MAX_AUDIO_SECONDS
 
 
 def resample_pcm16_mono(pcm: bytes, src_rate: int, dst_rate: int = TARGET_RATE) -> bytes:
@@ -182,7 +186,7 @@ class SttConnection:
             return False
         if width != TARGET_WIDTH or channels != TARGET_CHANNELS:
             return False
-        if rate <= 0:
+        if not MIN_RATE <= rate <= MAX_RATE:
             return False
         if self.rate is None:
             self.rate = rate
@@ -200,7 +204,9 @@ class SttConnection:
             return False
         rate = self.rate or TARGET_RATE
         try:
-            pcm16k = resample_pcm16_mono(bytes(self.pcm), rate, TARGET_RATE)
+            pcm16k = await asyncio.to_thread(
+                resample_pcm16_mono, bytes(self.pcm), rate, TARGET_RATE
+            )
         except ValueError as exc:
             LOGGER.error("audio conversion failed: %s", exc)
             await self.send_error(f"audio conversion failed: {exc}", "invalid-audio")
@@ -243,6 +249,14 @@ class SttConnection:
             if payload:
                 self.got_audio = True
                 self.pcm.extend(payload)
+                rate = self.rate or TARGET_RATE
+                max_bytes = int(rate * TARGET_WIDTH * self.config.max_audio_seconds)
+                if len(self.pcm) > max_bytes:
+                    await self.send_error(
+                        f"audio exceeds {self.config.max_audio_seconds:.0f}s limit",
+                        "audio-too-long",
+                    )
+                    return False
             return True
 
         if event.type == "audio-stop":
@@ -301,6 +315,7 @@ def config_from_env() -> SttConfig:
         whisper_version=os.environ.get("WHISPER_VERSION", "1.9.6"),
         initial_prompt=os.environ.get("INITIAL_PROMPT", ""),
         timeout=float(os.environ.get("REQUEST_TIMEOUT", "120")),
+        max_audio_seconds=float(os.environ.get("MAX_AUDIO_SECONDS", str(MAX_AUDIO_SECONDS))),
     )
 
 

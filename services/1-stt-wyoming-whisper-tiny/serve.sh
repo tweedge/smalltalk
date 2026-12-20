@@ -59,7 +59,7 @@ trap 'log "shutting down"; kill ${ADAPTER_PID:-} ${WHISPER_PID:-} 2>/dev/null; e
 # wait for whisper-server /health
 TIMEOUT=180
 ELAPSED=0
-while ! curl -sf "http://${WHISPER_HOST}:${WHISPER_PORT}/health" >/dev/null 2>&1; do
+while ! curl -sf --connect-timeout 2 --max-time 5 "http://${WHISPER_HOST}:${WHISPER_PORT}/health" >/dev/null 2>&1; do
     if ! kill -0 "${WHISPER_PID}" 2>/dev/null; then
         log "ERROR: whisper-server exited before becoming ready"
         exit 1

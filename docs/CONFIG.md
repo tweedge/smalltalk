@@ -65,6 +65,7 @@ Restart the matching service after editing an env file.
 - `THREADS`: CPU threads; defaults to `$(nproc)`.
 - `INITIAL_PROMPT`: optional initial prompt passed to whisper-server (empty by default).
 - `REQUEST_TIMEOUT=120`: seconds the adapter waits for a whisper-server response.
+- `MAX_AUDIO_SECONDS=120`: maximum buffered utterance length; longer streams get an `audio-too-long` error. Accepted PCM format is 16-bit mono at 8000-48000 Hz (resampled to 16 kHz).
 - `WARMUP_RUNS=2`: CUDA warmup transcription rounds before the self-test.
 - `SELF_TEST=on`, `SELF_TEST_STRICT=off`: same behavior as the LLM service.
 - `WHISPER_BIN=/opt/smalltalk/whisper.cpp/bin/whisper-server`, `WHISPER_LIB=/opt/smalltalk/whisper.cpp/lib`, `SELFTEST`, `WARMUP`, `SERVICE`, `PYTHON`: path overrides for development.

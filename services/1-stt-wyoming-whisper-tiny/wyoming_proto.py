@@ -17,6 +17,23 @@ from typing import Any
 
 PROTOCOL_VERSION = "1.0"
 
+# Defensive bounds for client-controlled frame lengths. Real traffic is far
+# smaller: info events are ~1 KiB, audio chunks ~3 KiB.
+MAX_DATA_BYTES = 256 * 1024
+MAX_PAYLOAD_BYTES = 16 * 1024 * 1024
+
+
+def bounded_length(value: Any, name: str, max_value: int) -> int:
+    """Parse a non-negative frame length and enforce an upper bound."""
+    if value is None:
+        return 0
+    length = int(value)
+    if length < 0:
+        raise ValueError(f"{name} must not be negative")
+    if length > max_value:
+        raise ValueError(f"{name} {length} exceeds limit {max_value}")
+    return length
+
 
 @dataclass
 class Event:
@@ -70,11 +87,11 @@ async def read_event(reader: asyncio.StreamReader) -> Event | None:
         raw = json.loads(line)
         if not isinstance(raw, dict):
             return None
-        data_length_raw = raw.get("data_length", 0)
-        data_length = int(data_length_raw) if data_length_raw is not None else 0
+        data_length = bounded_length(raw.get("data_length", 0), "data_length", MAX_DATA_BYTES)
         data_bytes = await reader.readexactly(data_length) if data_length > 0 else b""
-        payload_length_raw = raw.get("payload_length", 0)
-        payload_length = int(payload_length_raw) if payload_length_raw is not None else 0
+        payload_length = bounded_length(
+            raw.get("payload_length", 0), "payload_length", MAX_PAYLOAD_BYTES
+        )
         payload = await reader.readexactly(payload_length) if payload_length > 0 else None
         return decode_event(line, data_bytes, payload)
     except (ValueError, TypeError, asyncio.IncompleteReadError, ConnectionError):
@@ -137,13 +154,15 @@ class WyomingClient:
             raise ConnectionError(f"bad event header: {line[:80]!r}") from exc
         if not isinstance(header, dict):
             raise ConnectionError("bad event header")
-        data_length_raw = header.get("data_length", 0)
-        data_length = int(data_length_raw) if data_length_raw is not None else 0
-        data_bytes = self._read_exact(data_length) if data_length > 0 else b""
-        payload_length_raw = header.get("payload_length", 0)
-        payload_length = int(payload_length_raw) if payload_length_raw is not None else 0
-        payload = self._read_exact(payload_length) if payload_length > 0 else None
         try:
+            data_length = bounded_length(
+                header.get("data_length", 0), "data_length", MAX_DATA_BYTES
+            )
+            data_bytes = self._read_exact(data_length) if data_length > 0 else b""
+            payload_length = bounded_length(
+                header.get("payload_length", 0), "payload_length", MAX_PAYLOAD_BYTES
+            )
+            payload = self._read_exact(payload_length) if payload_length > 0 else None
             return decode_event(line, data_bytes, payload)
         except (ValueError, TypeError) as exc:
             raise ConnectionError(f"bad event: {exc}") from exc

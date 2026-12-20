@@ -52,11 +52,14 @@ cmake --build build --parallel "${JOBS}" --target whisper-server
 mkdir -p "${PREFIX}/bin" "${PREFIX}/lib"
 cp -f build/bin/whisper-server "${PREFIX}/bin/"
 cp -f build/bin/libwhisper*.so* build/bin/libggml*.so* "${PREFIX}/lib/"
-if LD_LIBRARY_PATH="${PREFIX}/lib" ldd "${PREFIX}/bin/whisper-server" | grep -q "not found"; then
-    echo "ERROR: whisper-server has unresolved shared libraries:" >&2
-    LD_LIBRARY_PATH="${PREFIX}/lib" ldd "${PREFIX}/bin/whisper-server" | grep "not found" >&2
-    exit 1
-fi
+LDD_OUT="$(LD_LIBRARY_PATH="${PREFIX}/lib" ldd "${PREFIX}/bin/whisper-server" 2>&1 || true)"
+case "${LDD_OUT}" in
+    *"not found"*)
+        echo "ERROR: whisper-server has unresolved shared libraries:" >&2
+        printf '%s\n' "${LDD_OUT}" | grep "not found" >&2
+        exit 1
+        ;;
+esac
 
 echo "OK: ${PREFIX}/bin/whisper-server"
 LD_LIBRARY_PATH="${PREFIX}/lib" "${PREFIX}/bin/whisper-server" --help 2>&1 | head -2 || true

@@ -56,8 +56,10 @@ class TestResample(unittest.TestCase):
         self.assertLess(rms, 23000.0)
 
     def test_odd_length_truncated(self) -> None:
-        out = stt_service.resample_pcm16_mono(b"\x01\x00\x02", 16000, 16000)
-        self.assertEqual(out, b"\x01\x00\x02")
+        # 22050 -> 16000 takes the resampling path; a trailing odd byte is dropped.
+        out = stt_service.resample_pcm16_mono(b"\x01\x00\x02", 22050, 16000)
+        self.assertEqual(len(out) % 2, 0)
+        self.assertGreater(len(out), 0)
 
     def test_invalid_rates_raise(self) -> None:
         with self.assertRaises(ValueError):
@@ -214,6 +216,29 @@ class TestWhisperClient(unittest.TestCase):
         with self.assertRaises(whisper_client.WhisperServerError):
             client.transcribe_pcm16k(b"\x00\x00" * 10)
 
+    def test_malformed_http_response_is_wrapped(self) -> None:
+        server = __import__("socket").socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen(2)
+        port = server.getsockname()[1]
+
+        def serve() -> None:
+            for _ in range(2):
+                conn, _ = server.accept()
+                conn.sendall(b"NOT HTTP AT ALL\r\n\r\n")
+                conn.close()
+
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        try:
+            client = whisper_client.WhisperClient(port=port, timeout=3.0)
+            self.assertFalse(client.health())
+            with self.assertRaises(whisper_client.WhisperServerError):
+                client.transcribe_pcm16k(b"\x00\x00" * 10)
+        finally:
+            t.join(timeout=3)
+            server.close()
+
     def test_health_and_wait_ready(self) -> None:
         with FakeWhisperServer() as fake:
             client = whisper_client.WhisperClient(port=fake.port)
@@ -334,6 +359,53 @@ class TestServiceProtocol(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([e.type for e in events], ["transcript"])
         self.assertEqual(events[0].data["text"], "")
         self.assertEqual(self.fake.requests, [])
+
+    async def test_absurd_rate_rejected(self) -> None:
+        events = await self._exchange([
+            wyoming_proto.Event(type="audio-start", data={"rate": 1, "width": 2, "channels": 1}),
+        ])
+        self.assertEqual([e.type for e in events], ["error"])
+        self.assertEqual(events[0].data.get("code"), "unsupported-format")
+
+    async def test_audio_too_long_errors(self) -> None:
+        config = stt_service.SttConfig(
+            host="127.0.0.1", port=0, whisper_port=self.fake.port, max_audio_seconds=0.001
+        )
+
+        async def on_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            await stt_service.SttConnection(config, self.whisper, reader, writer).run()
+
+        srv = await asyncio.start_server(on_client, "127.0.0.1", 0)
+        port = srv.sockets[0].getsockname()[1]
+        try:
+            reader, writer = await asyncio.open_connection("127.0.0.1", port)
+            fmt = {"rate": 16000, "width": 2, "channels": 1}
+            await wyoming_proto.write_event(writer, wyoming_proto.Event(type="audio-start", data=fmt))
+            await wyoming_proto.write_event(
+                writer, wyoming_proto.Event(type="audio-chunk", data=fmt, payload=b"\x00\x00" * 1000)
+            )
+            ev = await asyncio.wait_for(wyoming_proto.read_event(reader), timeout=3.0)
+            writer.close()
+            await writer.wait_closed()
+        finally:
+            srv.close()
+            await srv.wait_closed()
+        self.assertIsNotNone(ev)
+        assert ev is not None
+        self.assertEqual(ev.type, "error")
+        self.assertEqual(ev.data.get("code"), "audio-too-long")
+
+    async def test_oversized_frame_rejected(self) -> None:
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+        try:
+            raw = json.dumps({"type": "audio-chunk", "version": "1.0", "data_length": 10**9}).encode() + b"\n"
+            writer.write(raw)
+            await writer.drain()
+            ev = await asyncio.wait_for(wyoming_proto.read_event(reader), timeout=3.0)
+        finally:
+            writer.close()
+            await writer.wait_closed()
+        self.assertIsNone(ev)
 
     async def test_unsupported_format_errors(self) -> None:
         events = await self._exchange([

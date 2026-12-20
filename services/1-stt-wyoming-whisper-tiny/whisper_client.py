@@ -109,7 +109,7 @@ class WhisperClient:
                 body = resp.read()
             finally:
                 conn.close()
-        except OSError:
+        except (OSError, http.client.HTTPException):
             return False
         if resp.status != 200:
             return False
@@ -159,7 +159,7 @@ class WhisperClient:
                 status = resp.status
             finally:
                 conn.close()
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             raise WhisperServerError(f"whisper-server unreachable: {exc}") from exc
 
         text = raw.decode("utf-8", "replace")

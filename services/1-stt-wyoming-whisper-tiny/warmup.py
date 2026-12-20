@@ -31,7 +31,7 @@ def run_warmup(host: str, port: int, runs: int) -> None:
     for run in range(1, runs + 1):
         fmt = {"rate": rate, "width": width, "channels": channels}
         t0 = time.perf_counter()
-        transcript = ""
+        transcript: str | None = None
         with WyomingClient(host, port, timeout=60.0) as client:
             client.send(Event(type="describe"))
             client.recv()  # info event
@@ -50,6 +50,8 @@ def run_warmup(host: str, port: int, runs: int) -> None:
                     break
                 if ev.type == "error":
                     raise RuntimeError(f"Server returned error: {ev.data}")
+        if transcript is None:
+            raise RuntimeError("connection closed before transcript event")
         elapsed_ms = (time.perf_counter() - t0) * 1000
         text_repr = repr(transcript) if transcript else "(empty - expected for silence)"
         print(f"[warmup] Run {run}/{runs}: {elapsed_ms:.0f} ms  transcript={text_repr}", flush=True)
