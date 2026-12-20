@@ -1,0 +1,276 @@
+{
+  "label": "ngram-mod-n7-r1",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-20T14:52:23",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.206,
+      "latency_s": 6.604,
+      "reasoning_chars": 748,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "meaning of life"
+          }
+        }
+      ],
+      "tok_s": 38.659260461991806,
+      "prompt_n": 3649,
+      "predicted_n": 171,
+      "pass": true
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.412,
+      "latency_s": 5.691,
+      "reasoning_chars": 728,
+      "content": "The meaning of life isn\u2019t settled on by any single source\u2014it\u2019s a philosophical and cultural question with no universal answer. Different traditions and thinkers propose various reasons why we exist, s",
+      "calls": [],
+      "tok_s": 38.840778952769234,
+      "prompt_n": 498,
+      "predicted_n": 206,
+      "pass": true
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.176,
+      "latency_s": 7.149,
+      "reasoning_chars": 826,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 38.81576129071054,
+      "prompt_n": 3648,
+      "predicted_n": 194,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 0.367,
+      "latency_s": 5.348,
+      "reasoning_chars": 852,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 38.757323728478646,
+      "prompt_n": 358,
+      "predicted_n": 194,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.374,
+      "latency_s": 5.334,
+      "reasoning_chars": 845,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "area": "Outbuilding"
+          }
+        }
+      ],
+      "tok_s": 39.11336059978121,
+      "prompt_n": 358,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.378,
+      "latency_s": 5.244,
+      "reasoning_chars": 692,
+      "content": "The outdoor temperature right now is **45\u202f\u00b0F** (about 7\u202f\u00b0C), with cloudy conditions reported by the local weather station.",
+      "calls": [],
+      "tok_s": 37.81748705264893,
+      "prompt_n": 362,
+      "predicted_n": 185,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 2.387,
+      "latency_s": 7.555,
+      "reasoning_chars": 812,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "National Weather Service forecast outdoor temperature"
+          }
+        }
+      ],
+      "tok_s": 37.74102726431164,
+      "prompt_n": 3992,
+      "predicted_n": 196,
+      "pass": false,
+      "fail": "tool search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.357,
+      "latency_s": 5.501,
+      "reasoning_chars": 828,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "National Weather Service local weather forecast"
+          }
+        }
+      ],
+      "tok_s": 37.91372624656443,
+      "prompt_n": 362,
+      "predicted_n": 196,
+      "pass": false,
+      "fail": "continuing call search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.181,
+      "latency_s": 8.364,
+      "reasoning_chars": 713,
+      "content": "Yes, I can set and control timers on your Home Assistant system. I can start new timers, adjust their duration (increase or decrease), pause or resume them, and manage their status. Just let me know t",
+      "calls": [],
+      "tok_s": 38.33457772440771,
+      "prompt_n": 3652,
+      "predicted_n": 238,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 2.232,
+      "latency_s": 7.504,
+      "reasoning_chars": 676,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassStartTimer",
+          "args": {
+            "minutes": 15,
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 38.320310751161564,
+      "prompt_n": 3728,
+      "predicted_n": 203,
+      "pass": true
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 2.254,
+      "latency_s": 7.376,
+      "reasoning_chars": 684,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 38.073645364104124,
+      "prompt_n": 3770,
+      "predicted_n": 196,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.366,
+      "latency_s": 5.767,
+      "reasoning_chars": 746,
+      "content": "I\u2019m not seeing the current remaining time for the \u201cReply to emails\u201d timer right now. Could you let me know when it was set, or I can check again?",
+      "calls": [],
+      "tok_s": 38.51780522582915,
+      "prompt_n": 335,
+      "predicted_n": 209,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.192,
+      "latency_s": 3.831,
+      "reasoning_chars": 186,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 38.45806361818346,
+      "prompt_n": 3656,
+      "predicted_n": 64,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.41,
+      "latency_s": 6.048,
+      "reasoning_chars": 603,
+      "content": "Jimmy Donaldson is the full name of James Stephen \"Jimmy\" Donaldson, better known as **MrBeast**. He\u2019s an American YouTuber, internet personality, entrepreneur, and philanthropist who founded Beast In",
+      "calls": [],
+      "tok_s": 37.78222255964092,
+      "prompt_n": 433,
+      "predicted_n": 214,
+      "pass": true
+    }
+  ],
+  "case_acc": 84.6,
+  "scored_cases": 13,
+  "total_s": 87.3,
+  "tok_s_mean": 38.4,
+  "ttft_s_mean": 1.307
+}

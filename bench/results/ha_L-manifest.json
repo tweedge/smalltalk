@@ -1,0 +1,507 @@
+{
+ "_comment": "Manifest for the 2026-12-20 speculative-decoding sweep on the representative battery. ha_L-<label>-r<N>.json are the battery reps and mem_L-<label>.json the memory samples. Acceptance is summed from llama-server \"draft acceptance\" log lines (/tmp logs were not committed); mean_len is the per-task mean draft length. Shared args for every run: CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\", model LFM3-1.7B-QAD-Q4_0, draft LFM3-1.7B-DSpark-Q8_0, battery bench/ha_real_battery.json. mean_accuracy is in percent (the same unit as case_acc in the battery reps); mean_tok_s is decode tok/s from llama-server timings; mean_total_s is the 14-case battery wall time. Aggregate table groups: combo n=3 = combo-n3 + fn3; combo n=2 = low2; combo n=4 = low4; combo n=5 = combo-n5 + fn5; combo n=7 = combo-n7 + fn7 + fn7b; combo n=9 = combo-n9; combo n=12 = combo-n12; ngram-mod only = ngram-mod-n7; DSpark only = dspark-n7; decoupled draft 3/ngram 7 = hyb3-7, 3/10 = hyb3-10, 5/10 = hyb5-10.",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0",
+ "common_args": [
+  "CTX=16384",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\""
+ ],
+ "labels": {
+  "combo-draft7-ng10": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 10,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-draft7-ng10-r1.json",
+    "ha_L-combo-draft7-ng10-r2.json"
+   ],
+   "mean_tok_s": 53.0,
+   "std_tok_s": 6.9,
+   "mean_total_s": 74.1,
+   "mean_accuracy": 92.3,
+   "acceptance": {
+    "rate": 0.16,
+    "accepted": 2826,
+    "generated": 17715,
+    "mean_len": 2.41,
+    "lines": 29
+   }
+  },
+  "combo-draft7-ng14": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 14,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-draft7-ng14-r1.json",
+    "ha_L-combo-draft7-ng14-r2.json"
+   ],
+   "mean_tok_s": 52.7,
+   "std_tok_s": 5.8,
+   "mean_total_s": 76.1,
+   "mean_accuracy": 96.2,
+   "acceptance": {
+    "rate": 0.156,
+    "accepted": 2906,
+    "generated": 18642,
+    "mean_len": 2.38,
+    "lines": 29
+   }
+  },
+  "combo-draft7-ng4": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 4,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-draft7-ng4-r1.json",
+    "ha_L-combo-draft7-ng4-r2.json"
+   ],
+   "mean_tok_s": 50.2,
+   "std_tok_s": 1.6,
+   "mean_total_s": 74.2,
+   "mean_accuracy": 92.3,
+   "acceptance": {
+    "rate": 0.16,
+    "accepted": 2835,
+    "generated": 17729,
+    "mean_len": 2.18,
+    "lines": 29
+   }
+  },
+  "combo-match12": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "ngram_match": 12,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-match12-r1.json",
+    "ha_L-combo-match12-r2.json"
+   ],
+   "mean_tok_s": 55.2,
+   "std_tok_s": 9.5,
+   "mean_total_s": 72.4,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.168,
+    "accepted": 2944,
+    "generated": 17543,
+    "mean_len": 2.41,
+    "lines": 29
+   }
+  },
+  "combo-match24": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "ngram_match": 24,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-match24-r1.json",
+    "ha_L-combo-match24-r2.json"
+   ],
+   "mean_tok_s": 54.5,
+   "std_tok_s": 9.5,
+   "mean_total_s": 74.7,
+   "mean_accuracy": 92.3,
+   "acceptance": {
+    "rate": 0.163,
+    "accepted": 2971,
+    "generated": 18201,
+    "mean_len": 2.39,
+    "lines": 29
+   }
+  },
+  "combo-match48": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "ngram_match": 48,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-match48-r1.json",
+    "ha_L-combo-match48-r2.json"
+   ],
+   "mean_tok_s": 50.5,
+   "std_tok_s": 2.3,
+   "mean_total_s": 74.9,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.156,
+    "accepted": 2867,
+    "generated": 18348,
+    "mean_len": 2.19,
+    "lines": 29
+   }
+  },
+  "combo-n12": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 12,
+   "ngram_n_max": 12,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-n12-r1.json",
+    "ha_L-combo-n12-r2.json"
+   ],
+   "mean_tok_s": 48.2,
+   "std_tok_s": 4.4,
+   "mean_total_s": 81.3,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.135,
+    "accepted": 2938,
+    "generated": 21744,
+    "mean_len": 2.28,
+    "lines": 29
+   }
+  },
+  "combo-n3": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-n3-r1.json",
+    "ha_L-combo-n3-r2.json"
+   ],
+   "mean_tok_s": 55.2,
+   "std_tok_s": 1.0,
+   "mean_total_s": 69.6,
+   "mean_accuracy": 80.8,
+   "acceptance": {
+    "rate": 0.357,
+    "accepted": 2814,
+    "generated": 7883,
+    "mean_len": 2.17,
+    "lines": 29
+   }
+  },
+  "combo-n5": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 5,
+   "ngram_n_max": 5,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-n5-r1.json",
+    "ha_L-combo-n5-r2.json"
+   ],
+   "mean_tok_s": 55.0,
+   "std_tok_s": 3.9,
+   "mean_total_s": 70.8,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.236,
+    "accepted": 2975,
+    "generated": 12622,
+    "mean_len": 2.28,
+    "lines": 29
+   }
+  },
+  "combo-n7": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-n7-r1.json",
+    "ha_L-combo-n7-r2.json"
+   ],
+   "mean_tok_s": 51.0,
+   "std_tok_s": 4.7,
+   "mean_total_s": 73.5,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.158,
+    "accepted": 2814,
+    "generated": 17823,
+    "mean_len": 2.21,
+    "lines": 29
+   }
+  },
+  "combo-n9": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 9,
+   "ngram_n_max": 9,
+   "reps": 2,
+   "files": [
+    "ha_L-combo-n9-r1.json",
+    "ha_L-combo-n9-r2.json"
+   ],
+   "mean_tok_s": 49.3,
+   "std_tok_s": 4.8,
+   "mean_total_s": 78.0,
+   "mean_accuracy": 84.6,
+   "acceptance": {
+    "rate": 0.144,
+    "accepted": 2958,
+    "generated": 20477,
+    "mean_len": 2.33,
+    "lines": 29
+   }
+  },
+  "dspark-n7": {
+   "spec": "draft-dspark",
+   "draft_n_max": 7,
+   "ngram_n_max": null,
+   "ngram_match": null,
+   "reps": 2,
+   "files": [
+    "ha_L-dspark-n7-r1.json",
+    "ha_L-dspark-n7-r2.json"
+   ],
+   "mean_tok_s": 47.5,
+   "std_tok_s": 0.6,
+   "mean_total_s": 77.9,
+   "mean_accuracy": 88.5,
+   "acceptance": {
+    "rate": 0.138,
+    "accepted": 2657,
+    "generated": 19293,
+    "mean_len": 2.07,
+    "lines": 29
+   }
+  },
+  "fn3": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 3,
+   "files": [
+    "ha_L-fn3-r1.json",
+    "ha_L-fn3-r2.json",
+    "ha_L-fn3-r3.json"
+   ],
+   "mean_tok_s": 57.8,
+   "std_tok_s": 4.0,
+   "mean_total_s": 66.5,
+   "mean_accuracy": 87.2,
+   "acceptance": {
+    "rate": 0.381,
+    "accepted": 4224,
+    "generated": 11081,
+    "mean_len": 2.25,
+    "lines": 43
+   }
+  },
+  "fn5": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 5,
+   "ngram_n_max": 5,
+   "reps": 3,
+   "files": [
+    "ha_L-fn5-r1.json",
+    "ha_L-fn5-r2.json",
+    "ha_L-fn5-r3.json"
+   ],
+   "mean_tok_s": 57.7,
+   "std_tok_s": 6.5,
+   "mean_total_s": 68.0,
+   "mean_accuracy": 82.0,
+   "acceptance": {
+    "rate": 0.252,
+    "accepted": 4516,
+    "generated": 17897,
+    "mean_len": 2.4,
+    "lines": 43
+   }
+  },
+  "fn7": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "reps": 3,
+   "files": [
+    "ha_L-fn7-r1.json",
+    "ha_L-fn7-r2.json",
+    "ha_L-fn7-r3.json"
+   ],
+   "mean_tok_s": 52.9,
+   "std_tok_s": 4.7,
+   "mean_total_s": 75.1,
+   "mean_accuracy": 82.0,
+   "acceptance": {
+    "rate": 0.161,
+    "accepted": 4463,
+    "generated": 27686,
+    "mean_len": 2.29,
+    "lines": 43
+   }
+  },
+  "fn7b": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 7,
+   "ngram_n_max": 7,
+   "reps": 3,
+   "files": [
+    "ha_L-fn7b-r1.json",
+    "ha_L-fn7b-r2.json",
+    "ha_L-fn7b-r3.json"
+   ],
+   "mean_tok_s": 54.3,
+   "std_tok_s": 5.4,
+   "mean_total_s": 71.9,
+   "mean_accuracy": 87.2,
+   "acceptance": {
+    "rate": 0.17,
+    "accepted": 4417,
+    "generated": 25950,
+    "mean_len": 2.35,
+    "lines": 43
+   }
+  },
+  "hyb3-10": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 10,
+   "reps": 3,
+   "files": [
+    "ha_L-hyb3-10-r1.json",
+    "ha_L-hyb3-10-r2.json",
+    "ha_L-hyb3-10-r3.json"
+   ],
+   "mean_tok_s": 58.3,
+   "std_tok_s": 4.7,
+   "mean_total_s": 67.9,
+   "mean_accuracy": 87.2,
+   "acceptance": {
+    "rate": 0.375,
+    "accepted": 4410,
+    "generated": 11770,
+    "mean_len": 2.46,
+    "lines": 43
+   }
+  },
+  "hyb3-7": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 7,
+   "reps": 3,
+   "files": [
+    "ha_L-hyb3-7-r1.json",
+    "ha_L-hyb3-7-r2.json",
+    "ha_L-hyb3-7-r3.json"
+   ],
+   "mean_tok_s": 57.8,
+   "std_tok_s": 5.3,
+   "mean_total_s": 68.6,
+   "mean_accuracy": 89.7,
+   "acceptance": {
+    "rate": 0.384,
+    "accepted": 4540,
+    "generated": 11818,
+    "mean_len": 2.38,
+    "lines": 43
+   }
+  },
+  "hyb5-10": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 5,
+   "ngram_n_max": 10,
+   "reps": 3,
+   "files": [
+    "ha_L-hyb5-10-r1.json",
+    "ha_L-hyb5-10-r2.json",
+    "ha_L-hyb5-10-r3.json"
+   ],
+   "mean_tok_s": 58.7,
+   "std_tok_s": 6.1,
+   "mean_total_s": 69.8,
+   "mean_accuracy": 87.2,
+   "acceptance": {
+    "rate": 0.244,
+    "accepted": 4530,
+    "generated": 18587,
+    "mean_len": 2.59,
+    "lines": 43
+   }
+  },
+  "low2": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 2,
+   "ngram_n_max": 2,
+   "reps": 3,
+   "files": [
+    "ha_L-low2-r1.json",
+    "ha_L-low2-r2.json",
+    "ha_L-low2-r3.json"
+   ],
+   "mean_tok_s": 53.4,
+   "std_tok_s": 2.8,
+   "mean_total_s": 73.4,
+   "mean_accuracy": 89.7,
+   "acceptance": {
+    "rate": 0.46,
+    "accepted": 4064,
+    "generated": 8842,
+    "mean_len": 1.98,
+    "lines": 43
+   }
+  },
+  "low4": {
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 4,
+   "ngram_n_max": 4,
+   "reps": 3,
+   "files": [
+    "ha_L-low4-r1.json",
+    "ha_L-low4-r2.json",
+    "ha_L-low4-r3.json"
+   ],
+   "mean_tok_s": 56.9,
+   "std_tok_s": 2.8,
+   "mean_total_s": 69.2,
+   "mean_accuracy": 89.7,
+   "acceptance": {
+    "rate": 0.294,
+    "accepted": 4461,
+    "generated": 15178,
+    "mean_len": 2.29,
+    "lines": 43
+   }
+  },
+  "ngram-mod-n7": {
+   "spec": "ngram-mod",
+   "draft_n_max": null,
+   "ngram_n_max": 7,
+   "ngram_match": null,
+   "reps": 2,
+   "files": [
+    "ha_L-ngram-mod-n7-r1.json",
+    "ha_L-ngram-mod-n7-r2.json"
+   ],
+   "mean_tok_s": 41.8,
+   "std_tok_s": 4.7,
+   "mean_total_s": 83.7,
+   "mean_accuracy": 80.8,
+   "acceptance": {
+    "rate": 0.826,
+    "accepted": 509,
+    "generated": 616,
+    "mean_len": 6.47,
+    "lines": 16
+   }
+  },
+  "spec-off": {
+   "spec": "off",
+   "draft_n_max": null,
+   "ngram_n_max": null,
+   "ngram_match": null,
+   "note": "no speculative decoding flags",
+   "reps": 2,
+   "files": [
+    "ha_L-spec-off-r1.json",
+    "ha_L-spec-off-r2.json"
+   ],
+   "mean_tok_s": 38.4,
+   "std_tok_s": 0.1,
+   "mean_total_s": 89.7,
+   "mean_accuracy": 84.6,
+   "acceptance": null
+  }
+ }
+}

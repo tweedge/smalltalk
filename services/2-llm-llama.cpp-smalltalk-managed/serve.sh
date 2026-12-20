@@ -48,6 +48,11 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 #   * ngram-mod carries HA's templated tool-JSON/phrasing where the drafter
 #     drifts, and is quality-neutral. Comma-combined they measured ~97 tok/s
 #     warm vs ~85 for ngram-mod alone (docs/PERFORMANCE.md).
+# SPEC_N_MAX=3 on the real HA battery: mean accepted length is ~2.2 tokens at
+# any block size, so longer draft blocks speculate mostly rejected tokens. On
+# the representative real-request battery n_max 3 measured ~57 tok/s vs ~53 for
+# 7 (acceptance 0.37 vs 0.16) with accuracy unchanged; the ngram block size is
+# neutral, draft length is the lever (docs/PERFORMANCE.md, bench/results/ha_L-*).
 # REASONING_BUDGET=160 keeps the thinking pass inside the battery's answer
 # budget — LFM3 always thinks first, and a budget at or above the caller's
 # max_tokens truncates the answer instead of landing the wrap-up. The LFM3
@@ -62,7 +67,7 @@ DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DSpark-Q8_0.gguf}"
 CTX="${CTX:-16384}"
 REASONING_BUDGET="${REASONING_BUDGET:-160}"
 SPEC_TYPE="${SPEC_TYPE:-draft-dspark,ngram-mod}"
-SPEC_N_MAX="${SPEC_N_MAX:-7}"
+SPEC_N_MAX="${SPEC_N_MAX:-3}"
 SPEC_EXTRA="${SPEC_EXTRA:-}"
 ALIAS="${ALIAS:-$(basename "$MODEL_PATH" .gguf)}"
 
@@ -141,7 +146,7 @@ if [ "$USE_SPEC" = "1" ]; then
         fi
         CMD+=(-md "$DRAFT_PATH"
               --spec-type "${SPEC_TYPE:-draft-dspark}"
-              --spec-draft-n-max "${SPEC_N_MAX:-7}"
+              --spec-draft-n-max "${SPEC_N_MAX:-3}"
               --spec-draft-n-min 0)
         # comma-combined ngram-mod path shares SPEC_N_MAX as its block size
         case "${SPEC_TYPE:-}" in
