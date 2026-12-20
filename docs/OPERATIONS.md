@@ -70,6 +70,8 @@ for l in open("/var/lib/smalltalk/llm-logs/requests.jsonl"):
 
 Each record also has `.response.tool_calls`, `.response.content`, `.response.reasoning`, `.duration_ms`, and `.response.timings`. When sampling is done, set `LOG_REQUESTS=off` in `/etc/smalltalk/llm.env` and restart `smalltalk-llm`; the proxy is not started and the log file is left in place.
 
+`bench/ha_real_battery.json` is a frozen representative battery built from the 2026-12-20 capture (sanitized to remove household details). Recorded samples stay on the box; only the sanitized battery is committed.
+
 ## Self-tests
 
 Each service ships a stdlib-only, end-to-end self-test that runs at every start (`SELF_TEST=on`) and can be run by hand:
