@@ -252,6 +252,10 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^REASONING_BUDGET_MESSAGE=" "$LLM_ENV"; then
     echo "  healing required REASONING_BUDGET_MESSAGE into $LLM_ENV"
     rm -f "$LLM_ENV"
 fi
+if [ -f "$LLM_ENV" ] && ! grep -q "^LOG_REQUESTS=" "$LLM_ENV"; then
+    echo "  adding LOG_REQUESTS=off to $LLM_ENV"
+    printf '\n# LOG_REQUESTS=on starts the optional request logging proxy for sampling\nLOG_REQUESTS=off\n' >> "$LLM_ENV"
+fi
 write_env "$LLM_ENV" \
     "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
     "# One fixed model: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0, draft-dspark+ngram-mod." \

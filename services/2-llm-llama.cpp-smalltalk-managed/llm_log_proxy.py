@@ -45,6 +45,7 @@ HOP_BY_HOP = frozenset({
     "accept-encoding",
 })
 MAX_RAW_BODY = 4 * 1024 * 1024
+MAX_REQUEST_BODY = MAX_RAW_BODY * 4
 
 
 class RequestLog:
@@ -56,13 +57,17 @@ class RequestLog:
         self._lock = threading.Lock()
         parent = os.path.dirname(os.path.abspath(path))
         if parent:
-            os.makedirs(parent, exist_ok=True)
+            os.makedirs(parent, mode=0o700, exist_ok=True)
+            try:
+                os.chmod(parent, 0o700)
+            except OSError:
+                pass
 
     def write(self, record: dict[str, Any]) -> None:
         """Append one record; logging failures must never break a request."""
         try:
             data = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, RecursionError):
             return
         with self._lock:
             try:
@@ -72,10 +77,12 @@ class RequestLog:
             if self.max_bytes > 0 and size > 0 and size + len(data) > self.max_bytes:
                 try:
                     os.replace(self.path, self.path + ".1")
+                    os.chmod(self.path + ".1", 0o600)
                 except OSError:
                     pass
             try:
-                with open(self.path, "ab") as f:
+                fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+                with os.fdopen(fd, "ab") as f:
                     f.write(data)
             except OSError:
                 pass
@@ -87,12 +94,16 @@ def parse_request(body: bytes) -> Any:
         return None
     try:
         return json.loads(body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return {"_raw": body[:4096].decode("utf-8", "replace")}
 
 
+def _as_str(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
 def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
-    """Extract the useful response fields from an OpenAI chat/completion reply."""
+    """Extract the useful response fields from an OpenAI or native reply."""
     out: dict[str, Any] = {
         "content": "",
         "reasoning": "",
@@ -117,7 +128,7 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
                 break
             try:
                 chunk = json.loads(payload)
-            except ValueError:
+            except (ValueError, RecursionError):
                 continue
             if not isinstance(chunk, dict):
                 continue
@@ -125,11 +136,17 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
                 out["timings"] = chunk["timings"]
             if chunk.get("usage"):
                 out["usage"] = chunk["usage"]
-            for choice in chunk.get("choices") or []:
+            if isinstance(chunk.get("content"), str):
+                content.append(chunk["content"])
+            raw_choices = chunk.get("choices")
+            choices = raw_choices if isinstance(raw_choices, list) else []
+            for choice in choices:
                 if not isinstance(choice, dict):
                     continue
                 if choice.get("finish_reason") is not None:
                     out["finish_reason"] = choice.get("finish_reason")
+                if isinstance(choice.get("text"), str):
+                    content.append(choice["text"])
                 delta = choice.get("delta") or {}
                 if not isinstance(delta, dict):
                     continue
@@ -137,12 +154,20 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
                     content.append(delta["content"])
                 if isinstance(delta.get("reasoning_content"), str):
                     reasoning.append(delta["reasoning_content"])
-                for tc in delta.get("tool_calls") or []:
+                raw_calls = delta.get("tool_calls")
+                if not isinstance(raw_calls, list):
+                    continue
+                for tc in raw_calls:
                     if not isinstance(tc, dict):
                         continue
-                    idx = int(tc.get("index", 0))
+                    try:
+                        idx = int(tc.get("index", 0))
+                    except (TypeError, ValueError):
+                        idx = 0
                     slot = calls.setdefault(idx, {"name": "", "args": []})
-                    fn = tc.get("function") or {}
+                    fn = tc.get("function")
+                    if not isinstance(fn, dict):
+                        continue
                     if isinstance(fn.get("name"), str):
                         slot["name"] += fn["name"]
                     if isinstance(fn.get("arguments"), str):
@@ -156,7 +181,7 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
     else:
         try:
             obj = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             return out
         if not isinstance(obj, dict):
             return out
@@ -164,7 +189,10 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
             out["timings"] = obj["timings"]
         if obj.get("usage"):
             out["usage"] = obj["usage"]
-        choices = obj.get("choices") or []
+        if isinstance(obj.get("content"), str):
+            out["content"] = obj["content"]
+        raw_choices = obj.get("choices")
+        choices = raw_choices if isinstance(raw_choices, list) else []
         if choices and isinstance(choices[0], dict):
             choice = choices[0]
             msg = choice.get("message") or {}
@@ -173,15 +201,19 @@ def summarize_response(raw: bytes, streaming: bool) -> dict[str, Any]:
                     out["content"] = msg["content"]
                 if isinstance(msg.get("reasoning_content"), str):
                     out["reasoning"] = msg["reasoning_content"]
-                tcs = []
-                for tc in msg.get("tool_calls") or []:
-                    if not isinstance(tc, dict):
-                        continue
-                    fn = tc.get("function") or {}
-                    tcs.append({
-                        "name": fn.get("name", ""),
-                        "arguments": fn.get("arguments", ""),
-                    })
+                tcs: list[dict[str, str]] = []
+                raw_calls = msg.get("tool_calls")
+                if isinstance(raw_calls, list):
+                    for tc in raw_calls:
+                        if not isinstance(tc, dict):
+                            continue
+                        fn = tc.get("function")
+                        if not isinstance(fn, dict):
+                            continue
+                        tcs.append({
+                            "name": _as_str(fn.get("name")),
+                            "arguments": _as_str(fn.get("arguments")),
+                        })
                 out["tool_calls"] = tcs
             out["finish_reason"] = choice.get("finish_reason")
             if isinstance(choice.get("text"), str):
@@ -232,18 +264,85 @@ class LlamaLogProxyHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _read_chunked_body(self) -> bytes | None:
+        total = bytearray()
+        while True:
+            line = self.rfile.readline(1024)
+            if not line or not line.endswith(b"\n"):
+                return None
+            size_part = line.split(b";", 1)[0].strip()
+            try:
+                size = int(size_part, 16)
+            except ValueError:
+                return None
+            if size < 0 or len(total) + size > MAX_REQUEST_BODY:
+                return None
+            if size == 0:
+                while True:
+                    trailer = self.rfile.readline(1024)
+                    if trailer in (b"\r\n", b"\n", b""):
+                        break
+                break
+            chunk = self.rfile.read(size)
+            if len(chunk) != size:
+                return None
+            total.extend(chunk)
+            crlf = self.rfile.read(2)
+            if crlf != b"\r\n":
+                return None
+        return bytes(total)
+
     def _read_request_body(self) -> bytes | None:
         te = self.headers.get("Transfer-Encoding", "")
         if "chunked" in te.lower():
-            return None
+            return self._read_chunked_body()
         length_raw = self.headers.get("Content-Length", "0")
         try:
             length = int(length_raw)
         except ValueError:
             return None
-        if length < 0 or length > MAX_RAW_BODY * 4:
+        if length < 0 or length > MAX_REQUEST_BODY:
             return None
         return self.rfile.read(length) if length else b""
+
+    def _log_record(self, record: dict[str, Any]) -> None:
+        try:
+            self.config.log.write(record)
+        except Exception:
+            pass
+
+    def _make_record(
+        self,
+        parsed_request: Any,
+        status: int,
+        stream_sent: bool,
+        started: float,
+        first_byte: float | None,
+        raw: bytes,
+    ) -> dict[str, Any]:
+        try:
+            response_summary = summarize_response(raw, stream_sent)
+        except Exception:
+            response_summary = summarize_response(b"", stream_sent)
+        return {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "path": self.path,
+            "status": status,
+            "streaming": bool(stream_sent),
+            "duration_ms": round((time.monotonic() - started) * 1000.0, 1),
+            "first_byte_ms": round(first_byte * 1000.0, 1) if first_byte is not None else None,
+            "request": parsed_request,
+            "response": response_summary,
+        }
+
+    def _forward_response_headers(self, resp: http.client.HTTPResponse) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        for key, value in resp.getheaders():
+            lower = key.lower()
+            if lower in HOP_BY_HOP:
+                continue
+            out.append((key, value))
+        return out
 
     def _forward(self, method: str) -> None:
         started = time.monotonic()
@@ -267,52 +366,53 @@ class LlamaLogProxyHandler(BaseHTTPRequestHandler):
             self._send_json_error(502, f"upstream unreachable: {exc}")
             return
 
-        first_byte: float | None = None
-        raw_chunks: list[bytes] = []
-        raw_len = 0
-        content_type = resp.getheader("Content-Type")
-        upstream_len = resp.getheader("Content-Length")
-        chunked = upstream_len is None and resp.getheader("Transfer-Encoding") is not None
         should_log = self._should_log()
-        parsed_request = parse_request(body)
+        parsed_request: Any = parse_request(body) if should_log else None
+        content_type = resp.getheader("Content-Type")
+        is_sse = (content_type or "").lower().startswith("text/event-stream")
         req_stream = bool(
             isinstance(parsed_request, dict) and parsed_request.get("stream") is True
         )
-        stream_sent = (
-            req_stream
-            or (self.headers.get("Accept", "").find("text/event-stream") >= 0)
-            or (content_type or "").lower().startswith("text/event-stream")
-        )
+        stream_sent = req_stream or is_sse
+        upstream_len = resp.getheader("Content-Length")
+        fixed = (not is_sse) and upstream_len is not None
+        first_byte: float | None = None
+        raw_chunks: list[bytes] = []
+        raw_len = 0
+
         try:
-            if upstream_len is not None and not chunked:
-                # Fixed-length response: read it fully, log, then send, so a
-                # client reading the log right after the body always sees it.
-                fixed = resp.read()
-                first_byte = time.monotonic() - started if fixed else None
-                if should_log:
-                    self.config.log.write({
-                        "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                        "path": self.path,
-                        "status": resp.status,
-                        "streaming": bool(stream_sent),
-                        "duration_ms": round((time.monotonic() - started) * 1000.0, 1),
-                        "first_byte_ms": round(first_byte * 1000.0, 1) if first_byte is not None else None,
-                        "request": parsed_request,
-                        "response": summarize_response(fixed[:MAX_RAW_BODY], bool(stream_sent)),
-                    })
+            if fixed:
+                # Non-SSE fixed-length reply: read it, log, then reply. On a
+                # read failure before headers are sent, return a 502 instead of
+                # an empty response.
+                try:
+                    body_bytes = resp.read()
+                except (OSError, http.client.HTTPException) as exc:
+                    self._send_json_error(502, f"upstream read failed: {exc}")
+                    return
+                try:
+                    if should_log:
+                        self._log_record(self._make_record(
+                            parsed_request, resp.status, stream_sent, started,
+                            None, body_bytes[:MAX_RAW_BODY],
+                        ))
+                except Exception:
+                    pass
                 self.send_response(resp.status)
-                if content_type:
-                    self.send_header("Content-Type", content_type)
-                self.send_header("Content-Length", str(len(fixed)))
+                for key, value in self._forward_response_headers(resp):
+                    self.send_header(key, value)
+                self.send_header("Content-Length", str(len(body_bytes)))
                 self.send_header("Connection", "close")
                 self.end_headers()
                 self.close_connection = True
-                self.wfile.write(fixed)
+                self.wfile.write(body_bytes)
                 self.wfile.flush()
                 return
+
+            # Streaming (SSE or chunked upstream): relay chunks as they arrive.
             self.send_response(resp.status)
-            if content_type:
-                self.send_header("Content-Type", content_type)
+            for key, value in self._forward_response_headers(resp):
+                self.send_header(key, value)
             self.send_header("Transfer-Encoding", "chunked")
             self.send_header("Connection", "close")
             self.end_headers()
@@ -333,16 +433,13 @@ class LlamaLogProxyHandler(BaseHTTPRequestHandler):
             # Log before terminating the response so a client that reads the log
             # right after receiving the body always finds the record.
             if should_log:
-                self.config.log.write({
-                    "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "path": self.path,
-                    "status": resp.status,
-                    "streaming": bool(stream_sent),
-                    "duration_ms": round((time.monotonic() - started) * 1000.0, 1),
-                    "first_byte_ms": round(first_byte * 1000.0, 1) if first_byte is not None else None,
-                    "request": parsed_request,
-                    "response": summarize_response(b"".join(raw_chunks), bool(stream_sent)),
-                })
+                try:
+                    self._log_record(self._make_record(
+                        parsed_request, resp.status, stream_sent, started,
+                        first_byte, b"".join(raw_chunks),
+                    ))
+                except Exception:
+                    pass
             self.wfile.write(b"0\r\n\r\n")
             self.wfile.flush()
         except (OSError, http.client.HTTPException):

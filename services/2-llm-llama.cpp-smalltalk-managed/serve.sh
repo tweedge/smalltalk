@@ -207,9 +207,9 @@ PROXY_PID=""
 cleanup() {
     log "shutting down"
     kill ${PROXY_PID:+"$PROXY_PID"} "$SERVER_PID" 2>/dev/null
-    exit 0
 }
-trap cleanup TERM INT
+trap cleanup EXIT
+trap 'cleanup; exit 0' TERM INT
 
 # wait for /health
 log "waiting for server health..."
@@ -237,6 +237,10 @@ if [ "$LOG_REQUESTS" = "on" ]; then
         --upstream-host "$LLAMA_HOST" --upstream-port "$LLAMA_PORT" \
         --log-dir "$LOG_DIR" --max-mb "$LOG_MAX_MB" &
     PROXY_PID=$!
+    PROBE_HOST="$HOST"
+    case "$PROBE_HOST" in
+        0.0.0.0|::|"") PROBE_HOST="127.0.0.1" ;;
+    esac
     PROXY_OK=0
     for i in $(seq 1 60); do
         if ! kill -0 "$PROXY_PID" 2>/dev/null; then
@@ -244,7 +248,7 @@ if [ "$LOG_REQUESTS" = "on" ]; then
             kill "$SERVER_PID" 2>/dev/null
             exit 1
         fi
-        if curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+        if curl -sf "http://${PROBE_HOST}:${PORT}/health" >/dev/null 2>&1; then
             PROXY_OK=1
             break
         fi
@@ -267,7 +271,6 @@ if [ "$SELF_TEST" = "on" ]; then
         log "self-test FAILED"
         if [ "$SELF_TEST_STRICT" = "on" ]; then
             log "SELF_TEST_STRICT=on -> exiting"
-            kill $SERVER_PID 2>/dev/null
             exit 1
         fi
     fi

@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +28,7 @@ class FakeUpstream:
 
     def __init__(self) -> None:
         self.received: list[tuple[str, dict[str, str], bytes]] = []
+        self.preflight_headers: dict[str, str] = {}
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -33,10 +37,18 @@ class FakeUpstream:
             def log_message(self, *args: Any) -> None:
                 pass
 
+            def do_OPTIONS(self) -> None:
+                self.send_response(204)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Headers", "content-type")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
             def do_GET(self) -> None:
                 body = json.dumps({"status": "ok"}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
+                self.send_header("X-Custom", "kept")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -61,6 +73,18 @@ class FakeUpstream:
                     ) + b"data: [DONE]\n\n"
                     self.send_response(200)
                     self.send_header("Content-Type", "text/event-stream")
+                    # Real llama-server SSE is chunked (no Content-Length).
+                    self.send_header("Transfer-Encoding", "chunked")
+                    self.end_headers()
+                    for part in (payload[:20], payload[20:]):
+                        self.wfile.write(f"{len(part):x}\r\n".encode() + part + b"\r\n")
+                        self.wfile.flush()
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                elif self.path.endswith("/completion"):
+                    payload = json.dumps({"content": "native reply"}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(payload)))
                     self.end_headers()
                     self.wfile.write(payload)
@@ -115,6 +139,11 @@ class TestSummarizeAndParse(unittest.TestCase):
         self.assertIsInstance(raw, dict)
         self.assertIn("_raw", raw)
 
+    def test_parse_request_deep_nesting(self) -> None:
+        deep = b"[" * 100000 + b"]" * 100000
+        out = llm_log_proxy.parse_request(deep)
+        self.assertIsInstance(out, dict)
+
     def test_summarize_json_response(self) -> None:
         obj = {
             "choices": [{"message": {
@@ -131,6 +160,10 @@ class TestSummarizeAndParse(unittest.TestCase):
         self.assertEqual(out["finish_reason"], "stop")
         self.assertEqual(out["timings"], {"predicted_per_second": 10.0})
 
+    def test_summarize_native_completion(self) -> None:
+        out = llm_log_proxy.summarize_response(b'{"content":"native text"}', False)
+        self.assertEqual(out["content"], "native text")
+
     def test_summarize_stream_response(self) -> None:
         raw = (
             'data: {"choices":[{"delta":{"reasoning_content":"th"}}]}\n\n'
@@ -146,26 +179,48 @@ class TestSummarizeAndParse(unittest.TestCase):
         self.assertEqual(out["finish_reason"], "stop")
         self.assertEqual(out["timings"], {"predicted_per_second": 20.0})
 
-    def test_summarize_garbage(self) -> None:
-        self.assertEqual(llm_log_proxy.summarize_response(b"", False)["content"], "")
-        self.assertEqual(llm_log_proxy.summarize_response(b"junk", False)["content"], "")
-        self.assertEqual(llm_log_proxy.summarize_response(b"data: junk\n", True)["content"], "")
+    def test_summarize_stream_legacy_completion_text(self) -> None:
+        raw = b'data: {"choices":[{"text":"abc"}]}\n\ndata: [DONE]\n\n'
+        out = llm_log_proxy.summarize_response(raw, True)
+        self.assertEqual(out["content"], "abc")
+
+    def test_summarize_malformed_shapes(self) -> None:
+        bad_cases = [
+            (b'{"choices": 5}', False),
+            (b'{"choices": [{"message": {"tool_calls": "nope"}}]}', False),
+            (b'{"choices": [{"message": {"tool_calls": [{"function": "x"}]}}]}', False),
+            (b'{"choices": ["str"]}', False),
+            (b'data: {"choices":[{"delta":{"tool_calls":[{"index":null,"function":"x"}]}}]}\n', True),
+            (b'data: {"choices": 3}\n', True),
+            (b'data: {"choices":[{"delta":{"tool_calls":"x"}}]}\n', True),
+            (b"[]", False),
+            (b"", False),
+            (b"junk", False),
+            (b"data: junk\n", True),
+        ]
+        for raw, stream in bad_cases:
+            out = llm_log_proxy.summarize_response(raw, stream)
+            self.assertIsInstance(out, dict)
+            self.assertIn("content", out)
 
 
 class TestRequestLog(unittest.TestCase):
-    """JSONL append log and rotation."""
+    """JSONL append log, privacy permissions, and rotation."""
 
     def test_append_and_rotate(self) -> None:
-        import tempfile
         with tempfile.TemporaryDirectory() as td:
-            path = Path(td) / "requests.jsonl"
+            logdir = Path(td) / "logs"
+            path = logdir / "requests.jsonl"
             log = llm_log_proxy.RequestLog(str(path), max_bytes=180)
             log.write({"n": 1, "pad": "x" * 50})
             log.write({"n": 2, "pad": "x" * 50})
             self.assertEqual(len(_log_records(path)), 2)
+            self.assertEqual(os.stat(logdir).st_mode & 0o777, 0o700)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             log.write({"n": 3, "pad": "x" * 50})
             rotated = Path(str(path) + ".1")
             self.assertTrue(rotated.exists())
+            self.assertEqual(os.stat(rotated).st_mode & 0o777, 0o600)
             self.assertEqual(_log_records(path)[-1]["n"], 3)
             self.assertEqual(len(_log_records(rotated)), 2)
 
@@ -174,7 +229,6 @@ class TestProxyPassThrough(unittest.TestCase):
     """Full HTTP pass-through with logging."""
 
     def setUp(self) -> None:
-        import tempfile
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.upstream = FakeUpstream()
@@ -206,10 +260,22 @@ class TestProxyPassThrough(unittest.TestCase):
             data: bytes = r.read()
             return data
 
-    def test_health_not_logged(self) -> None:
+    def test_health_not_logged_and_headers_forwarded(self) -> None:
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/health", timeout=5) as r:
             self.assertEqual(json.loads(r.read())["status"], "ok")
+            self.assertEqual(r.headers.get("X-Custom"), "kept")
         self.assertEqual(_log_records(Path(self.tmp.name) / "requests.jsonl"), [])
+
+    def test_options_preflight_headers_forwarded(self) -> None:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/v1/chat/completions",
+            headers={"Origin": "http://example.invalid",
+                     "Access-Control-Request-Method": "POST"},
+            method="OPTIONS",
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            self.assertEqual(r.status, 204)
+            self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
 
     def test_json_chat_logged(self) -> None:
         resp = json.loads(self._post("/v1/chat/completions", {
@@ -224,8 +290,9 @@ class TestProxyPassThrough(unittest.TestCase):
         self.assertEqual(recs[0]["response"]["reasoning"], "France capital")
         self.assertEqual(recs[0]["response"]["tool_calls"][0]["name"], "HassTurnOn")
         self.assertIsNotNone(recs[0]["duration_ms"])
+        self.assertIsNone(recs[0]["first_byte_ms"])
 
-    def test_stream_chat_logged(self) -> None:
+    def test_stream_chat_logged_chunked_relay(self) -> None:
         raw = self._post("/v1/chat/completions", {
             "model": "m", "stream": True,
             "messages": [{"role": "user", "content": "hi"}]})
@@ -237,6 +304,30 @@ class TestProxyPassThrough(unittest.TestCase):
         self.assertEqual(recs[0]["response"]["content"], "Hello world")
         self.assertEqual(recs[0]["response"]["reasoning"], "think ")
         self.assertIsNotNone(recs[0]["first_byte_ms"])
+
+    def test_chunked_request_body_forwarded(self) -> None:
+        payload = json.dumps({"model": "m", "messages": [{"role": "user", "content": "hi"}]}).encode()
+        import http.client as hc
+        conn = hc.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.putrequest("POST", "/v1/chat/completions")
+        conn.putheader("Content-Type", "application/json")
+        conn.putheader("Transfer-Encoding", "chunked")
+        conn.endheaders()
+        for part in (payload[:10], payload[10:]):
+            conn.send(f"{len(part):x}\r\n".encode() + part + b"\r\n")
+        conn.send(b"0\r\n\r\n")
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+        resp.read()
+        conn.close()
+        self.assertEqual(self.upstream.received[-1][2], payload)
+        self.assertEqual(len(_log_records(Path(self.tmp.name) / "requests.jsonl")), 1)
+
+    def test_native_completion_logged(self) -> None:
+        raw = self._post("/completion", {"prompt": "hi"})
+        self.assertEqual(json.loads(raw)["content"], "native reply")
+        recs = _log_records(Path(self.tmp.name) / "requests.jsonl")
+        self.assertEqual(recs[-1]["response"]["content"], "native reply")
 
     def test_no_log_header_skips(self) -> None:
         self._post("/v1/chat/completions", {"model": "m", "messages": []},
@@ -257,23 +348,18 @@ class TestProxyPassThrough(unittest.TestCase):
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/chat/completions",
+                data=json.dumps({"model": "m"}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
             with self.assertRaises(urllib.error.HTTPError) as ctx:
-                self._post_to(port, "/v1/chat/completions", {"model": "m"})
+                urllib.request.urlopen(req, timeout=10)
             self.assertEqual(ctx.exception.code, 502)
         finally:
             srv.shutdown()
             srv.server_close()
-
-    def _post_to(self, port: int, path: str, payload: dict[str, Any]) -> bytes:
-        req = urllib.request.Request(
-            f"http://127.0.0.1:{port}{path}",
-            data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=10) as r:
-            data: bytes = r.read()
-            return data
 
 
 if __name__ == "__main__":
