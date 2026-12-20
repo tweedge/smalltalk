@@ -86,13 +86,20 @@ class TestRealCaseCheck(unittest.TestCase):
         self.assertIn("missing", why)
 
     def test_allow_tool(self) -> None:
-        sc = {"expect": {"tool": None, "allow_tool": True, "require_all": ["45"]}}
+        sc = {"expect": {"tool": None, "allow_tool": ["homeassistant__GetLiveContext"],
+                         "require_all": ["45"]}}
         ok, _ = ha_benchmark._real_case_check(
             sc, "", [{"name": "homeassistant__GetLiveContext", "args": {}}])
         self.assertTrue(ok)
+        # an irrelevant continuing call is rejected
+        ok, why = ha_benchmark._real_case_check(
+            sc, "", [{"name": "search_wikipedia", "args": {}}])
+        self.assertFalse(ok)
+        self.assertIn("not in", why)
         # more than one continuing call is rejected
         ok, why = ha_benchmark._real_case_check(
-            sc, "", [{"name": "a", "args": {}}, {"name": "b", "args": {}}])
+            sc, "", [{"name": "homeassistant__GetLiveContext", "args": {}},
+                     {"name": "homeassistant__GetLiveContext", "args": {}}])
         self.assertFalse(ok)
         self.assertIn("expected at most 1", why)
         # with no call, content is checked normally

@@ -434,12 +434,15 @@ def _real_case_check(sc, content, calls, declared_tools=None):
             return False, f"undeclared tool {name}"
     want_tool = expect.get("tool")
     allow_answer = bool(expect.get("allow_answer"))
-    allow_tool = bool(expect.get("allow_tool"))
+    allow_tool_raw = expect.get("allow_tool")
+    allow_tool = bool(allow_tool_raw)
     if want_tool is None:
         if calls:
             if allow_tool:
-                if len(calls) > int(expect.get("max_continuing_calls", 1)):
+                if len(calls) > 1:
                     return False, f"{len(calls)} tool calls (expected at most 1 continuing call)"
+                if isinstance(allow_tool_raw, list) and calls[0].get("name") not in allow_tool_raw:
+                    return False, f"continuing call {calls[0].get('name')} not in {allow_tool_raw}"
                 return True, ""
             return False, f"called {calls[0]['name']} (expected no tool)"
     elif allow_answer and not calls:
