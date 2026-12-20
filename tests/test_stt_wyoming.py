@@ -396,15 +396,13 @@ class TestServiceProtocol(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ev.data.get("code"), "audio-too-long")
 
     async def test_oversized_header_line_rejected(self) -> None:
-        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
-        try:
-            # Over asyncio's 64 KiB line limit without a newline.
-            writer.write(b'{"type": "audio-chunk", "pad": "' + b"x" * (70 * 1024))
-            await writer.drain()
-            ev = await asyncio.wait_for(wyoming_proto.read_event(reader), timeout=3.0)
-        finally:
-            writer.close()
-            await writer.wait_closed()
+        # Feed a real StreamReader directly: an oversized header line makes
+        # StreamReader.readline() raise ValueError, which read_event() must
+        # swallow and turn into None (no crash, no unhandled-error log).
+        reader = asyncio.StreamReader()
+        reader.feed_data(b'{"type": "audio-chunk", "pad": "' + b"x" * (70 * 1024))
+        reader.feed_eof()
+        ev = await asyncio.wait_for(wyoming_proto.read_event(reader), timeout=3.0)
         self.assertIsNone(ev)
 
     async def test_oversized_frame_rejected(self) -> None:
