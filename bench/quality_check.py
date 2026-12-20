@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quality smoke test for LFM2.5-2.6B quants / reasoning budgets (stdlib only).
+"""Quality smoke test for LFM3-1.7B quants / reasoning budgets (stdlib only).
 
 Not an academic eval: a small battery of objectively-scorable items plus
 transcripts for eyeballing. Used to pick the fastest quant that still passes,
@@ -7,7 +7,7 @@ and to measure what a thinking budget costs/buys.
 
 Usage:
   python3 bench/quality_check.py --base-url http://127.0.0.1:8080 \
-      --model LFM2.5-2.6B --label q4km-budget256 --out-dir results
+      --model LFM3-1.7B-QAD-Q4_0 --label rb160 --out-dir results
 """
 import argparse
 import json
@@ -146,7 +146,7 @@ def score_item(item, result):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://127.0.0.1:8080")
-    ap.add_argument("--model", default="LFM2.5-2.6B")
+    ap.add_argument("--model", default="LFM3-1.7B-QAD-Q4_0")
     ap.add_argument("--label", default="unlabeled")
     ap.add_argument("--out-dir", default="results")
     ap.add_argument("--max-tokens", type=int, default=768)

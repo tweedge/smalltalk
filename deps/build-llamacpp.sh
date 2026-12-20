@@ -4,7 +4,7 @@
 # Pin: v0.9.0 (cd959bae99) — the release that adds LFM3 support (llama.cpp
 # #31252, LFM3-1.7B needs >= b11960) and the LFM3 spec-decode plumbing (#31598).
 # It is the exact build validated by the smalltalk self-test/bench for the
-# `frontier` profile, and the LFM2.5 profiles pass their self-test on it too.
+# shipped LFM3-1.7B configuration.
 # Flags mirror the original Dockerfile: FA_ALL_QUANTS + GRAPHS on, GGML_CUDA_NO_VMM=ON
 # (Jetson iGPU VMM crash workaround, llama.cpp #29142).
 #

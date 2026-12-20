@@ -7,7 +7,7 @@ tool-call round trips — using streaming SSE exactly like the integration.
 
 Usage:
   python3 bench/bench_openai.py --base-url http://127.0.0.1:8080 \
-      --model LFM2.5-2.6B --label q4km-spec --reps 3 --out-dir results
+      --model LFM3-1.7B-QAD-Q4_0 --label spec-check --reps 3 --out-dir results
 
 Scenarios:
   short_qa_stream    short prompt, streaming (the snappy-voice core metric)
@@ -236,7 +236,7 @@ def summarize(runs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://127.0.0.1:8080")
-    ap.add_argument("--model", default="LFM2.5-2.6B")
+    ap.add_argument("--model", default="LFM3-1.7B-QAD-Q4_0")
     ap.add_argument("--label", default="unlabeled")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--max-tokens", type=int, default=320)

@@ -1,16 +1,16 @@
 #!/bin/bash
-# sweep_frontier.sh — the LFM3-1.7B sweep behind the `frontier` profile.
+# sweep_frontier.sh — the LFM3-1.7B quant/spec/reasoning sweep.
 #
 # Runs on the Jetson with the STT/TTS services resident (so RAM numbers are
 # realistic). Stages:
 #   quants  — every downloaded LFM3-1.7B quant, no speculation, reasoning 256
 #   spec    — ngram-mod speculative decoding on the selected best quant
-#   reason  — reasoning off / 0 / 512 on the selected best quant
+#   reason  — reasoning off / 0 / 64 / 96 / 128 / 160 / 192 / 256 on the best quant
 #
 # Usage:
 #   bench/sweep_frontier.sh quants
-#   BEST=Q8_0 bench/sweep_frontier.sh spec
-#   BEST=Q8_0 bench/sweep_frontier.sh reason
+#   BEST=QAD-Q4_0 bench/sweep_frontier.sh spec
+#   BEST=QAD-Q4_0 bench/sweep_frontier.sh reason
 #
 # Env: MODELS (default /var/lib/smalltalk/models), REPS (default 3),
 #      REASONING_BUDGET (default 256), LLAMA_BIN, OUT_DIR.
@@ -41,8 +41,9 @@ quants)
     ;;
 spec)
     [ -n "$BEST" ] || { echo "set BEST=<quant tag>" >&2; exit 2; }
-    # LFM3 has no published DSpark/DFlash drafter (LiquidAI ships DSpark only
-    # for LFM2.5), so ngram-mod is the only available speculative mode.
+    # Baseline ngram-mod stage from before the community DSpark drafter was
+    # added. The shipped stack uses draft-dspark,ngram-mod with SPEC_N_MAX=3;
+    # run bench/profile_battery.sh with those flags for the current config.
     run "lfm3-$BEST-ngram-n7" "$M/LFM3-1.7B-$BEST.gguf" \
         --spec-type ngram-mod --spec-ngram-mod-n-max 7
     ;;
