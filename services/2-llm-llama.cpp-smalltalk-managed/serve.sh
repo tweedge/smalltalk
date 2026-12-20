@@ -204,7 +204,10 @@ log "cmd:    ${CMD[*]}"
 "${CMD[@]}" &
 SERVER_PID=$!
 PROXY_PID=""
+CLEANED_UP=0
 cleanup() {
+    [ "$CLEANED_UP" = "1" ] && return 0
+    CLEANED_UP=1
     log "shutting down"
     kill ${PROXY_PID:+"$PROXY_PID"} "$SERVER_PID" 2>/dev/null
 }
