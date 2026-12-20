@@ -17,6 +17,9 @@ UBATCH="${UBATCH:-256}"           # physical batch — bounds CUDA workspace pea
 KV_TYPE="${KV_TYPE:-q8_0}"        # KV cache type (f16 = 0.5GiB @32k, q8_0 = 0.25GiB)
 CACHE_REUSE="${CACHE_REUSE:-256}"
 PRIO="${PRIO:-2}"                  # 2 = high (prio sweep: all levels equal on this box)
+LOG_REQUESTS="${LOG_REQUESTS:-off}"      # on = log chat requests for battery sampling
+LOG_DIR="${LOG_DIR:-/var/lib/smalltalk/llm-logs}"
+LOG_MAX_MB="${LOG_MAX_MB:-50}"
 API_KEY="${API_KEY:-}"
 API_KEY_FILE="${API_KEY_FILE:-}"
 SELF_TEST="${SELF_TEST:-on}"
@@ -25,6 +28,9 @@ EXTRA_ARGS="${EXTRA_ARGS:-}"
 SLOT_SAVE_PATH="${SLOT_SAVE_PATH:-}"
 LLAMA_BIN="${LLAMA_BIN:-/opt/smalltalk/llama.cpp/bin/llama-server}"
 SELFTEST="${SELFTEST:-/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/selftest.py}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOG_PROXY="${LOG_PROXY:-${HERE}/llm_log_proxy.py}"
+PYTHON="${PYTHON:-python3}"
 # required wrap-up, injected before the end-of-thinking tag when the reasoning
 # budget force-closes thinking (llama-server --reasoning-budget-message); a
 # bare mid-thought cut otherwise dumps the ragged draft tail into the reply
@@ -71,6 +77,20 @@ if [ -n "$API_KEY_FILE" ] && [ -f "$API_KEY_FILE" ]; then
     API_KEY="$(cat "$API_KEY_FILE")"
 fi
 
+LLAMA_HOST="$HOST"
+LLAMA_PORT="$PORT"
+if [ "$LOG_REQUESTS" = "on" ]; then
+    if ! [ "$PORT" -gt 1 ] || [ "$PORT" -gt 65000 ]; then
+        log "ERROR: cannot pick an internal llama-server port next to PORT=$PORT"; exit 1
+    fi
+    LLAMA_HOST="127.0.0.1"
+    LLAMA_PORT=$((PORT + 1))
+    if [ ! -f "$LOG_PROXY" ]; then
+        log "ERROR: LOG_REQUESTS=on but log proxy not found: $LOG_PROXY"; exit 1
+    fi
+    mkdir -p "$LOG_DIR" 2>/dev/null || true
+fi
+
 # ---- assemble llama-server command -----------------------------------------
 CMD=("$LLAMA_BIN"
     -m "$MODEL_PATH"
@@ -83,8 +103,8 @@ CMD=("$LLAMA_BIN"
     -ub "$UBATCH"
     -ctk "$KV_TYPE"
     -ctv "$KV_TYPE"
-    --host "$HOST"
-    --port "$PORT"
+    --host "$LLAMA_HOST"
+    --port "$LLAMA_PORT"
     --alias "$ALIAS"
     --jinja                   # chat template + tool calling
     --cache-reuse "$CACHE_REUSE"
@@ -183,13 +203,24 @@ log "cmd:    ${CMD[*]}"
 # ---- launch -----------------------------------------------------------------
 "${CMD[@]}" &
 SERVER_PID=$!
-trap 'log "shutting down"; kill $SERVER_PID 2>/dev/null; exit 0' TERM INT
+PROXY_PID=""
+CLEANED_UP=0
+cleanup() {
+    [ "$CLEANED_UP" = "1" ] && return 0
+    CLEANED_UP=1
+    log "shutting down"
+    kill ${PROXY_PID:+"$PROXY_PID"} "$SERVER_PID" 2>/dev/null
+}
+trap cleanup EXIT
+trap 'cleanup; exit 0' TERM INT
 
 # wait for /health
 log "waiting for server health..."
+HEALTH_OK=0
 for i in $(seq 1 600); do
-    if curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+    if curl -sf "http://127.0.0.1:${LLAMA_PORT}/health" >/dev/null 2>&1; then
         log "server healthy after ${i}s"
+        HEALTH_OK=1
         break
     fi
     if ! kill -0 $SERVER_PID 2>/dev/null; then
@@ -197,6 +228,44 @@ for i in $(seq 1 600); do
     fi
     sleep 1
 done
+if [ "$HEALTH_OK" != "1" ]; then
+    log "ERROR: llama-server not healthy after 600s"
+    kill "$SERVER_PID" 2>/dev/null
+    exit 1
+fi
+
+if [ "$LOG_REQUESTS" = "on" ]; then
+    log "request logging ON -> ${LOG_DIR}/requests.jsonl (llama-server on ${LLAMA_HOST}:${LLAMA_PORT})"
+    "$PYTHON" "$LOG_PROXY" --listen-host "$HOST" --listen-port "$PORT" \
+        --upstream-host "$LLAMA_HOST" --upstream-port "$LLAMA_PORT" \
+        --log-dir "$LOG_DIR" --max-mb "$LOG_MAX_MB" &
+    PROXY_PID=$!
+    PROBE_HOST="$HOST"
+    case "$PROBE_HOST" in
+        0.0.0.0|::|"") PROBE_HOST="127.0.0.1" ;;
+    esac
+    case "$PROBE_HOST" in
+        *:*) PROBE_HOST="[${PROBE_HOST}]" ;;
+    esac
+    PROXY_OK=0
+    for i in $(seq 1 60); do
+        if ! kill -0 "$PROXY_PID" 2>/dev/null; then
+            log "ERROR: log proxy exited during startup"
+            kill "$SERVER_PID" 2>/dev/null
+            exit 1
+        fi
+        if curl -sf "http://${PROBE_HOST}:${PORT}/health" >/dev/null 2>&1; then
+            PROXY_OK=1
+            break
+        fi
+        sleep 1
+    done
+    if [ "$PROXY_OK" != "1" ]; then
+        log "ERROR: log proxy not ready within 60s"
+        kill "$PROXY_PID" "$SERVER_PID" 2>/dev/null
+        exit 1
+    fi
+fi
 
 # ---- self-test --------------------------------------------------------------
 if [ "$SELF_TEST" = "on" ]; then
@@ -208,7 +277,6 @@ if [ "$SELF_TEST" = "on" ]; then
         log "self-test FAILED"
         if [ "$SELF_TEST_STRICT" = "on" ]; then
             log "SELF_TEST_STRICT=on -> exiting"
-            kill $SERVER_PID 2>/dev/null
             exit 1
         fi
     fi
@@ -217,4 +285,15 @@ else
 fi
 
 log "ready — OpenAI-compatible API on http://${HOST}:${PORT}/v1"
-wait $SERVER_PID
+RC=1
+while kill -0 "$SERVER_PID" 2>/dev/null; do
+    if [ -n "$PROXY_PID" ] && ! kill -0 "$PROXY_PID" 2>/dev/null; then
+        log "ERROR: log proxy exited; stopping llama-server"
+        kill "$SERVER_PID" 2>/dev/null
+        break
+    fi
+    sleep 1
+done
+cleanup
+wait 2>/dev/null
+exit "$RC"

@@ -252,16 +252,24 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^REASONING_BUDGET_MESSAGE=" "$LLM_ENV"; then
     echo "  healing required REASONING_BUDGET_MESSAGE into $LLM_ENV"
     rm -f "$LLM_ENV"
 fi
+if [ -f "$LLM_ENV" ] && ! grep -q "^LOG_REQUESTS=" "$LLM_ENV"; then
+    echo "  adding LOG_REQUESTS=off to $LLM_ENV"
+    printf '\n# LOG_REQUESTS=on starts the optional request logging proxy for sampling\nLOG_REQUESTS=off\n' >> "$LLM_ENV"
+fi
 write_env "$LLM_ENV" \
     "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
     "# One fixed model: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0, draft-dspark+ngram-mod." \
     "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=q8_0" \
     "SPEC=auto" "CACHE_REUSE=256" "PRIO=2" \
+    "LOG_REQUESTS=off" \
     "SELF_TEST=on" \
     "REASONING_BUDGET=160" \
     "REASONING_BUDGET_MESSAGE=\"$REASONING_BUDGET_MESSAGE\"" \
     "# model paths, CTX and spec mode are fixed in serve.sh; explicit env" \
     "# overrides (MODEL_PATH, DRAFT_PATH, CTX, ...) still win if you edit this." \
+    "# LOG_REQUESTS=on starts a local HTTP proxy in front of llama-server and" \
+    "# appends chat requests/responses to /var/lib/smalltalk/llm-logs/requests.jsonl" \
+    "# for sampling real Home Assistant queries. Keep it off outside sampling." \
     "# REASONING_BUDGET caps thinking at N tokens: 160 lands LFM3's wrap-up" \
     "# inside a voice-length answer (0/off disables, on always thinks)." \
     "# REASONING_BUDGET_MESSAGE is required: injected before the end-of-" \
