@@ -54,7 +54,7 @@ The prompt cache (`--cache-reuse 256`) is what keeps the warm path warm. The sta
 
 `bench/ha_benchmark.py` and `bench/ha_battery.json` hold a frozen 30-scenario battery: 20 tool scenarios from the HA Assist API surface (including no-tool negatives that punish over-triggering) and 10 factual/brevity scenarios. Every profile gets identical prompts and `max_tokens`. The battery reports per-scenario decode tok/s from the server, end-to-end latency, tool accuracy, quality accuracy, and brevity.
 
-Archived results are in `bench/results/`: `ha_A`-`ha_C` are the early words/s era, `ha_D` the original 8B, `ha_E`/`ha_F` the 2.6B original and optimized, `ha_G`/`ha_H` the 8B original and optimized, `ha_I` the 1.2B as shipped, `ha_lfm3-*` the LFM3-1.7B quant/spec/reasoning sweeps (2026-11), and `ha_K-lfm3-dspark-boot{1,2,3}` the shipped-config on-boot validation (one battery rep on each of three fresh reboots, 2026-12). Old result files are never edited.
+Archived results are in `bench/results/`: `ha_A`-`ha_C` are the early words/s era, `ha_D` the original 8B, `ha_E`/`ha_F` the 2.6B original and optimized, `ha_G`/`ha_H` the 8B original and optimized, `ha_I` the 1.2B as shipped, `ha_lfm3-*` the LFM3-1.7B quant/spec/reasoning sweeps (2026-11), and `ha_K-lfm3-dspark-boot{1,2,3}` the shipped-config on-boot validation (one battery rep on each of three fresh reboots, 2026-12). `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (`bench/ha_real_battery.json`), with `mem_L-*.json` for its peak-memory samples and `ha_L-manifest.json` mapping every label to its spec flags, reps, and acceptance. Old result files are never edited.
 
 `bench/profile_battery.sh` is the harness used for the LFM3 sweeps: it starts `llama-server` with exactly `serve.sh`'s flags, refuses to run if a server already owns the port, runs a memory watchdog (kills the server below 80 MB `MemAvailable`), runs N battery reps, and writes a `mem_<label>.json` with peak `MemTotal−MemFree−Cached` and the server's `VmSwap`. `bench/sweep_frontier.sh` drives the quant / spec / reasoning stages on top of it.
 
@@ -69,7 +69,7 @@ The stack ships one configuration today: LFM3-1.7B QAD-Q4_0 + DSpark + ngram-mod
 | `fast` (retired) | LFM2.5-1.2B-Instruct Q8_0 | ~83 | - | **84.4** | **0.19 s** | **0.49 s** | **85% / 70%** |
 | `balanced` (retired) | LFM2.5-2.6B QAD-Q4_0 | **59.9** | **237.6** | 63.2 | 0.32 s | **1.38 s** | 90% / 80% |
 | `thorough` (retired) | LFM2.5-8B-A1B UD-IQ2_M | 38.1 | 119 | 41.6 | 0.51 s | 3.60 s | **95-100% / 90%** |
-| **shipped** | **LFM3-1.7B QAD-Q4_0 + DSpark + ngram-mod** | ~42 | 85 (ngram) / ~97 (warm combo) | ~55 cold / 97 warm | 0.26-0.39 s | 1.6-2.3 s | 85-90% / 80-90% |
+| **shipped** | **LFM3-1.7B QAD-Q4_0 + DSpark + ngram-mod** | ~42 | 85 (ngram) / ~97 (warm combo) | ~55 cold / 97 warm (n_max 3: ~57 real-battery mean) | 0.26-0.39 s | 1.6-2.3 s | 85-90% / 80-90% |
 
 The archived 8B runs scored 95-100% tool and 90% quality; the range is battery noise at n=1 per scenario, not a configuration change. tok/s and latency are stable.
 
@@ -190,6 +190,27 @@ DSpark alone is a net loss (its ~0.30 acceptance on the quantized target does no
 The historical worry was that DSpark+ngram would not fit with STT and TTS resident. It was tested the honest way - enable it, **reboot**, and measure the booted stack with all three services resident: `MemAvailable` bottomed at **1.74 GB** during the battery, `VmSwap` stayed **0**, and the system `SwapFree` never moved. The earlier "it thrashes at 7.4 GB" reading came from measuring right after stopping the services (stale page cache + nvgpu pool, not a live service); a fresh boot with the full stack clears that and the configuration fits with ~1.7 GB headroom. See the memory-methodology note in AGENTS.md.
 
 Why ship it over the retired LFM2.5 `balanced`: it ties or beats `balanced` on accuracy, its steady-state speed is higher once speculation is warm, and the single configuration is simpler to operate. The one honest trade is a slower cold first reply (~55 tok/s before the n-gram table and prompt cache fill) versus `balanced`'s more predictable floor - acceptable for a box that is idle ~99% of the time.
+
+### Speculative-decoding sweep on the representative battery (2026-12-20)
+
+The `bench/ha_real_battery.json` battery (14 real Assist requests, real 17-tool set, multi-turn tool loops) was used to sweep the speculative-decoding settings with everything else fixed: CTX 16384, q8_0 KV, `--cache-reuse 256`, `--reasoning-budget 160` and the budget message. Each config was run through `bench/profile_battery.sh`; the exploratory stage used 2 reps and the finalists 3-5 reps (`bench/results/ha_L-*`, with `ha_L-manifest.json` recording each label's flags and acceptance). Acceptance is summed from llama-server's `draft acceptance` log lines; those server logs were temporary and are not committed, so the per-label totals live in the manifest.
+
+| config | reps | mean tok/s | battery total | acceptance | mean len | accuracy |
+|---|---|---|---|---|---|---|
+| spec off | 2 | 38.4 | 89.7 s | - | - | 85% |
+| ngram-mod only n=7 | 2 | 41.8 | 83.7 s | 0.83 | 6.47 | 81% |
+| DSpark only n=7 | 2 | 47.5 | 77.9 s | 0.14 | 2.07 | 88% |
+| combo n=2 | 3 | 53.4 | 73.4 s | 0.46 | 1.98 | 90% |
+| **combo n=3** | **5** | **56.7** | **67.7 s** | **0.37** | 2.22 | 85% |
+| combo n=4 | 3 | 56.9 | 69.2 s | 0.29 | 2.29 | 90% |
+| combo n=5 | 5 | 56.6 | 69.1 s | 0.25 | 2.35 | 85% |
+| combo n=7 (old default) | 8 | 52.9 | 73.5 s | 0.16 | 2.29 | 86% |
+| combo n=9 | 2 | 49.3 | 78.0 s | 0.14 | 2.33 | 85% |
+| combo n=12 | 2 | 48.2 | 81.3 s | 0.14 | 2.28 | 88% |
+
+The acceptance numbers explain the curve: mean accepted length is ~2.2 tokens at every block size, so `n=7` drafts ~4.8 tokens per step that are rejected, while `n=3` rejects almost nothing. Shortening the block wins ~7% mean decode and ~8% total battery time with accuracy unchanged within run-to-run noise. n=2 regresses (too few tokens per verify step); n=3-5 is a flat optimum. Decoupling the two block sizes shows the DSpark draft length is the lever, not the ngram block: draft 3 with ngram 7 or 10 measured 57.8 / 58.3 tok/s (acceptance 0.38 / 0.375), while draft 7 with ngram 4/10/14 or ngram lookup 12/24/48 stayed 50.2-55.2 tok/s. Those decoupled numbers sit inside the run-to-run spread (std 3.2-5.3 tok/s across 3-5 reps), so the shipped config keeps the single shared `SPEC_N_MAX` knob at 3 rather than adding a separate ngram knob for a difference within noise. The shipped default moved from `SPEC_N_MAX=7` to `3`.
+
+Accuracy wobbles 81-90% for config means at 13 scored cases per rep (individual reps range 76.9-100%); the recurring failures across all 55 scored reps are `forecast_followup_call` (47/55), `forecast_followup_answer` (19/55), and `temperature_weather_call` (18/55), with every other case failing at most 2/55. Those failures are model behavior present in every config, not a spec-decode effect. Peak memory stayed 5.7 GB (spec off) to 6.2-6.4 GB (combo), `VmSwap` 0 in all runs except one 72 kB reading.
 
 ### Frontier power
 
