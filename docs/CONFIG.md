@@ -46,6 +46,9 @@ Restart the matching service after editing an env file.
 - `CACHE_REUSE=256`: prompt-cache reuse window for the Home Assistant prefix.
 - `THREADS`: CPU threads; defaults to `$(nproc)`.
 - `PRIO=2`: llama-server process priority (`--prio`).
+- `LOG_REQUESTS=off`: when `on`, starts `llm_log_proxy.py` on `PORT` in front of llama-server (moved to `127.0.0.1:PORT+1`) and appends one JSON record per chat/completion request to `LOG_DIR/requests.jsonl`.
+- `LOG_DIR=/var/lib/smalltalk/llm-logs`: request log directory (only created/used when logging is on).
+- `LOG_MAX_MB=50`: size at which `requests.jsonl` rotates to `requests.jsonl.1` (one rotated file kept).
 - `API_KEY`, `API_KEY_FILE`: optional API key or file containing one.
 - `TEMPLATE_FILE`, `REASONING_FORMAT`: optional chat-template override and reasoning format passed to llama-server.
 - `SLOT_SAVE_PATH`, `EXTRA_ARGS`: optional slot-save directory and extra llama-server arguments.

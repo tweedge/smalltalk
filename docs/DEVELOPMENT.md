@@ -44,10 +44,10 @@ Service self-tests run at every start and can be run by hand with the commands i
 python3 services/3-tts-wyoming-kokoro-82m/test_clean.py
 ```
 
-STT unit tests are stdlib `unittest` and type-checked with mypy (`mypy.ini`):
+Unit tests are stdlib `unittest` and type-checked with mypy (`mypy.ini`), covering the STT service/tests and the LLM request-logging proxy:
 
 ```bash
-python3 -m unittest discover -s tests -p 'test_stt_wyoming.py' -v
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m mypy --no-incremental
 ```
 

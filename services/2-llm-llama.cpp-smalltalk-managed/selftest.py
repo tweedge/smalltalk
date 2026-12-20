@@ -25,7 +25,7 @@ def http_json(url, payload, timeout=120):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "X-Smalltalk-No-Log": "1"},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -38,7 +38,8 @@ def stream_chat(url, payload, timeout=180):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream",
+                 "X-Smalltalk-No-Log": "1"},
         method="POST",
     )
     t0 = time.perf_counter()

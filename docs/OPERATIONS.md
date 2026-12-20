@@ -44,6 +44,26 @@ The env files are the supported tuning surface. They are written once by `bootst
 
 Every service unit sets `MemorySwapMax=0`, and `bootstrap.sh` sets `vm.swappiness=10` in `/etc/sysctl.d/90-smalltalk.conf`. Nothing should be swapped by construction. If `VmSwap` is not zero, something is wrong; check `free -h` and whether another process is eating the budget.
 
+## Sampling real LLM requests
+
+LLM request logging is optional and off by default. Enable it to record real Home Assistant conversations for building a representative benchmark battery:
+
+```bash
+sudo sed -i 's/^LOG_REQUESTS=.*/LOG_REQUESTS=on/' /etc/smalltalk/llm.env
+sudo systemctl restart smalltalk-llm
+```
+
+With logging on, `serve.sh` runs llama-server on `127.0.0.1:8081` and starts `llm_log_proxy.py` on the normal port (`0.0.0.0:8080`). The proxy passes every request through unchanged (including streaming SSE and `/v1/models`, `/health`, `/metrics`) and appends one JSON line per chat/completion request to `/var/lib/smalltalk/llm-logs/requests.jsonl` with the request messages/tools, the response content/reasoning/tool calls, status, timing, and token timings. Startup self-tests send `X-Smalltalk-No-Log: 1` and are not recorded.
+
+The log contains raw prompts, tool definitions, and replies; it lives under `/var/lib/smalltalk` (readable by root and the `smalltalk` user) and rotates to `requests.jsonl.1` at `LOG_MAX_MB` (default 50). Inspect it with `jq`:
+
+```bash
+sudo jq -r '.request.messages[] | select(.role=="user") | .content' \
+    /var/lib/smalltalk/llm-logs/requests.jsonl | sort | uniq -c | sort -rn
+```
+
+Each record also has `.response.tool_calls`, `.response.content`, `.response.reasoning`, `.duration_ms`, and `.response.timings`. When sampling is done, set `LOG_REQUESTS=off` in `/etc/smalltalk/llm.env` and restart `smalltalk-llm`; the proxy is not started and the log file is left in place.
+
 ## Self-tests
 
 Each service ships a stdlib-only, end-to-end self-test that runs at every start (`SELF_TEST=on`) and can be run by hand:
