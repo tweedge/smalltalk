@@ -128,6 +128,14 @@ class TestRealCaseCheck(unittest.TestCase):
                      {"name": "search_wikipedia", "args": {"query": "Jimmy Donaldson"}}])
         self.assertTrue(ok)
 
+    def test_non_dict_tool_args_fail_cleanly(self) -> None:
+        sc = {"expect": {"tool": "search_wikipedia", "args": {"query": "donaldson"}}}
+        for bad in (["x"], "query", 42, None):
+            ok, why = ha_benchmark._real_case_check(
+                sc, "", [{"name": "search_wikipedia", "args": bad}])
+            self.assertFalse(ok, f"args={bad!r} should fail")
+            self.assertIn("lacks", why)
+
     def test_numeric_args_exact(self) -> None:
         sc = {"expect": {"tool": "intent__HassStartTimer", "args": {"minutes": 15}}}
         ok, _ = ha_benchmark._real_case_check(

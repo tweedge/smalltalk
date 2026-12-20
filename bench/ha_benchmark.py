@@ -455,7 +455,8 @@ def _real_case_check(sc, content, calls, declared_tools=None):
         if not matched:
             return False, f"tool {calls[0]['name']} not in {wanted}"
         if isinstance(expect.get("args"), dict):
-            got_args = matched[0].get("args") or {}
+            raw_args = matched[0].get("args")
+            got_args = raw_args if isinstance(raw_args, dict) else {}
             for k, v in expect["args"].items():
                 got = got_args.get(k)
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
