@@ -79,7 +79,8 @@ async def read_event(reader: asyncio.StreamReader) -> Event | None:
     """Read one event from an async stream. Returns None on EOF or bad input."""
     try:
         line = await reader.readline()
-    except (asyncio.IncompleteReadError, ConnectionError):
+    except (ValueError, asyncio.IncompleteReadError, ConnectionError):
+        # ValueError: header line exceeds asyncio's 64 KiB stream limit.
         return None
     if not line:
         return None
