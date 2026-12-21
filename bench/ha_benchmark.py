@@ -13,9 +13,9 @@ Model-agnostic battery runner: point it at any OpenAI-compatible server
 Results: JSON at --out plus a human-readable summary on stdout.
 
 Usage:
-  python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8098 \
-      --model LFM2.5-1.2B-Instruct --label 1.2b-noreason \
-      [--battery bench/ha_battery.json] [--runs 5] [--out FILE]
+  python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
+      --model LFM3-1.7B-QAD-Q4_0 --label my-run \
+      [--battery bench/ha_real_battery.json] [--runs 5] [--out FILE]
 """
 import argparse
 import json

@@ -1,17 +1,17 @@
 # Performance notes
 
-These are the measurements behind smalltalk's defaults, taken on the target hardware: an NVIDIA Jetson Orin Nano Super (8 GB) running L4T 36.4.4, JetPack 6.x, CUDA 12.6, with the full voice stack resident. The README tells you how to install and run it; this file is for deciding whether to change a knob, understand why one model was chosen over the alternatives, or repeat an experiment.
+These are the measurements behind smalltalk's defaults, taken on the target hardware: an NVIDIA Jetson Orin Nano Super (8 GB) running L4T 36.4.4, JetPack 6.x, CUDA 12.6, with the full voice stack resident. The README tells you how to install and run it; this file is for deciding whether to change a knob, understand why the shipped configuration was chosen, or repeat an experiment.
 
-The short version: the stack fits, nothing swaps, and speculative decoding is the only lever that gets past the GPU's batch-1 memory-bandwidth ceiling without trading away quality. Most of the obvious alternatives were measured and rejected; they are listed at the end so nobody has to rediscover them.
+The short version: the stack fits with ~1.6-1.9 GB headroom and never swaps, and speculative decoding is the lever that gets past the GPU's batch-1 memory-bandwidth ceiling without trading away quality. The shipped LLM is LFM3-1.7B QAD-Q4_0 with the community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod` speculation, and `SPEC_N_MAX=3`.
 
 ## How these numbers were measured
 
-- **RAM** is `MemTotal − MemFree − Cached` (or `tegrastats` RAM used/total) at 100 ms sampling, not process RSS. On Jetson the iGPU driver allocates kernel memory that RSS cannot see; a `llama-server` showing 700 MB RSS can be sitting on several gigabytes of real footprint.
+- **RAM** is `MemTotal − MemFree − Cached` (or `tegrastats` RAM used/total) for system headroom, plus per-process PSS from `/proc/<pid>/smaps_rollup` and iGPU allocations from `/sys/kernel/debug/nvmap/iovmm/clients`. On Jetson the iGPU driver allocates kernel memory that per-process RSS cannot see; a `llama-server` showing 650 MB RSS can be sitting on 2.1 GB of nvmap.
 - **Swap** is `/proc/<pid>/status` `VmSwap`, plus `free -h` and `swapon --show`. Every service is pinned `MemorySwapMax=0`, so the expected answer is zero.
-- **Reboot between memory experiments.** Stopping `llama-server` does not reliably return the nvgpu pool and page cache. A stopped stack once read 4.5 GB used; after a reboot, 2.2 GB. If a measurement looks wrong by about 2 GB, suspect stale pool, not the model.
-- **Speed** is quoted as decode tok/s from llama-server's own `timings.predicted_per_second`. Words per second was used in the earlier battery and is a prose artifact; the current battery reports tok/s so profiles are comparable.
+- **Reboot for a clean memory baseline.** Stopping a service frees its RSS, but page cache and the nvgpu pool persist until something reclaims them; a fresh boot gives a repeatable `MemAvailable` starting point.
+- **Speed** is quoted as decode tok/s from llama-server's own `timings.predicted_per_second`. The current battery reports tok/s; the older synthetic battery also recorded words per second, which is not comparable.
 - **Power** is whole-board `VDD_IN` from `tegrastats`, sampled at 0.5 s, with the stack resident and the clock state reported.
-- **Accuracy** is n=1 per scenario at temperature 0.1 against a frozen battery. It wobbles ±5-10% between runs; tok/s and latency are stable. Read accuracy as a signal, not a decimal.
+- **Accuracy** is n=1 per scenario against a frozen battery. The synthetic battery sends `temperature: 0.1`; the representative battery sends no sampling override (stream + `parallel_tool_calls` + `stream_options`, the real HA request defaults), so it runs at llama-server's defaults. Accuracy wobbles ±5-10% between runs (the representative battery has 13 scored cases, so a single case is 7.7%); tok/s and latency are stable. Read accuracy as a signal, not a decimal.
 
 ## Where the latency goes
 
@@ -19,122 +19,102 @@ The pipeline is: user stops speaking → STT finalizes → LLM generates → TTS
 
 | stage | cost | note |
 |---|---|---|
-| STT finalize (3 s utterance) | ~0.3-1.0 s | Whisper tiny/en int8 on CUDA; scales with utterance length |
-| LLM TTFT (warm) | 0.3-0.5 s | prompt-cache hit on the HA Assist prefix |
-| LLM decode | ~55 cold / 97 warm tok/s battery mean (shipped config) | templated traffic reaches 119-238 tok/s |
+| STT finalize (2 s utterance) | ~0.3 s | whisper.cpp tiny.en F16 on CUDA; p50 0.32 s, p95 0.39 s over 64 requests; scales weakly with utterance length |
+| LLM prefill, warm follow-up | 0.4-0.5 s | LCP prefix reuse hits ~3.6k of ~3.9k tokens; the new tail prefills at ~860 tok/s |
+| LLM prefill, first turn | ~3.3 s | ~3.8k-token system+tools prompt at ~1170 tok/s on a cache miss |
+| LLM decode | ~57 tok/s battery mean (shipped config) | ~38 tok/s with speculation off; per-case 45-105 tok/s depending on acceptance |
 | first sentence → TTS | ~8-12 tokens | TTS starts at the first sentence boundary |
-| TTS time-to-first-chunk | 0.48-0.68 s | Kokoro fp16 on CUDA, Wyoming streaming |
-| TTS sustained | 5.2-7.1 s of audio per second of wall time | roughly 5× faster than playback; never the bottleneck |
+| TTS time-to-first-chunk | 0.55-0.66 s short, 1.0-1.2 s medium, 4.7 s worst-case | Kokoro fp16 on CUDA, Wyoming streaming, 24 kHz |
+| TTS sustained | 2.5-5.9× realtime | 1.6 s reply: 0.55-0.66 s wall; 15 s reply: 3.1 s wall; 27.6 s long-form: 4.7 s wall |
 
-### Worked example: a typical short answer
+### Worked example: a short warm reply
 
-"One or two sentences" is about 25 tokens, or roughly 6 s of reply audio. On the optimized LFM2.5 `balanced` profile (retired):
+"What is the capital of France?" after the prompt prefix is cached (measured on the live stack):
 
-| milestone | time after the user stops speaking |
+| milestone | time |
 |---|---|
-| STT transcript ready | ~0.5 s |
-| LLM first token (warm) | ~0.8 s |
-| first sentence complete, TTS can start | ~1.0 s |
-| **reply speech starts** | **~1.5-1.7 s** |
-| **reply speech completes** | **~7.5 s** (speech start + 6 s of playback) |
+| STT transcript ready | ~0.3 s |
+| first reasoning token | ~0.12 s after the request |
+| first sentence complete | ~1.15 s after the request (78 tokens decoded) |
+| TTS first audio chunk | ~0.55 s after the first sentence |
+| **reply speech starts** | **~2.0 s after the user stops speaking** |
+| reply audio duration | ~1.6 s for a short spoken answer |
 
-Speech completion is dominated by the playback duration of the answer, not synthesis. TTS generates about 5× faster than real time and streams sentence by sentence, so longer answers extend completion proportionally without delaying the start.
+HA tool turns take longer: the first turn decodes a 160-token reasoning pass plus a tool call (measured 7.7 s: 3.3 s prefill + 4.3 s decode), and the follow-up answer decodes another thinking pass before speaking (measured 5.2 s: 0.4 s prefill + 4.7 s decode). Speech completion is dominated by the playback duration of the answer, not synthesis: TTS runs 2.5-5.9× faster than real time and streams sentence by sentence, so longer answers extend completion proportionally without delaying the start.
 
 ### Cold versus warm
 
 | path | latency |
 |---|---|
-| warm (prompt-cache hit, short reply) | speech starts ~1.5 s; finishes one answer-length later |
-| cold (13.7k-token prompt, cache miss) | ~15.1 s prefill at 1007 tok/s before the first token; speech starts ~17 s |
-| service restart (model reload) | +2-4 s once, then the self-test clears and the service is ready |
+| warm prompt-cache hit (HA follow-up) | 362 new tokens prefilled in 0.42 s; first token 0.49 s; first content 4.9 s on a long thinking pass |
+| cold prompt prefix (~3.8k tokens) | 3.28 s prefill at 1172 tok/s before the first token; full turn 7.7 s |
+| service restart | llama-server healthy ~7 s after start; the startup self-test adds ~14 s before the unit is ready |
+| representative battery mean TTFT | 1.37 s across cold-prefix first turns (2.36 s, 56 cases at `prompt_n` > 1500) and warm-prefix turns (0.39 s, 56 cases) |
 
-The prompt cache (`--cache-reuse 256`) is what keeps the warm path warm. The static Home Assistant Assist prefix is reused across turns, so only the new utterance is prefilled. Anything that churns the prefix - changing the tool list or the system prompt often - pays the cold prefill again.
+llama.cpp logs `cache_reuse is not supported by this context, it will be disabled` for LFM3's short-conv/recurrent state; the `--cache-reuse` flag is still passed but plain LCP prefix reuse is what keeps the warm path warm (measured: 3585 of 3947 prompt tokens reused on a follow-up). The static Home Assistant Assist prefix is reused across turns, so only the new utterance is prefilled. Anything that churns the prefix - changing the tool list or the system prompt often - pays the cold prefill again.
 
-## The Home Assistant battery
+## The Home Assistant batteries
 
-`bench/ha_benchmark.py` and `bench/ha_battery.json` hold a frozen 30-scenario battery: 20 tool scenarios from the HA Assist API surface (including no-tool negatives that punish over-triggering) and 10 factual/brevity scenarios. Every profile gets identical prompts and `max_tokens`. The battery reports per-scenario decode tok/s from the server, end-to-end latency, tool accuracy, quality accuracy, and brevity.
+Two frozen batteries live in `bench/`:
 
-Archived results are in `bench/results/`: `ha_A`-`ha_C` are the early words/s era, `ha_D` the original 8B, `ha_E`/`ha_F` the 2.6B original and optimized, `ha_G`/`ha_H` the 8B original and optimized, `ha_I` the 1.2B as shipped, `ha_lfm3-*` the LFM3-1.7B quant/spec/reasoning sweeps (2026-11), and `ha_K-lfm3-dspark-boot{1,2,3}` the shipped-config on-boot validation (one battery rep on each of three fresh reboots, 2026-12). `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (`bench/ha_real_battery.json`), with `mem_L-*.json` for its peak-memory samples and `ha_L-manifest.json` mapping every label to its spec flags, reps, and acceptance. Old result files are never edited.
+- `bench/ha_benchmark.py` + `bench/ha_battery.json`: the original 30-scenario synthetic battery (20 tool scenarios from the HA Assist API surface, including no-tool negatives, plus 10 factual/brevity scenarios) with identical prompts and `max_tokens` for every profile. It reports per-scenario decode tok/s, latency, tool accuracy, quality accuracy, and brevity.
+- `bench/ha_real_battery.json`: the representative battery built from 14 real Home Assistant Assist requests captured on 2026-12-20 through the optional LLM request log. It holds the real 17-tool set, the real system prompt with household details sanitized, and 14 scripted requests including multi-turn tool loops, replayed with streaming, `parallel_tool_calls`, and no `max_tokens`/temperature override (the same way HA sends them). Cases are scored on tool call / answer content / brevity; tool calls must name a declared tool, numeric arguments match exactly, and trajectory-only steps are marked `timing` and excluded from the accuracy denominator.
 
-`bench/profile_battery.sh` is the harness used for the LFM3 sweeps: it starts `llama-server` with exactly `serve.sh`'s flags, refuses to run if a server already owns the port, runs a memory watchdog (kills the server below 80 MB `MemAvailable`), runs N battery reps, and writes a `mem_<label>.json` with peak `MemTotal−MemFree−Cached` and the server's `VmSwap`. `bench/sweep_frontier.sh` drives the quant / spec / reasoning stages on top of it.
+The representative battery is the primary scoreboard for tuning today; the synthetic battery remains useful for quick checks because its 30 scenarios cover more of the HA API surface.
 
-"Novel" in the tables below means 12 unique prompts as a free-form speech proxy. "Templated" is an identical-utterance probe: the HA boilerplate ceiling with fixed tool JSON and repeated phrasing. The battery mean is per-scenario decode across all 30 scenarios.
+`bench/profile_battery.sh` is the harness used for sweeps: it starts `llama-server` with exactly `serve.sh`'s flags, refuses to run if a server already owns the port, runs a `<80 MB` `MemAvailable` watchdog, runs N battery reps, and writes a `mem_<label>.json` with peak `MemTotal−MemFree−Cached` and the server's `VmSwap`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices.
 
-## Configurations measured (historical)
+Archived results are in `bench/results/`: `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (with `ha_L-manifest.json` mapping every label to its flags and acceptance, and `mem_L-*.json` for peak memory), and `ha_M-*` are the 2026-12-20 docs-refresh validation runs on the shipped configuration. Older `ha_*` archives are kept for provenance. Old result files are never edited.
 
-The stack ships one configuration today: LFM3-1.7B QAD-Q4_0 + DSpark + ngram-mod. The rows below are the shootout that led here, kept for provenance (the profiles are no longer selectable). References to `balanced`/`thorough`/`fast` describe the retired LFM2.5 options.
+## Shipped configuration (current)
 
-| profile | model | novel tok/s | templated tok/s | battery mean | warm TTFT | average reply | tool / quality |
-|---|---|---|---|---|---|---|---|
-| `fast` (retired) | LFM2.5-1.2B-Instruct Q8_0 | ~83 | - | **84.4** | **0.19 s** | **0.49 s** | **85% / 70%** |
-| `balanced` (retired) | LFM2.5-2.6B QAD-Q4_0 | **59.9** | **237.6** | 63.2 | 0.32 s | **1.38 s** | 90% / 80% |
-| `thorough` (retired) | LFM2.5-8B-A1B UD-IQ2_M | 38.1 | 119 | 41.6 | 0.51 s | 3.60 s | **95-100% / 90%** |
-| **shipped** | **LFM3-1.7B QAD-Q4_0 + DSpark + ngram-mod** | ~42 | 85 (ngram) / ~97 (warm combo) | ~55 cold / 97 warm (n_max 3: ~57 real-battery mean) | 0.26-0.39 s | 1.6-2.3 s | 85-90% / 80-90% |
+Measured 2026-12-20 on a fresh boot with all three services resident:
 
-The archived 8B runs scored 95-100% tool and 90% quality; the range is battery noise at n=1 per scenario, not a configuration change. tok/s and latency are stable.
+| metric | value |
+|---|---|
+| model | LFM3-1.7B QAD-Q4_0 + community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod`, `SPEC_N_MAX=3`, 16k q8_0 KV |
+| representative battery accuracy | 10-13 of 13 scored cases (77-100% per rep; 86.5% mean over 8 reps) |
+| representative battery decode | 56.7 ± 2.6 tok/s mean (5 reps for n_max 3 in the sweep; 3 fresh docs-refresh reps also 56.7) |
+| representative battery total | 68.3 s mean for 14 cases |
+| representative battery TTFT | 1.37 s mean (cold-prefix first turns 2.36 s, warm-prefix turns 0.39 s; 56 cases each over 8 reps) |
+| speculation off (same battery) | 38.4 tok/s, 89.7 s total, 85% accuracy |
+| peak memory under battery | `MemAvailable` min ~1.6 GB; service `VmSwap` 0 |
+| board power | 4.77 W median idle; 16.37 W median / 17.22 W max under battery load |
 
-`frontier`'s battery mean is not a single number because ngram-mod keeps filling its n-gram table across repeated scenario phrasing: the first rep of a fresh server runs at the no-spec rate (39.6 tok/s) and steady-state reps reach 75.5 / 80.0 / 87.3 / 96.6 tok/s (5-rep run). Novel-prompt decode is ~42 tok/s throughout, unaffected. Accuracy across those five reps was tool 85/90/90/90/85 and quality 90/80/90/90/80 - statistically the same as the no-spec twin (tool 85-95, quality 70-90 across five reps) at ~half the reply time.
-
-The two dense models share one quirk: "turn on the lights" sometimes maps to `HassLightSet` instead of `HassTurnOn`. That is worth a nudge in Home Assistant's own tool descriptions if it shows up in practice; it is not a serving bug.
-
-The `fast` profile moved from QAD-Q4_0 to Q8_0 during its campaign, for fidelity insurance and because that was the user preference. Battery accuracy is identical at QAD-Q4_0, Q8_0, and F16 (85% tool / 70% quality at all three), so the cap is the model, not the quant. QAD-Q4_0 remains measurably faster on novel speech (99.9 vs 83.1 tok/s) if that trade is wanted later. The optimization table below compares un-optimized and optimized on the shipped Q8_0 target so both columns are like-for-like.
-
-## What optimization bought
-
-| profile | metric | original | optimized | gain |
-|---|---|---|---|---|
-| `balanced` | battery mean tok/s | 57.7 | 63.2 | 1.10× |
-| | novel tok/s | 55.3 | 59.9 | 1.08× |
-| | templated tok/s | 59.4 | **237.6** | **4.0×** |
-| | average reply | 2.46 s | **1.38 s** | **1.78×** |
-| | accuracy | 90% / 80% | 90% / 80% | unchanged |
-| `fast` | battery mean tok/s | 46.5 | **84.4** | **1.81×** |
-| | novel tok/s | untested | 83.1 | - |
-| | average reply | 0.52 s | 0.49 s | 1.06× |
-| | accuracy | 85% / 70% | 85% / 70% | unchanged |
-| `thorough` | battery mean tok/s | 39.0 | 41.6 | 1.07× |
-| | novel tok/s | 34.6 | 38.1 | 1.10× |
-| | templated tok/s | 34.6 | **119** | **3.4×** |
-| | average reply | 4.28 s | **3.60 s** | 1.19× |
-| | accuracy | 90% / 80% | 95% / 90% | equal or better |
-
-The spread between novel and templated speech is the honest story of both campaigns. Real assistant traffic - fixed tools, familiar phrasing - sits between the columns, closer to templated the more the home vocabulary repeats. Both optimizations keep battery accuracy at or above the original, so no quality was traded for the speed.
+The accuracy wobble is model behavior, not a spec-decode effect: across all 55 scored reps in the spec sweep the recurring failures were `forecast_followup_call` (47/55), `forecast_followup_answer` (19/55), and `temperature_weather_call` (18/55); every other case failed at most 2/55.
 
 ## Why the gains happen
 
-At batch 1, GEMVs on this GPU stream at a fixed fraction of LPDDR5 bandwidth: roughly 24% of peak for IQ-LUT quants and 37% for block quants. Dequantization hides under the memory stalls, so speed is approximately bytes per token divided by that rate. Non-speculative decode is therefore capped by weight size, which is why "just requantize lighter" buys 1.3-1.6× and why a smaller quant is not automatically faster.
+At batch 1, GEMVs on this GPU stream at a fixed fraction of LPDDR5 bandwidth: roughly 24% of peak for IQ-LUT quants and 37% for block quants. Dequantization hides under the memory stalls, so non-speculative decode is bounded by weight bytes divided by that rate. That is why non-speculative decode sits at ~38 tok/s on the representative battery and why "just requantize smaller" buys little.
 
-Speculative decoding escapes the cap by turning hundreds of skinny GEMVs into fat verify GEMMs. It only wins on *accepted* tokens, and the economics differ by architecture:
+Speculative decoding escapes the cap by turning hundreds of skinny GEMVs into fat verify GEMMs. It only wins on *accepted* tokens. On LFM3-1.7B the mean accepted length is ~2.2 tokens per verify step at every draft block size, so longer blocks draft mostly rejected tokens: `SPEC_N_MAX=3` accepts 0.37 of drafted tokens and measures 56.7 tok/s, while `n_max=7` accepts 0.16 and measures 52.9, and `n_max=9/12` fall to 49.3/48.2. The draft-model block length is the lever; the ngram block size is neutral on this battery.
 
-- **Dense (2.6B):** verify reads the weights once per block. Break-even is about 1.2 accepted tokens per step; every acceptance above that is profit, so longer draft blocks pay. `n_max` 7 wins, and confidence truncation only loses accepted tokens for nothing.
-- **4-of-32 MoE (8B-A1B):** verify traffic saturates as the block lengthens because the union of experts touched approaches the whole model (roughly 23-27 of 32 at k=9). It needs about 5 accepted tokens per step to pay, so shorter blocks and `p-min` 0.4 win: prune the low-confidence tails that cost full expert traffic.
-
-Acceptance is drafter-versus-target-family limited, not quant-noise limited. It is invariant across drafter quants (F16, Q4_K, Q8_0) and target quants (Q4_0 through Q8_0), so always ship Q8_0: same acceptance, less cost. The DSpark drafter was distilled against an F16 target and drifts on quantized targets; novel speech accepts about 2.3-3.5 tokens per step, while templated HA traffic accepts 5+ and reaches the ceilings above.
+Acceptance is drafter-versus-target-family limited, not quant-noise limited: on LFM3 it was invariant across target quants (Q4_0 through Q8_0) and drafter quants. The community DSpark drafter was distilled against an F16 target and drifts on quantized targets; novel speech accepts about 2.1-2.9 tokens per step, while templated HA traffic accepts more. `ngram-mod` carries the templated tool-JSON and phrasing where the drafter drifts, and is quality-neutral.
 
 The stack also carries a local llama.cpp patch, `deps/patches/mmvq-orin-crossover.patch`, which extends the Orin MMVQ→MMQ crossover to IQ and simple quants (upstream PR #28285 covered K-quants only). It is worth 4-10% on verify batches and changes nothing at batch 1.
 
-### Speculative-decoding settings
+### Speculative-decoding settings (shipped)
 
-| knob | `balanced` (dense) | `thorough` (MoE) | why |
-|---|---|---|---|
-| `--spec-type` | `draft-dspark,ngram-mod` | `draft-dspark,ngram-mod` | ngram adds free accepted tokens on templated traffic and costs nothing on novel speech |
-| `--spec-draft-n-max` | 7 | 5 | dense verify is cheap, so longer blocks pay; MoE expert-union traffic saturates with block length, so shorter wins |
-| `--spec-draft-p-min` | off (0) | 0.4 | truncation hurts dense by dropping accepted tokens; it helps MoE by pruning tails that cost full expert traffic |
-| drafter quant | Q8_0 | Q8_0 | acceptance is drafter-invariant; Q8_0 wins on cost |
-| target quant | QAD-Q4_0 | UD-IQ2_M | higher-fidelity targets do not buy acceptance and cost raw speed |
-| `fast` verdict | - | - | plain `draft-dspark`, `n_max` 9, Q8_0 target; 2.99 accepted per step means the native drafter's trained block length wins, and ngram/p-min/p-split/backend sampling were all neutral or worse |
+| knob | value | why |
+|---|---|---|
+| `--spec-type` | `draft-dspark,ngram-mod` | DSpark gives the steady accepted tokens; ngram-mod adds free accepted tokens on templated traffic and costs nothing on novel speech |
+| `--spec-draft-n-max` | 3 | mean accepted length is ~2.2 tokens, so 3 captures nearly all profit; 7/9/12 draft mostly rejected tokens and are slower |
+| `--spec-ngram-mod-n-max` | 3 | shares `SPEC_N_MAX`; decoupled 7/10 measured within noise (57.8/58.3 tok/s vs 56.7), so one knob stays |
+| `--spec-draft-p-min` | off (0) | no truncation; it drops accepted tokens |
+| drafter quant | Q8_0 | acceptance is drafter-quant invariant; Q8_0 wins on cost |
+| target quant | QAD-Q4_0 | LiquidAI's quality-preserving quantization-aware distill; fastest and most accurate on the battery |
 
-## The LFM3-1.7B hunt (now the shipped model)
+## The LFM3-1.7B configuration
 
-LFM3-1.7B is Liquid's successor to LFM2.5. It is a 1.73B tri-hybrid: 24 layers made of 13 gated short convolutions, 5 sliding-window attention layers (256-token window) and 6 global attention layers, plus a 128K vocabulary and a 256K-token context ceiling. It is reasoning-on by default, and it needs llama.cpp b11960 or newer - older builds do not know the `lfm3` architecture at all. The repo pin moved from b11552 to llama.cpp **v0.9.0** (`cd959bae99`, build 12110) for LFM3. The LFM2.5 rows above were measured on the old binary and were not re-benchmarked; on v0.9.0 all three LFM2.5 profiles still assemble the expected DSpark/ngram-mod command lines and pass their self-tests (`fast`, `balanced`, `thorough` verified 2026-11-08), so the pin bump did not break them, but treat their accuracy/speed table as b11552 measurements.
+LFM3-1.7B is Liquid's successor to LFM2.5: a 1.73B tri-hybrid (24 layers: 13 gated short convolutions, 5 sliding-window attention layers with a 256-token window, 6 global attention layers), 128K vocabulary, 256K-token context ceiling, reasoning-on by default. It needs llama.cpp b11960 or newer; the repo pins llama.cpp **v0.9.0** (`cd959bae99`, build 12110).
 
-**LiquidAI publishes no DSpark (or DFlash) drafter for LFM3** - docs list drafts for LFM2.5-1.2B/2.6B/8B-A1B/24B-A2B and VL-3B only, and the LFM3 model matrix shows `Drafter ✗`. However, a community DSpark exists: `rasyosef/LFM3-1.7B-DSpark` (Q8_0 GGUF in `-GGUF`), distilled via `vllm speculators` against an F16 target. It is a matched pair that loads on v0.9.0 without the mismatched-drafter crash. On the quantized QAD-Q4_0 target its acceptance is lower than the card's F16/A100 2.83 (~0.30 median / ~0.42 mean, mean len 2.1-2.9). The measurements below predate the drafter; the DSpark-on-LFM3 section that follows adds it.
+**LiquidAI publishes no DSpark (or DFlash) drafter for LFM3** - the model matrix shows `Drafter ✗`. A community DSpark exists: `rasyosef/LFM3-1.7B-DSpark-GGUF` (Q8_0 GGUF), distilled via `vllm speculators` against an F16 target. It is a matched pair that loads on v0.9.0 without the mismatched-drafter crash; on the quantized QAD-Q4_0 target its acceptance is ~2.1-2.9 tokens/step (mean len ~2.2).
 
-Sampling per Liquid's card (temperature 0.1, top_k 50, repetition_penalty 1.1) is what the battery already uses. Every run below is the frozen battery, `CTX=16384`, q8_0 KV, `--cache-reuse 256`, STT+TTS resident, with `bench/profile_battery.sh`.
+Sampling: the synthetic battery sends `temperature: 0.1` (no `top_k`/`repetition_penalty` override); the representative battery sends no sampling override at all, matching what HA actually sends. The startup self-test sends Liquid's card values (temperature 0.1, top_k 50, repetition_penalty 1.1).
 
 ### Quant choice
 
-All five official GGUF quants were downloaded and SHA-256-verified against the Hugging Face LFS object ids. Each ran 3 battery reps at reasoning budget 160 (chosen below).
+All five quantized official GGUFs plus F16 were downloaded and SHA-256-verified against the Hugging Face LFS object ids. Each quantized file ran 3 battery reps at reasoning budget 160 on the 30-scenario synthetic battery, before the drafter existed:
 
 | quant | size | tool acc | quality acc | battery tok/s | peak RAM (stack resident) | swap |
 |---|---|---|---|---|---|---|
@@ -145,55 +125,29 @@ All five official GGUF quants were downloaded and SHA-256-verified against the H
 | Q8_0 | 1.85 GB | 90.0% | 76.7% | 28.7 | 5.97 GB | 0 |
 | F16 | 3.47 GB | - | - | - | 7.41 GB | **190 MB (watchdog kill)** |
 
-The counter-intuitive result repeats from the 8B-A1B hunt: the smallest official quant wins on accuracy *and* speed. QAD-Q4_0 is Liquid's quant-aware distilled build; Q5_K_M's 63% quality is not a quant-cliff but a reasoning-length interaction (below), and Q8_0 is the slowest because larger weights cost more bandwidth at batch 1 on this GPU. F16 does not fit with the voice stack resident: it peaked at 7.41 GB with 190 MB swapped, the memory watchdog killed the server, and every request after that failed with connection-refused. Selection: **QAD-Q4_0**.
+The smallest official quant wins on accuracy *and* speed. QAD-Q4_0 is LiquidAI's quant-aware distilled build; Q5_K_M's 63% quality is a reasoning-length interaction (below), and Q8_0 is the slowest because larger weights cost more bandwidth at batch 1 on this GPU. F16 does not fit with the voice stack resident: it peaked at 7.41 GB with 190 MB swapped, the memory watchdog killed the server, and every request after that failed with connection-refused. Selection: **QAD-Q4_0**.
 
 ### Reasoning budget is the accuracy lever, not the quant
 
-LFM3 always thinks before answering, and its thinking is longer than LFM2.5's. The frozen battery's `max_tokens` is fixed at 160 for tool scenarios and 200 for quality scenarios. If the reasoning budget is at or above those caps, the budget wrap-up never fires, `max_tokens` truncates mid-thought, and the scenario fails with an empty answer. That is exactly what happened at the first-pass budget of 256: quality scores of 60-80% that looked like a quant problem but moved with the budget instead.
+LFM3 always thinks before answering. The synthetic battery's `max_tokens` is fixed at 160 for tool scenarios and 200 for quality scenarios. If the reasoning budget is at or above those caps, the budget wrap-up never fires, `max_tokens` truncates mid-thought, and the scenario fails with an empty answer. That is what happened at the first-pass budget of 256: quality scores of 60-80% that looked like a quant problem but moved with the budget instead.
 
-Sweeping the budget on QAD-Q4_0:
+Sweeping the budget on QAD-Q4_0 (synthetic battery; the archived QAD-Q4_0 runs cover 96/128/160):
 
-| reasoning budget | tool acc | quality acc | note |
+| reasoning budget | tool acc (per rep) | quality acc (per rep) | note |
 |---|---|---|---|
-| 64 | 95 / 90 | 80 / 80 | too short: some reasoning-heavy answers lose their check |
-| 96 | 90 / 90 | 80 / 80 | |
-| 128 | 95 / 95 | 80 / 80 | |
-| **160** | **95 / 90** | **100 / 90** | best: wrap-up fires inside the answer budget |
-| 192 | 90 / 90 | 80 / 80 | budget at the tool cap: `implicit_climate` truncates |
-| 256 | 90-95 | 60-80 | budget above `max_tokens`: answers truncated mid-thought |
+| 96 (3 reps) | 95 / 90 / 90 | 90 / 90 / 90 | |
+| 128 (3 reps) | 95 / 95 / 95 | 90 / 90 / 90 | |
+| **160 (3 + 5 reps)** | **90-95 (3-rep: 90/95/95); 85-90 (5-rep: 90/85/85/90/90)** | **90 (3-rep); 90 (5-rep: 90/90/100/80/90)** | best: wrap-up fires inside the answer budget; see `ha_lfm3-QAD-Q4_0-rb160-*` and `-rb160-5r-*` |
+| 192 (Q4_K_M, 2 reps) | 90 / 90 | 80 / 80 | budget at the tool cap: `implicit_climate` truncates |
+| 256 (Q4_K_M, 3 reps) | 95 / 90 / 95 | 80 / 80 / 80 | budget above `max_tokens`: answers truncated mid-thought |
 
-The shipped default is **160**. Note this is a property of the battery's `max_tokens`, not of Home Assistant: a real HA request that allows a longer answer can use a larger budget. It is the same trade the LFM2.5 profiles make with 256, adjusted for LFM3's longer drafts.
+The exploratory lower rows (64/96/128/192/256) were measured on Q4_K_M and are archived as `ha_lfm3-Q4_K_M-rb*`; budgets 96/128/160 were re-measured on QAD-Q4_0 (`ha_lfm3-QAD-Q4_0-rb96-3r-*`, `-rb128-3r-*`, `-rb160-*`).
 
-### ngram-mod speculative decoding
-
-With no drafter available, `ngram-mod` is the only speculative mode. It is quality-neutral (verified distributions are unchanged) and it pays off on Home Assistant's templated tool traffic: repeated tool JSON and phrasing become draftable n-grams.
-
-| config | tool acc (5 reps) | quality acc (5 reps) | battery tok/s | average reply | novel tok/s |
-|---|---|---|---|---|---|
-| QAD-Q4_0, budget 160, no spec | 85/90/95/90/90 | 90/70/90/70/80 | 39.7 flat | 3.46-3.57 s | ~40 |
-| **QAD-Q4_0, budget 160, ngram-mod n-max 7** | **85/90/90/90/85** | **90/80/90/90/80** | **39.6 → 75.5 → 80.0 → 87.3 → 96.6** | **1.56-2.32 s** | **~42** |
-
-The first rep after a restart runs at the no-spec rate while the n-gram table fills; steady-state replies are ~2× faster. Accuracy is statistically indistinguishable between the two rows at n=5. Before the community drafter was found, the stack shipped with `ngram-mod` alone. `SPEC=off` in `llm.env` still reverts to the non-speculative path, and `SPEC_TYPE`/`SPEC_N_MAX` are honoured.
-
-### DSpark on LFM3, and the on-boot fit
-
-The community DSpark drafter was then added and the combined `draft-dspark,ngram-mod` measured against `ngram-mod` alone on the frozen battery, clean box (CTX 16384, budget 160, q8_0 KV, STT/TTS stopped, 3 reps):
-
-| config | battery tok/s (cold / steady) | tool acc | quality acc | peak RAM (clean) |
-|---|---|---|---|---|
-| ngram-mod only | 39.5 → 76-85 | 83% | 90% | 2726 MB |
-| draft-dspark only | ~55 flat | 85% | 87% | 5418 MB |
-| **draft-dspark + ngram-mod** | **~55 cold → 97-103 warm** | **85%** | **90%** | **3649 MB** |
-
-DSpark alone is a net loss (its ~0.30 acceptance on the quantized target does not beat ngram-mod's templated fill), but comma-combined it adds ~15-20% on top of ngram-mod's warm steady state and is quality-neutral. It ships that way.
-
-The historical worry was that DSpark+ngram would not fit with STT and TTS resident. It was tested the honest way - enable it, **reboot**, and measure the booted stack with all three services resident: `MemAvailable` bottomed at **1.74 GB** during the battery, `VmSwap` stayed **0**, and the system `SwapFree` never moved. The earlier "it thrashes at 7.4 GB" reading came from measuring right after stopping the services (stale page cache + nvgpu pool, not a live service); a fresh boot with the full stack clears that and the configuration fits with ~1.7 GB headroom. See the memory-methodology note in AGENTS.md.
-
-Why ship it over the retired LFM2.5 `balanced`: it ties or beats `balanced` on accuracy, its steady-state speed is higher once speculation is warm, and the single configuration is simpler to operate. The one honest trade is a slower cold first reply (~55 tok/s before the n-gram table and prompt cache fill) versus `balanced`'s more predictable floor - acceptable for a box that is idle ~99% of the time.
+The shipped default is **160**, with the required wrap-up message `[budget reached — answer briefly in spoken form]` passed via `--reasoning-budget-message`. Note this is a property of the battery's `max_tokens`, not of Home Assistant: a real HA request that allows a longer answer can use a larger budget.
 
 ### Speculative-decoding sweep on the representative battery (2026-12-20)
 
-The `bench/ha_real_battery.json` battery (14 real Assist requests, real 17-tool set, multi-turn tool loops) was used to sweep the speculative-decoding settings with everything else fixed: CTX 16384, q8_0 KV, `--cache-reuse 256`, `--reasoning-budget 160` and the budget message. Each config was run through `bench/profile_battery.sh`; the exploratory stage used 2 reps and the finalists 3-5 reps (`bench/results/ha_L-*`, with `ha_L-manifest.json` recording each label's flags and acceptance). Acceptance is summed from llama-server's `draft acceptance` log lines; those server logs were temporary and are not committed, so the per-label totals live in the manifest.
+The `bench/ha_real_battery.json` battery was used to sweep the speculative-decoding settings with everything else fixed: CTX 16384, q8_0 KV, `--cache-reuse 256`, `--reasoning-budget 160` and the budget message. Each config was run through `bench/profile_battery.sh`; the exploratory stage used 2 reps and the finalists 3-5 reps (`bench/results/ha_L-*`, with `ha_L-manifest.json` recording each label's flags and acceptance). Acceptance is summed from llama-server's `draft acceptance` log lines; those server logs were temporary and are not committed, so the per-label totals live in the manifest.
 
 | config | reps | mean tok/s | battery total | acceptance | mean len | accuracy |
 |---|---|---|---|---|---|---|
@@ -208,60 +162,32 @@ The `bench/ha_real_battery.json` battery (14 real Assist requests, real 17-tool 
 | combo n=9 | 2 | 49.3 | 78.0 s | 0.14 | 2.33 | 85% |
 | combo n=12 | 2 | 48.2 | 81.3 s | 0.14 | 2.28 | 88% |
 
-The acceptance numbers explain the curve: mean accepted length is ~2.2 tokens at every block size, so `n=7` drafts ~4.8 tokens per step that are rejected, while `n=3` rejects almost nothing. Shortening the block wins ~7% mean decode and ~8% total battery time with accuracy unchanged within run-to-run noise. n=2 regresses (too few tokens per verify step); n=3-5 is a flat optimum. Decoupling the two block sizes shows the DSpark draft length is the lever, not the ngram block: draft 3 with ngram 7 or 10 measured 57.8 / 58.3 tok/s (acceptance 0.38 / 0.375), while draft 7 with ngram 4/10/14 or ngram lookup 12/24/48 stayed 50.2-55.2 tok/s. Those decoupled numbers sit inside the run-to-run spread (std 3.2-5.3 tok/s across 3-5 reps), so the shipped config keeps the single shared `SPEC_N_MAX` knob at 3 rather than adding a separate ngram knob for a difference within noise. The shipped default moved from `SPEC_N_MAX=7` to `3`.
+The acceptance numbers explain the curve: mean accepted length is ~2.2 tokens at every block size, so `n=7` drafts ~4.8 tokens per step that are rejected, while `n=3` rejects almost nothing. Shortening the block wins ~7% mean decode and ~8% total battery time with accuracy unchanged within run-to-run noise. n=2 regresses (too few tokens per verify step); n=3-5 is a flat optimum. Decoupling the two block sizes shows the DSpark draft length is the lever, not the ngram block: draft 3 with ngram 7 or 10 measured 57.8 / 58.3 tok/s (acceptance 0.38 / 0.375), while draft 7 with ngram 4/10/14 or ngram lookup 12/24/48 stayed 50.2-55.2 tok/s. Those decoupled numbers sit inside the run-to-run spread (std 3.2-5.3 tok/s across 3-5 reps), so the shipped config keeps the single shared `SPEC_N_MAX` knob at 3 rather than adding a separate ngram knob for a difference within noise.
 
-Accuracy wobbles 81-90% for config means at 13 scored cases per rep (individual reps range 76.9-100%); the recurring failures across all 55 scored reps are `forecast_followup_call` (47/55), `forecast_followup_answer` (19/55), and `temperature_weather_call` (18/55), with every other case failing at most 2/55. Those failures are model behavior present in every config, not a spec-decode effect. Peak memory stayed 5.7 GB (spec off) to 6.2-6.4 GB (combo), `VmSwap` 0 in all runs except one 72 kB reading.
-
-### Frontier power
-
-`tegrastats` `VDD_IN` at 0.5 s during the 5-rep ngram run: min 4.80 W, median 16.49 W, p95 17.32 W, max 17.47 W - the same envelope as the other profiles (whole-board, `MAXN_SUPER`, clocks un-pinned).
+Peak memory stayed 5.7 GB (spec off) to 6.2-6.4 GB (combo, `MemTotal−MemFree−Cached`), `VmSwap` 0 in all runs except one 72 kB reading. The on-boot fit with all three services resident is verified fresh: `MemAvailable` bottomed at 1.58 GB during a representative battery run with `VmSwap` 0 and system swap ~1.5 MB.
 
 ### Why this is the only shipped model
 
-It ties or beats the retired LFM2.5 `balanced` on accuracy, and its steady-state speed is higher once speculation is warm (draft-dspark+ngram-mod). Shipping one option removes a profile selector that had to be fetched, served, and documented in lockstep, which is a real maintenance cost for a single-purpose box. The cold first reply (~55 tok/s) is the honest downside versus `balanced`'s more predictable floor, and it is accepted because the node is idle the overwhelming majority of the time. The older LFM2.5 profiles were retired 2026-12; their numbers above are kept for provenance.
-
-## The 8B-A1B quant hunt
-
-The 8B-A1B is 8.3B total parameters and 1.5B active (MoE: 32 experts, 4 active per token; gated short-conv LFM2 hybrid; reasoning-only). Total parameters drive RAM, active parameters drive speed. That makes it fast for its size, but it still needs its whole quant resident alongside STT and TTS.
-
-Four quants were measured with the real battery, CTK/CTV q8_0, a DSpark-Q8_0 draft, 32k context, and a 128-token reasoning budget (the campaign settings; the retired `thorough` profile later used 16k and 256):
-
-| quant | size | peak RAM | swap | tool accuracy | quality | verdict |
-|---|---|---|---|---|---|---|
-| LiquidAI Q4_0 | 4.84 GB | - | thrash | - | - | **does not fit**: watchdog killed it at 72 MB free; decode collapsed from 33 to 2.4 tok/s |
-| Unsloth UD-IQ3_XXS | 3.27 GB | 7.49 / 7.62 GB | 321 MB | 95% | 100% | best quality, but violates no-swap and leaves no room for a TTS peak |
-| Unsloth UD-Q2_K_XL | 2.93 GB | 7.27 / 7.62 GB | 3 MB | 90% | 90% | fits, but dominated by UD-IQ2_M on every axis |
-| **Unsloth UD-IQ2_M** | **2.75 GB** | **7.04 / 7.62 GB** | **0** | **100%** | **90%** | **chosen**: zero swap, ~580 MB headroom, fastest decode |
-
-The counter-intuitive result: the smaller quant also won on tool accuracy. Battery noise is real at n=1 per scenario, but the takeaway holds - on this box the 8B-A1B has one honest fit, and IQ2-class quants are not automatically broken for MoE models. Only 4 of 32 experts activate per token, so much of the weight is rarely hot.
-
-Prefer official Unsloth or LiquidAI GGUFs. Third-party requantized uploads vary in quality and provenance.
+One configuration is simpler to run and document: no profile selector to fetch, serve, and keep in lockstep, and LFM3-1.7B QAD-Q4_0 ties or beats larger alternatives on accuracy while fitting the 8 GB budget with headroom. The real-battery speed is 56.7 tok/s mean with speculation (`n_max` 3), ~38 tok/s without; cold first requests pay a one-time ngram-table fill and prompt prefill, which is acceptable for a box that is idle most of the time.
 
 ## RAM budget
 
-All figures are `MemTotal − MemFree − Cached` deltas with the stack resident, which captures the nvgpu kernel allocations that `docker stats` and RSS hide. The GPU shares system RAM on Jetson, so "GPU memory" here is RAM.
+Fresh boot, all three services resident, 2026-12-20. PSS is `/proc/<pid>/smaps_rollup`; nvmap is `/sys/kernel/debug/nvmap/iovmm/clients`. The GPU shares system RAM on Jetson, so "GPU memory" here is RAM.
 
-| component | resident | peak (LLM + TTS concurrent) |
-|---|---|---|
-| LLM `fast` (llama.cpp + nvgpu pool) | ~2.6 GB | flat under load |
-| LLM `balanced` | ~3.0 GB | flat under load |
-| LLM `thorough` (UD-IQ2_M + DSpark) | ~4.3 GB | ~4.8 GB |
-| LLM shipped (LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0) | ~1.4 GB | flat under load |
-| STT (Whisper tiny/en int8) | ~0.7 GB | flat |
-| TTS (Kokoro fp16, ONNX CUDA; arena pre-sized) | ~1.3 GB | ~1.3 GB (high-water reached at boot) |
-| OS (headless) | ~0.8 GB | - |
-| **total, `balanced`** | **~5.6 / 7.4 GB** | **~6.2 / 7.4 GB** |
-| **total, `fast`** | **~5.2 / 7.4 GB** | **~5.6 / 7.4 GB** |
-| **total, `thorough`** | **~6.9 / 7.4 GB** | **~7.0 / 7.4 GB** |
-| **total, `frontier`** | **~5.3 / 7.4 GB** | **~5.3 / 7.4 GB** |
+| component | PSS | nvmap | note |
+|---|---|---|---|
+| LLM `llama-server` | 504 MB | 2131 MB | LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0, 16k q8_0 KV, single slot |
+| STT `whisper-server` + adapter | 314 MB | 318 MB | F16 tiny.en; adapter is 14 MB PSS and no nvmap |
+| TTS Kokoro fp16 | 1018 MB | 1182 MB | ONNX Runtime CUDA, 1024 MB arena cap, 503-phoneme warmup |
+| **service total** | **1836 MB** | **3631 MB** | dmabuf mappings overlap both (~190 MB PSS combined) |
 
-That is roughly 1.2 GB of headroom at peak on the retired `balanced`, ~1.8 GB on `fast`, and ~0.5 GB on `thorough`. The shipped configuration is measured (not estimated) with STT and TTS resident on a **fresh boot**: `MemAvailable` bottomed at 1.74 GB during the battery (drafter included), server `VmSwap` 0, system `SwapFree` unchanged. LFM3-1.7B is a small model - its QAD-Q4_0 weights are 1.05 GB - so even with the ~0.34 GB drafter it is roomier than the retired `balanced` despite carrying more capable weights.
+`MemTotal` is 7.44 GiB. With the stack resident and idle, `MemAvailable` is ~1.9 GB and `MemTotal − MemFree − Cached` is 5.4 GB; during a 14-case representative battery run `MemAvailable` bottomed at ~1.6 GB while every service's `VmSwap` stayed 0 (system swap ~1.5 MB total). Every service pins `MemorySwapMax=0` and the system sets `vm.swappiness=10`, so "is anything swapped?" should be *no* by construction.
 
-F16 does **not** fit: with STT+TTS resident it peaked at 7.41 / 7.4 GB with 190 MB of server swap, the watchdog killed it, and every battery request then failed with connection-refused. That is the same failure class as the 8B-A1B Q4_0 attempt. Q8_0 fits (5.97 GB peak, zero swap) but is slower than every smaller quant on Orin, so it was not selected. The measured `thorough` peak was 7.04 / 7.62 GB with zero swap. Every service pins `MemorySwapMax=0` and the system sets `vm.swappiness=10`, so "is anything swapped?" should be *no* by construction.
+F16 does **not** fit: with STT+TTS resident it peaked at 7.41 / 7.4 GB with 190 MB of server swap, the watchdog killed it, and every battery request then failed with connection-refused. Q8_0 fits (5.97 GB peak, zero swap) but is slower than every smaller quant on Orin, so it was not selected.
 
-On 2026-10-17 the TTS began sizing its CUDA arena at service start with a full-size 503-phoneme batch. Before that, the arena high-water (~0.87 GB) grew on the first long answer, and that growth was what pushed the board into a global OOM mid-request. Measured after the change on `balanced`, TTS nvmap is flat at ~1.2 GB across 8- to 99-word requests and full-size batches, with zero swap. Long answers no longer need mid-request headroom, but the steady-state free figure is now ~0.2-0.8 GB depending on page-cache state (88-207 MB free, 0.3-0.9 GB reclaimable cache) rather than the ~1.2 GB implied by the older peak numbers above.
+The TTS sizes its CUDA arena at service start with a full-size 503-phoneme batch. That keeps the arena high-water flat at ~1.18 GB nvmap from boot, so a long answer cannot grow the arena mid-request and OOM the board. Lowering `KOKORO_GPU_MEM_MB` below 1024 MB fails the long-form self-test (768/640 MB hit BFC OOM on the 503-phoneme batch); text chunking plus a 320 MB cap works in a prototype but adds latency and complexity and is not shipped.
 
-Only one LLM fits at a time. Two dense LLMs resident measured 7.32 / 7.62 GB with 105 MB free, which is below any safe margin. The 8B-A1B is tighter still.
+Only one LLM fits at a time alongside STT and TTS.
 
 ### Why native and not Docker
 
@@ -271,15 +197,14 @@ On a device where the OS and GPU share one small RAM pool, container isolation b
 
 ## Power
 
-Whole-board input power at `MAXN_SUPER`, clocks un-pinned, sampled at 0.5 s on 2026-10-14 with the retired `balanced` profile:
+Whole-board input power at `MAXN_SUPER`, clocks un-pinned, sampled at 0.5 s on 2026-12-20 after a fresh boot with all three services resident:
 
 | state | VDD_IN | note |
 |---|---|---|
-| boot idle (services stopped) | ~4.8 W | 4.77-4.85 W measured |
-| stack resident, no traffic | ~4.8 W | three models in RAM, GPU idle; resident weights cost almost nothing at idle |
-| LLM decode | ~17 W peak | brief bursts; ~16.5-17 W sustained alongside TTS synthesis, well under the 25 W `MAXN_SUPER` envelope |
+| stack resident, no traffic (30 s, 60 samples) | 4.77 W median (4.77-7.29 W) | three models in RAM, GPU idle; resident weights cost almost nothing at idle |
+| representative battery load (274 samples) | 16.37 W median, p95 16.97 W, min 9.41 W, max 17.22 W | decode + TTS synthesis bursts, well under the 25 W `MAXN_SUPER` envelope |
 
-With the old `jetson_clocks` pinning (EMC held at max, CPU idle states disabled), stack-resident idle measured ~5.95 W. The ~1.15 W the lock burned while doing nothing is why it was removed; decode measured the same either way, and EMC boosts from 2.13 to 3.2 GHz under load on its own. Profile choice barely moves idle power: resident versus services-stopped differed by ~0.04 W in the same session.
+With the old `jetson_clocks` pinning (EMC held at max, CPU idle states disabled), stack-resident idle measured ~5.95 W. The ~1.15 W the lock burned while doing nothing is why it was removed; decode measured the same either way, and EMC boosts from 2.13 to 3.2 GHz under load on its own.
 
 In practice an always-on voice assistant costs about 5 W idle with brief 17 W bursts during replies. At €0.30/kWh that is roughly €13/year for the compute; NVMe, a display, or other peripherals add a little. Speech-completion latency, not power, is the binding constraint on this box.
 
@@ -291,12 +216,12 @@ The guiding rule: maximum performance inside a hard 8 GB envelope, while tolerat
 
 | decision | chosen | rejected | why |
 |---|---|---|---|
-| model size | LFM3-1.7B (single option) | the retired LFM2.5 1.2B/2.6B/8B-A1B profiles | one configuration is simpler to run and maintain; LFM3 ties or beats the 2.6B on accuracy and is faster warm, so carrying a profile selector no longer bought anything |
-| target quant | QAD-Q4_0 (dense), UD-IQ2_M (8B-A1B) | Q4_K_M, Q5_K_M for the 8B | QAD is LiquidAI's quality-preserving quantization-aware distill; only IQ2-class quants fit for the 8B, and UD-IQ2_M won the four-quant shootout |
-| draft model | DSpark-Q8_0 (community LFM3) + ngram-mod | no draft, ngram-mod alone, F16 or Q4 draft | speculative decoding is the one lever past the batch-1 streaming cap, and it is quality-neutral; acceptance is drafter-quant invariant, so Q8_0 wins on cost, and an F16 drafter is a measured net loss on the iGPU. On the quantized LFM3 target DSpark alone is flat, so it is comma-combined with ngram-mod for the warm-path win |
+| model | LFM3-1.7B (single option) | larger GGUFs and multi-model profile lineups | one configuration is simpler to run and maintain; Q8_0 is slower and F16 does not fit with STT+TTS resident |
+| target quant | QAD-Q4_0 | Q4_K_M, Q5_K_M, Q6_K, Q8_0, F16 | QAD is LiquidAI's quality-preserving quantization-aware distill; fastest and most accurate on the battery; Q8_0 costs bandwidth and F16 does not fit |
+| draft model | DSpark-Q8_0 + ngram-mod, `SPEC_N_MAX=3` | no draft, ngram-mod alone, DSpark alone, longer draft blocks (7/9/12) | DSpark gives steady accepted tokens; ngram-mod carries templated HA traffic; draft length 3 is the measured optimum on the representative battery |
 | KV cache | q8_0 at 16k context | f16, 32k | q8_0 halves KV RAM with no observed quality hit; 16k keeps the long HA prompt and history with 4× headroom while saving ~350 MB |
 | reasoning budget | 160 tokens | 0 / 256 | LFM3 always thinks; 160 lands the wrap-up inside the battery's answer caps (a budget at/above `max_tokens` truncates mid-thought and looks like a quality failure) |
-| runtime | llama.cpp, single slot | vLLM, batching | vLLM's pool and scheduler overhead measured 2.8-3.3 GB earlier; single-caller makes batching pure loss |
+| runtime | llama.cpp, single slot | vLLM, batching | vLLM's pool and scheduler overhead measured 2.8-3.3 GB; single-caller makes batching pure loss |
 
 The net effect is a slightly slower per-token rate than a model chosen to be fast at all costs, accepted only where it buys answer quality. Speculative decoding is the opposite trade: free speed that does not touch quality, so it is on by default.
 
@@ -304,11 +229,11 @@ The net effect is a slightly slower per-token rate than a model chosen to be fas
 
 | decision | chosen | rejected | why |
 |---|---|---|---|
-| model | Whisper tiny/en | small, medium | larger models add RAM and latency for gains that matter little on clean near-field audio; tiny is highly accurate on clear speech |
-| language | fixed `en` | auto-detect | skipping language detection saves a model pass and removes misdetection flaps |
-| compute type | int8 | float16 | int8 on Orin is ~2× faster with negligible WER change for tiny |
+| engine | whisper.cpp (whisper-server) | CTranslate2/faster-whisper tiny int8 | whisper.cpp measured ~2-3× faster warm (~0.11-0.22 s vs ~0.35 s) and 130-190 MB less memory on the same audio |
+| model / precision | Whisper tiny.en F16 | q5_1, larger models (small, medium) | F16 is the fetched and validated build; q5_1 saves ~45 MB but was ~2× slower to warm; larger models add RAM and latency for little gain on clean near-field audio |
+| language | fixed `en` | auto-detect | tiny.en is English-only; skipping language detection saves a model pass and removes misdetection flaps |
 | beam size | 5 | greedy (1) | beam 5 measurably improves name and command recognition for pennies in latency |
-| streaming | Wyoming chunked | whole-utterance only | chunks start decoding as audio arrives |
+| streaming | buffer audio to `audio-stop`, then transcribe | partial-transcript streaming | HA sends the complete utterance at once; partials buy nothing for Assist and complicate the adapter |
 
 ### TTS
 
@@ -318,7 +243,7 @@ The net effect is a slightly slower per-token rate than a model chosen to be fas
 | precision | fp16 | int8, fp32 | int8 is *slower* on this GPU because quantized ops fall back to CPU, and it dulls prosody; fp32 wastes RAM for no audible gain |
 | runtime | ONNX Runtime CUDA | PyTorch, CPU | the PyTorch path measured +1.5-1.9 GB and OOM'd the board; CPU synthesis is slower than real time (rtf 1.4-1.6) |
 | delivery | Wyoming streaming | buffer everything | speech starts at the first sentence boundary while the LLM is still generating; buffering adds the full synthesis wait to every reply |
-| arena cap | 1024 MB | unbounded | caps the GPU/RAM arena so the LLM's pool cannot be squeezed out |
+| arena cap | 1024 MB | unbounded, lower caps | caps the GPU/RAM arena so the LLM's pool cannot be squeezed out; lower fails the worst-case 503-phoneme batch |
 
 ### System
 
@@ -332,29 +257,29 @@ The net effect is a slightly slower per-token rate than a model chosen to be fas
 
 These were measured on the box and lost. Do not re-run them without a new reason.
 
-- **A larger quant for the 8B-A1B.** Q4_0 does not fit (watchdog kill at 72 MB free, decode collapse), IQ3_XXS swaps and leaves no TTS headroom, and Q2_K_XL is slower, less accurate, and larger than UD-IQ2_M.
+- **Larger target quants.** Q8_0 is slower than QAD-Q4_0 on the battery (28.7 vs 39.6 tok/s) and F16 does not fit with the voice stack resident (7.41 GB peak, 190 MB swap, watchdog kill). Higher-fidelity targets also measure flat on acceptance.
 - **F16 drafter for higher acceptance.** Acceptance is drafter-quant invariant; on the iGPU, dequant cost outweighs any gain. Q8_0 is the ship.
-- **`p-min` truncation on the dense model.** It drops accepted tokens for nothing. It helps the MoE, where low-confidence tails cost full expert traffic.
-- **ngram, `p-split`, and backend sampling on `fast`.** Neutral or worse at 2.99 accepted tokens per step; the native drafter's trained block length wins.
-- **Target-fidelity sweeps.** Q4_0 through Q8_0 measured flat on acceptance, so a higher-fidelity target costs speed without buying anything.
+- **DSpark alone or ngram-mod alone.** On the representative battery ngram-mod alone is 41.8 tok/s and DSpark alone is 47.5 vs 56.7 for the combo; both stay below the shipped config.
+- **Longer draft blocks.** `SPEC_N_MAX` 7/9/12 and n=2 all measure below 3 on the representative battery (52.9/49.3/48.2/53.4 vs 56.7 tok/s). Decoupled ngram block sizes 7/10 and lookup lengths 12/24/48 are within noise; one shared knob is kept.
 - **int8 Kokoro.** Slower than fp16 on this GPU and duller. `q8f16` was also rejected: it saves ~70 MB, but kokoro-onnx 0.5.0 sends `speed` as int32 while that export expects float, and activations are unchanged.
 - **vLLM.** Pool and scheduler overhead measured 2.8-3.3 GB; single-caller batching is pure loss.
 - **Docker.** See [Why native and not Docker](#why-native-and-not-docker).
 - **Pinned clocks.** ~1.15 W constant idle burn for no measured decode gain.
 - **Micro-knobs that did not help:** `GGML_CUDA_MMQ_PREC=q4`, `GGML_CUDA_PDL=1`, `--poll 1` (busy-wait contends with GPU sync), `--ctx-checkpoints 0`, `--spec-draft-p-split 0.0`, and `--no-spec-draft-backend-sampling`.
-- **More than one slot, or more than one LLM.** LFM2 short-conv state corrupts under co-batching (llama.cpp #29002), and two resident LLMs leave 105 MB free.
+- **More than one slot, or more than one LLM.** LFM2/LFM3 short-conv state corrupts under co-batching (llama.cpp #29002), and two resident LLMs do not fit alongside the voice stack.
 
 ## Reproducing the numbers
 
-Run the frozen battery against the live service:
+Run a frozen battery against the live service:
 
 ```bash
 python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
-    --model <alias from /v1/models> --label my-run
+    --model <alias from /v1/models> --label my-run \
+    --battery bench/ha_real_battery.json
 ```
 
-Archive the result as `bench/results/ha_<LETTER>-<label>.json` and never edit an old result. For a like-for-like comparison, keep context, reasoning budget, draft settings, battery, hardware, and power state identical. The battery is only comparable because it is frozen.
+Omit `--battery` for the 30-scenario synthetic battery. Archive the result as `bench/results/ha_<LETTER>-<label>.json` and never edit an old result. For a like-for-like comparison, keep context, reasoning budget, draft settings, battery, hardware, and power state identical. The battery is only comparable because it is frozen.
 
-The older interactive sweeps are `bench/bench_openai.py`, `bench/quality_check.py`, and `bench/matrix.sh`. `scripts/fetch-models.sh` pulls extra GGUFs, and `scripts/quantize-8b-variants.sh` holds the custom 8B recipes.
+The measurements and methodology behind the tuning are in `bench/results/ha_L-*` and its manifest; the earlier synthetic battery archives are in `bench/results/ha_lfm3-*`, and the docs-refresh validation runs are `bench/results/ha_M-*`. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks.
 
 More of the measured history, platform quirks, and the reasoning behind the defaults is in [AGENTS.md](../AGENTS.md).

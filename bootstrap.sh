@@ -183,9 +183,9 @@ log "  LLM: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0 drafter"
 # reasoning-on by default. QAD-Q4_0 is LiquidAI's official quant-aware 4-bit
 # build and measured best on the frozen battery; F16 does not fit with
 # STT+TTS resident. The drafter is the community DSpark-Q8_0 for LFM3
-# (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI publishes DSpark only for
-# LFM2.5, and this is the matched pair that loads and measures a warm-path
-# win on this box (see docs/PERFORMANCE.md).
+# (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI publishes no LFM3 drafter, and
+# this is the matched pair that loads and measures a warm-path win on this box
+# (see docs/PERFORMANCE.md).
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452"
@@ -237,12 +237,11 @@ write_env() {
 }
 # llm.env holds the single shipped configuration. It is written once and
 # preserved on re-run. A file from the old multi-profile days still carries
-# LLM_MODEL= and a per-profile REASONING_BUDGET (0 for fast, 256 for
-# balanced/thorough) — both wrong for LFM3, where 0 disables thinking and a
-# budget at/above the battery's max_tokens (200) truncates mid-thought. So a
-# legacy file is rewritten wholesale to restore the validated budget (160)
-# rather than patched. REASONING_BUDGET_MESSAGE is also healed into env files
-# that predate it. No model/profile switch exists.
+# LLM_MODEL= and a per-profile REASONING_BUDGET — both wrong for LFM3, where 0
+# disables thinking and a budget at/above the battery's max_tokens (200)
+# truncates mid-thought. So a legacy file is rewritten wholesale to restore the
+# validated budget (160) rather than patched. REASONING_BUDGET_MESSAGE is also
+# healed into env files that predate it. No model/profile switch exists.
 LLM_ENV=/etc/smalltalk/llm.env
 if [ -f "$LLM_ENV" ] && grep -q "^LLM_MODEL=" "$LLM_ENV"; then
     echo "  legacy multi-profile $LLM_ENV detected; rewriting for the fixed model"

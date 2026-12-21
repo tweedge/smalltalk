@@ -10,8 +10,6 @@ Every environment variable, bootstrap flag, and runtime config file for smalltal
 - `--no-reboot`: do not reboot at the end; services start anyway.
 - `--force-jobs`: allow `JOBS>2`. Only sensible on a 16 GB device such as a Jetson Orin NX.
 
-The rename from `super-soaker` is a clean cut: `bootstrap.sh` uses `/opt/smalltalk`, `/var/lib/smalltalk`, and `/etc/smalltalk` only and does not migrate an old install. On a node provisioned under the old name, either start from a fresh bootstrap or move those paths and remove the old `super-soaker-*.service` units by hand before installing the new ones.
-
 `JOBS` controls build parallelism and defaults to 1. `JOBS=2` is the tested maximum on the 8 GB Orin Nano Super; `JOBS>2` is refused unless `--force-jobs` is passed. The build scripts enforce the same guard through `deps/limit-jobs.sh` (`--force` is the direct-script equivalent of `--force-jobs`).
 
 `bootstrap.sh` writes the env files once and preserves local edits on later runs:
@@ -22,7 +20,7 @@ The rename from `super-soaker` is a clean cut: `bootstrap.sh` uses `/opt/smallta
 
 It rewrites `/etc/sysctl.d/90-smalltalk.conf` (sets `vm.swappiness=10`) on every run.
 
-If an existing `/etc/smalltalk/llm.env` contains a legacy `LLM_MODEL=` line or lacks `REASONING_BUDGET_MESSAGE=`, `bootstrap.sh` rewrites it with the current defaults. The systemd units also set `MemorySwapMax=0` and run as the `smalltalk` user in the `video` and `render` groups.
+If an existing `/etc/smalltalk/llm.env` contains a legacy `LLM_MODEL=` line or lacks `REASONING_BUDGET_MESSAGE=`, `bootstrap.sh` rewrites it with the current defaults; it appends `LOG_REQUESTS=off` to files that predate the logging proxy. A legacy CTranslate2 `stt.env` is rewritten for whisper.cpp. The systemd units also set `MemorySwapMax=0` and run as the `smalltalk` user in the `video` and `render` groups.
 
 Restart the matching service after editing an env file.
 

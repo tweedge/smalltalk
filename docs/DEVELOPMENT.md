@@ -7,7 +7,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 - `bootstrap.sh`, `clean.sh`: one-shot provisioning and the optional desktop cleanup for a Jetson.
 - `services/`: the three services, one directory each with `serve.sh`, `selftest.py`, `stress.py`, and supporting modules.
 - `deps/`: pinned build scripts for llama.cpp, whisper.cpp, and ONNX Runtime, plus `limit-jobs.sh` and the local llama.cpp patch.
-- `scripts/`: extra model fetches and quant recipes.
+- `scripts/`: extra GGUF fetches (`fetch-models.sh`) and the `tegrastats` logger.
 - `bench/`: the Home Assistant benchmark battery, sweep drivers, and archived results.
 - `systemd/`: service units installed by `bootstrap.sh`.
 - `docs/`: operations, configuration, performance notes, and this guide.
@@ -42,9 +42,7 @@ python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
 
 Cases are scored on tool call / answer content / brevity; tool calls must name a tool declared in the request, and numeric arguments match exactly. Trajectory-only steps (such as a retry after an unavailable sensor) are marked `timing` and are excluded from the accuracy denominator. The system prompt lists the prompt's own tool names as HA captured them, including `llm__GetDateTime`, which HA did not expose in `tools`; calling it counts as an undeclared tool. Do not edit existing cases to make a sweep look better; add new cases instead.
 
-For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it.
-
-The older interactive sweeps are `bench/bench_openai.py`, `bench/quality_check.py`, and `bench/matrix.sh`. `scripts/fetch-models.sh` pulls extra GGUFs for quant matrices, and `scripts/quantize-8b-variants.sh` holds the custom 8B recipes. Never edit an archived result file; add a new label instead. The measurements and methodology are in [Performance notes](PERFORMANCE.md).
+For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks. Never edit an archived result file; add a new label instead. The measurements and methodology are in [Performance notes](PERFORMANCE.md).
 
 ## Testing
 
@@ -54,7 +52,7 @@ Service self-tests run at every start and can be run by hand with the commands i
 python3 services/3-tts-wyoming-kokoro-82m/test_clean.py
 ```
 
-Unit tests are stdlib `unittest` and type-checked with mypy (`mypy.ini`), covering the STT service/tests and the LLM request-logging proxy:
+Unit tests are stdlib `unittest` and type-checked with mypy (`mypy.ini`), covering the STT service, the LLM request-logging proxy, and the frozen representative battery's shape/sanitation/scoring:
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -v
