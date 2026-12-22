@@ -106,9 +106,9 @@ The stack also carries a local llama.cpp patch, `deps/patches/mmvq-orin-crossove
 
 ## The LFM3-1.7B configuration
 
-LFM3-1.7B is Liquid's successor to LFM2.5: a 1.73B tri-hybrid (24 layers: 13 gated short convolutions, 5 sliding-window attention layers with a 256-token window, 6 global attention layers), 128K vocabulary, 256K-token context ceiling, reasoning-on by default. It needs llama.cpp b11960 or newer; the repo pins llama.cpp **v0.9.0** (`cd959bae99`, build 12110).
+LFM3-1.7B is Liquid's successor to LFM2.5: a 1.73B tri-hybrid (24 layers: 13 gated short convolutions, 5 sliding-window attention layers with a 256-token window, 6 global attention layers), 128K vocabulary, 256K-token context ceiling, reasoning-on by default. It needs llama.cpp b11960 or newer; the repo pins llama.cpp **v1.2.0** (`7b923e60af`).
 
-**LiquidAI publishes no DSpark (or DFlash) drafter for LFM3** - the model matrix shows `Drafter ✗`. A community DSpark exists: `rasyosef/LFM3-1.7B-DSpark-GGUF` (Q8_0 GGUF), distilled via `vllm speculators` against an F16 target. It is a matched pair that loads on v0.9.0 without the mismatched-drafter crash; on the quantized QAD-Q4_0 target its acceptance is ~2.1-2.9 tokens/step (mean len ~2.2).
+**LiquidAI publishes no DSpark (or DFlash) drafter for LFM3** - the model matrix shows `Drafter ✗`. A community DSpark exists: `rasyosef/LFM3-1.7B-DSpark-GGUF` (Q8_0 GGUF), distilled via `vllm speculators` against an F16 target. It is a matched pair that loads on v1.2.0 without the mismatched-drafter crash; on the quantized QAD-Q4_0 target its acceptance is ~2.1-2.9 tokens/step (mean len ~2.2).
 
 Sampling: the synthetic battery sends `temperature: 0.1` (no `top_k`/`repetition_penalty` override); the representative battery sends no sampling override at all, matching what HA actually sends. The startup self-test sends Liquid's card values (temperature 0.1, top_k 50, repetition_penalty 1.1).
 
