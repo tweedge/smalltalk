@@ -17,7 +17,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 
 `bootstrap.sh` calls the three scripts in `deps/`:
 
-- `deps/build-llamacpp.sh`: llama.cpp `v1.2.0` (`7b923e60af`, includes Orin single-column MMVQ #31268), built with CUDA, `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM`, installed to `/opt/smalltalk/llama.cpp`. Applies two local mmvq patches: the Orin MMVQ→MMQ crossover extension and the upstream #33019 small-k gate/up read-splitting backport (`deps/patches/mmvq-smallk-split-gateup.patch`). Build needs `cuda-nvml-dev-12-6` (bootstrap installs it); the embedded web UI is disabled with `LLAMA_USE_PREBUILT_UI=OFF` (no UI download in the build).
+- `deps/build-llamacpp.sh`: llama.cpp `v1.2.0` (`7b923e60af`, includes Orin single-column MMVQ #31268), built with CUDA, `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM`, installed to `/opt/smalltalk/llama.cpp`. Applies three local patches: the Orin MMVQ→MMQ crossover extension (`deps/patches/mmvq-orin-crossover.patch`), the upstream #33019 small-k gate/up read-splitting backport (`deps/patches/mmvq-smallk-split-gateup.patch`), and Q4_0 support in the few-row MMQ verify kernel (`deps/patches/mmq-few-q4_0.patch`). Build needs `cuda-nvml-dev-12-6` (bootstrap installs it); the embedded web UI is disabled with `LLAMA_USE_PREBUILT_UI=OFF` (no UI download in the build).
 - `deps/build-whispercpp.sh`: whisper.cpp `v1.9.6` (`96ec4d98`), built with CUDA and `GGML_CUDA_NO_VMM`, installed with `whisper-server` and its shared libraries to `/opt/smalltalk/whisper.cpp`.
 - `deps/build-onnxruntime.sh`: ONNX Runtime `1.22.0` with the CUDA execution provider, packaged as a wheel in `/opt/smalltalk/cache`.
 

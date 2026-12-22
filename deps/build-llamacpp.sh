@@ -47,6 +47,9 @@ git submodule update --init --recursive
 #   2. Backport of upstream #33019 (split gate/up weight reads for small-k
 #      MMVQ) plus its threshold change; merged upstream after v1.2.0. Worth
 #      ~11-12% decode on the shipped Q4_0 config.
+#   3. Q4_0 support in the few-row MMQ verify kernel (v1.2.0 supports
+#      Q8_0/Q3_K/Q4_K/Q5_K/Q6_K/IQ3_S/IQ4_NL/IQ4_XS but not Q4_0), worth
+#      ~10-11% speculative decode on the shipped Q4_0 config.
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)"
 PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
@@ -55,6 +58,10 @@ fi
 PATCH_FILE="${PATCH_DIR}/mmvq-smallk-split-gateup.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "With several rows per block (small_k)" ggml/src/ggml-cuda/mmvq.cu; then
     git apply "$PATCH_FILE" || { echo "ERROR: mmvq small-k split patch failed to apply" >&2; exit 1; }
+fi
+PATCH_FILE="${PATCH_DIR}/mmq-few-q4_0.patch"
+if [ -f "$PATCH_FILE" ] && ! grep -q "mmq_few_vec_dot_q4_0" ggml/src/ggml-cuda/mmq-few.cu; then
+    git apply "$PATCH_FILE" || { echo "ERROR: mmq-few q4_0 patch failed to apply" >&2; exit 1; }
 fi
 
 cmake -S . -B build \

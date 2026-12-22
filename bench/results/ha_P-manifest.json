@@ -1,0 +1,54 @@
+{
+ "_comment": "Manifest for the 2026-12-22 Q4_0 few-row MMQ (verify batch) validation on the representative battery: llama.cpp v1.2.0 + local Orin patches + Q4_0 support in mmq-few.cu. Ran sequentially on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, after a clean stop of competing servers. Compare against ha_O-llama-v120-splitgu-spec (split-gateup only) and ha_N-llama-v120-spec (v1.2.0 base).",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0",
+ "labels": {
+  "llama-q4few-spec": {
+   "llama_cpp": "7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0",
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 5,
+   "files": [
+    "ha_P-llama-q4few-spec-r1.json",
+    "ha_P-llama-q4few-spec-r2.json",
+    "ha_P-llama-q4few-spec-r3.json",
+    "ha_P-llama-q4few-spec-r4.json",
+    "ha_P-llama-q4few-spec-r5.json"
+   ],
+   "mean_tok_s": 71.4,
+   "std_tok_s": 5.7,
+   "mean_total_s": 43.8,
+   "mean_accuracy": 90.8,
+   "mean_ttft_s": 0.245,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.4142,
+    "accepted": 7577,
+    "generated": 18293,
+    "mean_len": 2.384,
+    "lines": 71
+   }
+  },
+  "llama-q4few-nospec": {
+   "llama_cpp": "7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0",
+   "spec": "off",
+   "draft_n_max": null,
+   "ngram_n_max": null,
+   "reps": 3,
+   "files": [
+    "ha_P-llama-q4few-nospec-r1.json",
+    "ha_P-llama-q4few-nospec-r2.json",
+    "ha_P-llama-q4few-nospec-r3.json"
+   ],
+   "mean_tok_s": 52.7,
+   "std_tok_s": 0.1,
+   "mean_total_s": 55.2,
+   "mean_accuracy": 87.2,
+   "mean_ttft_s": 0.248,
+   "mean_prompt_n": 270.2,
+   "acceptance": null
+  }
+ }
+}
