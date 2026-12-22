@@ -92,7 +92,8 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential cmake ninja-build git pkg-config wget curl ca-certificates \
     python3 python3-venv python3-dev python3-pip pybind11-dev \
-    cuda-nvcc-12-6 cuda-cudart-dev-12-6 libcublas-dev-12-6 libcurand-dev-12-6 \
+    cuda-nvcc-12-6 cuda-cudart-dev-12-6 cuda-nvml-dev-12-6 \
+    libcublas-dev-12-6 libcurand-dev-12-6 \
     libcufft-dev-12-6 libcusparse-dev-12-6 cuda-nvrtc-dev-12-6 \
     libcudnn9-cuda-12 libcudnn9-dev-cuda-12 \
     libgomp1 espeak-ng alsa-utils
@@ -122,7 +123,7 @@ chown -R "${SERVICE_USER}:${SERVICE_USER}" /var/lib/smalltalk
 if [ "${SKIP_BUILD}" = "1" ]; then
     log "--skip-build: reusing ${CACHE_DIR}"
 else
-    log "building llama.cpp (pinned v0.9.0 / cd959bae99), whisper.cpp (pinned v1.9.6), ONNX Runtime 1.22.0"
+    log "building llama.cpp (pinned v1.2.0 / 7b923e60af), whisper.cpp (pinned v1.9.6), ONNX Runtime 1.22.0"
     log "  JOBS=${JOBS} — this takes a WHILE at 1-2 threads (1-2 h total); it is"
     log "  RAM-critical on the 8 GB box, so do not raise JOBS past 2 without"
     log "  --force-jobs on a 16 GB device (see deps/limit-jobs.sh)"
