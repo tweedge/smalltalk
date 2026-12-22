@@ -20,9 +20,9 @@ The pipeline is: user stops speaking → STT finalizes → LLM generates → TTS
 | stage | cost | note |
 |---|---|---|
 | STT finalize (2 s utterance) | ~0.3 s | whisper.cpp tiny.en F16 on CUDA; p50 0.32 s, p95 0.39 s over 64 requests; scales weakly with utterance length |
-| LLM prefill, warm follow-up | 0.4-0.5 s | LCP prefix reuse hits ~3.6k of ~3.9k tokens; the new tail prefills at ~860 tok/s |
-| LLM prefill, first turn | ~3.3 s | ~3.8k-token system+tools prompt at ~1170 tok/s on a cache miss |
-| LLM decode | ~57 tok/s battery mean (shipped config) | ~38 tok/s with speculation off; per-case 45-105 tok/s depending on acceptance |
+| LLM prefill, warm follow-up | 0.2-0.3 s | v1.2.0 prefix reuse hits the shared system+tools prefix; the new tail prefills at ~800-1200 tok/s |
+| LLM prefill, first turn | ~2.3 s | ~3.8k-token system+tools prompt at ~1600 tok/s on a cache miss (v1.2.0) |
+| LLM decode | ~61 tok/s battery mean (shipped config) | ~47 tok/s with speculation off; per-case 48-99 tok/s depending on acceptance |
 | first sentence → TTS | ~8-12 tokens | TTS starts at the first sentence boundary |
 | TTS time-to-first-chunk | 0.55-0.66 s short, 1.0-1.2 s medium, 4.7 s worst-case | Kokoro fp16 on CUDA, Wyoming streaming, 24 kHz |
 | TTS sustained | 2.5-5.9× realtime | 1.6 s reply: 0.55-0.66 s wall; 15 s reply: 3.1 s wall; 27.6 s long-form: 4.7 s wall |
@@ -46,10 +46,10 @@ HA tool turns take longer: the first turn decodes a 160-token reasoning pass plu
 
 | path | latency |
 |---|---|
-| warm prompt-cache hit (HA follow-up) | 362 new tokens prefilled in 0.42 s; first token 0.49 s; first content 4.9 s on a long thinking pass |
-| cold prompt prefix (~3.8k tokens) | 3.28 s prefill at 1172 tok/s before the first token; full turn 7.7 s |
+| warm prompt-cache hit (HA follow-up) | ~100-600 new tokens prefilled in 0.12-0.45 s; first token 0.15-0.5 s; first content ~3.8 s on a long thinking pass (v1.2.0) |
+| cold prompt prefix (~3.8k tokens) | 2.26 s prefill at ~1616 tok/s before the first token (v1.2.0); full turn ~4.8-5.4 s |
 | service restart | llama-server healthy ~7 s after start; the startup self-test adds ~14 s before the unit is ready |
-| representative battery mean TTFT | 1.37 s across cold-prefix first turns (2.36 s, 56 cases at `prompt_n` > 1500) and warm-prefix turns (0.39 s, 56 cases) |
+| representative battery mean TTFT | 0.25 s with v1.2.0 (first cold-prefix case 2.29 s, subsequent cases 0.14-0.50 s); v0.9.0 was 1.37 s across cold-prefix first turns (2.36 s) and warm-prefix turns (0.39 s) |
 
 llama.cpp logs `cache_reuse is not supported by this context, it will be disabled` for LFM3's short-conv/recurrent state; the `--cache-reuse` flag is still passed but plain LCP prefix reuse is what keeps the warm path warm (measured: 3585 of 3947 prompt tokens reused on a follow-up). The static Home Assistant Assist prefix is reused across turns, so only the new utterance is prefilled. Anything that churns the prefix - changing the tool list or the system prompt often - pays the cold prefill again.
 
@@ -64,30 +64,34 @@ The representative battery is the primary scoreboard for tuning today; the synth
 
 `bench/profile_battery.sh` is the harness used for sweeps: it starts `llama-server` with exactly `serve.sh`'s flags, refuses to run if a server already owns the port, runs a `<80 MB` `MemAvailable` watchdog, runs N battery reps, and writes a `mem_<label>.json` with peak `MemTotal−MemFree−Cached` and the server's `VmSwap`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices.
 
-Archived results are in `bench/results/`: `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (with `ha_L-manifest.json` mapping every label to its flags and acceptance, and `mem_L-*.json` for peak memory), and `ha_M-*` are the 2026-12-20 docs-refresh validation runs on the shipped configuration. Older `ha_*` archives are kept for provenance. Old result files are never edited.
+Archived results are in `bench/results/`: `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (with `ha_L-manifest.json` mapping every label to its flags and acceptance, and `mem_L-*.json` for peak memory), `ha_M-*` are the 2026-12-20 docs-refresh validation runs on the shipped configuration, and `ha_N-*` are the 2026-12-22 llama.cpp v1.2.0 validation runs against v0.9.0 (`ha_N-manifest.json` has the summary, `mem_N-*.json` the memory samples). Older `ha_*` archives are kept for provenance. Old result files are never edited.
 
 ## Shipped configuration (current)
 
-Measured 2026-12-20 on a fresh boot with all three services resident:
+Measured 2026-12-22 on jetson-voice.lan with STT/TTS resident and the v1.2.0 binary (`7b923e60af` + local Orin patch; same model/drafter and flags as shipped; the service itself was stopped for the benchmark):
 
 | metric | value |
 |---|---|
 | model | LFM3-1.7B QAD-Q4_0 + community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod`, `SPEC_N_MAX=3`, 16k q8_0 KV |
-| representative battery accuracy | 10-13 of 13 scored cases (77-100% per rep; 86.5% mean over 8 reps) |
-| representative battery decode | 56.7 ± 2.6 tok/s mean (5 reps for n_max 3 in the sweep; 3 fresh docs-refresh reps also 56.7) |
-| representative battery total | 68.3 s mean for 14 cases |
-| representative battery TTFT | 1.37 s mean (cold-prefix first turns 2.36 s, warm-prefix turns 0.39 s; 56 cases each over 8 reps) |
-| speculation off (same battery) | 38.4 tok/s, 89.7 s total, 85% accuracy |
-| peak memory under battery | `MemAvailable` min ~1.6 GB; service `VmSwap` 0 |
-| board power | 4.77 W median idle; 16.37 W median / 17.22 W max under battery load |
+| representative battery accuracy | 10-13 of 13 scored cases (76.9-100% per rep; 89.2% mean over 5 v1.2.0 reps) |
+| representative battery decode | 60.7 ± 2.8 tok/s mean (5 reps, v1.2.0; v0.9.0 measured 59.4 ± 4.1 on the same day) |
+| representative battery total | 49.9 s mean for 14 cases (v0.9.0: 67.4 s) |
+| representative battery TTFT | 0.253 s mean (first cold-prefix case 2.29 s; subsequent cases 0.14-0.50 s due to prefix reuse; v0.9.0: 1.37 s) |
+| speculation off (same battery, v1.2.0) | 47.4 tok/s, 60.7 s total, 87.2% accuracy (v0.9.0: 38.3 tok/s, 89.6 s, 79.5% over 3 reps) |
+| peak memory under battery | `MemAvailable` min ~1.6 GB; service `VmSwap` 0; peak used 5972 MB vs 5999 MB on v0.9.0 |
+| board power | 4.77 W median idle; 16.37 W median / 17.22 W max under battery load (measured on v0.9.0; not repeated) |
 
-The accuracy wobble is model behavior, not a spec-decode effect: across all 55 scored reps in the spec sweep the recurring failures were `forecast_followup_call` (47/55), `forecast_followup_answer` (19/55), and `temperature_weather_call` (18/55); every other case failed at most 2/55.
+The v1.2.0 self-test (same flags, standalone port) passed: warmup/TTFT, forced and automatic tool calls, multi-turn cache probe, best decode 76.8 tok/s. The accuracy difference between v0.9.0 (93.8%) and v1.2.0 (89.2%) is within the ±5-10% wobble at 13 scored cases; the same recurring cases fail in both. Accuracy is model behavior, not a spec-decode effect: across all 55 scored reps in the spec sweep the recurring failures were `forecast_followup_call` (47/55), `forecast_followup_answer` (19/55), and `temperature_weather_call` (18/55); every other case failed at most 2/55.
 
 ## Why the gains happen
 
-At batch 1, GEMVs on this GPU stream at a fixed fraction of LPDDR5 bandwidth: roughly 24% of peak for IQ-LUT quants and 37% for block quants. Dequantization hides under the memory stalls, so non-speculative decode is bounded by weight bytes divided by that rate. That is why non-speculative decode sits at ~38 tok/s on the representative battery and why "just requantize smaller" buys little.
+At batch 1, GEMVs on this GPU stream at a fixed fraction of LPDDR5 bandwidth: roughly 24% of peak for IQ-LUT quants and 37% for block quants in the v0.9.0 kernel. Dequantization hides under the memory stalls, so non-speculative decode is bounded by weight bytes divided by that rate. That is why non-speculative decode sat at ~38 tok/s on the v0.9.0 representative battery and why "just requantize smaller" buys little.
 
-Speculative decoding escapes the cap by turning hundreds of skinny GEMVs into fat verify GEMMs. It only wins on *accepted* tokens. On LFM3-1.7B the mean accepted length is ~2.2 tokens per verify step at every draft block size, so longer blocks draft mostly rejected tokens: `SPEC_N_MAX=3` accepts 0.37 of drafted tokens and measures 56.7 tok/s, while `n_max=7` accepts 0.16 and measures 52.9, and `n_max=9/12` fall to 49.3/48.2. The draft-model block length is the lever; the ngram block size is neutral on this battery.
+v1.2.0 includes upstream Orin single-column MMVQ tuning (`ggml-org/llama.cpp#31268`, 2026-11-20), which gives each block four rows instead of one for single-column Q4_0/Q8_0/K-quants, raising the non-speculative batch-1 rate: the same battery moved 38.3 → 47.4 tok/s (+24%) with speculation off. The speculative path is already verify GEMMs, so it moved only 59.4 → 60.7 tok/s (+2%, within the run-to-run spread); its mean accepted length stayed 2.28 tokens/step (acceptance 0.391 vs 0.393).
+
+v1.2.0 also changed prompt-cache behavior: across the 5-rep representative battery the mean prompt tokens actually evaluated dropped from 2057 to 232 (the first case of each server lifetime is still a ~3.6k-token cold prefix, subsequent cases reuse the shared prefix), cutting mean TTFT from 1.37 s to 0.25 s and total battery time from 67.4 s to 49.9 s. That is an upstream server improvement, not a flag change. The shipped `SPEC_N_MAX=3` setting was chosen on the v0.9.0 sweep and remains best: v1.2.0 keeps the same acceptance and block behavior.
+
+Speculative decoding escapes the memory-bandwidth cap by turning hundreds of skinny GEMVs into fat verify GEMMs. It only wins on *accepted* tokens. On LFM3-1.7B the mean accepted length is ~2.2 tokens per verify step at every draft block size, so longer blocks draft mostly rejected tokens: on v0.9.0 `SPEC_N_MAX=3` accepted 0.37 of drafted tokens and measured 56.7 tok/s, while `n_max=7` accepted 0.16 and measured 52.9, and `n_max=9/12` fell to 49.3/48.2. The draft-model block length is the lever; the ngram block size is neutral on this battery.
 
 Acceptance is drafter-versus-target-family limited, not quant-noise limited: on LFM3 it was invariant across target quants (Q4_0 through Q8_0) and drafter quants. The community DSpark drafter was distilled against an F16 target and drifts on quantized targets; novel speech accepts about 2.1-2.9 tokens per step, while templated HA traffic accepts more. `ngram-mod` carries the templated tool-JSON and phrasing where the drafter drifts, and is quality-neutral.
 
@@ -145,9 +149,9 @@ The exploratory lower rows (64/96/128/192/256) were measured on Q4_K_M and are a
 
 The shipped default is **160**, with the required wrap-up message `[budget reached — answer briefly in spoken form]` passed via `--reasoning-budget-message`. Note this is a property of the battery's `max_tokens`, not of Home Assistant: a real HA request that allows a longer answer can use a larger budget.
 
-### Speculative-decoding sweep on the representative battery (2026-12-20)
+### Speculative-decoding sweep on the representative battery (2026-12-20, llama.cpp v0.9.0)
 
-The `bench/ha_real_battery.json` battery was used to sweep the speculative-decoding settings with everything else fixed: CTX 16384, q8_0 KV, `--cache-reuse 256`, `--reasoning-budget 160` and the budget message. Each config was run through `bench/profile_battery.sh`; the exploratory stage used 2 reps and the finalists 3-5 reps (`bench/results/ha_L-*`, with `ha_L-manifest.json` recording each label's flags and acceptance). Acceptance is summed from llama-server's `draft acceptance` log lines; those server logs were temporary and are not committed, so the per-label totals live in the manifest.
+The `bench/ha_real_battery.json` battery was used to sweep the speculative-decoding settings with everything else fixed: CTX 16384, q8_0 KV, `--cache-reuse 256`, `--reasoning-budget 160` and the budget message. Each config was run through `bench/profile_battery.sh`; the exploratory stage used 2 reps and the finalists 3-5 reps (`bench/results/ha_L-*`, with `ha_L-manifest.json` recording each label's flags and acceptance). The absolute numbers are v0.9.0; v1.2.0 keeps the same acceptance and moves the shipped spec config to 60.7 tok/s and non-spec to 47.4 tok/s (`bench/results/ha_N-*`). Acceptance is summed from llama-server's `draft acceptance` log lines; those server logs were temporary and are not committed, so the per-label totals live in the manifest.
 
 | config | reps | mean tok/s | battery total | acceptance | mean len | accuracy |
 |---|---|---|---|---|---|---|
@@ -168,7 +172,7 @@ Peak memory stayed 5.7 GB (spec off) to 6.2-6.4 GB (combo, `MemTotal−MemFree�
 
 ### Why this is the only shipped model
 
-One configuration is simpler to run and document: no profile selector to fetch, serve, and keep in lockstep, and LFM3-1.7B QAD-Q4_0 ties or beats larger alternatives on accuracy while fitting the 8 GB budget with headroom. The real-battery speed is 56.7 tok/s mean with speculation (`n_max` 3), ~38 tok/s without; cold first requests pay a one-time ngram-table fill and prompt prefill, which is acceptable for a box that is idle most of the time.
+One configuration is simpler to run and document: no profile selector to fetch, serve, and keep in lockstep, and LFM3-1.7B QAD-Q4_0 ties or beats larger alternatives on accuracy while fitting the 8 GB budget with headroom. The real-battery speed is 60.7 tok/s mean with speculation (`n_max` 3), 47.4 tok/s without (v1.2.0); cold first requests pay a one-time ngram-table fill and prompt prefill, which is acceptable for a box that is idle most of the time.
 
 ## RAM budget
 
@@ -268,6 +272,12 @@ These were measured on the box and lost. Do not re-run them without a new reason
 - **Micro-knobs that did not help:** `GGML_CUDA_MMQ_PREC=q4`, `GGML_CUDA_PDL=1`, `--poll 1` (busy-wait contends with GPU sync), `--ctx-checkpoints 0`, `--spec-draft-p-split 0.0`, and `--no-spec-draft-backend-sampling`.
 - **More than one slot, or more than one LLM.** LFM2/LFM3 short-conv state corrupts under co-batching (llama.cpp #29002), and two resident LLMs do not fit alongside the voice stack.
 
+## Open follow-ups (not yet measured)
+
+- **L2 prefetch on Orin.** In llama.cpp v1.2.0 `mmvq_should_prefetch` / `prefetch.global.L2` are compiled only for `GGML_CUDA_CC_GB10` (DGX Spark). Re-test enabling the same guard for `GGML_CUDA_CC_ORIN`, especially for single-column Q4_0 and the Q6_K tied output embedding, and gate on the representative battery before/after.
+- **`rows_per_block` / `nwarps` tuning.** The v1.2.0 `MMVQ_PARAMETERS_ORIN` table gives `nwarps = GENERIC` (4 warps at ncols_dst 1-4) and `rows_per_block = 4` for the whitelist. Untested on LFM3 shapes: rows per block for ncols_dst 2-8 (currently 2), 8 warps vs 4, Q6_K-specific rows, and whether a few-row MMQ path for Q4_0 (v1.2.0 few-row MMQ supports Q8_0/Q3_K/Q4_K/Q5_K/Q6_K/IQ3_S/IQ4_NL/IQ4_XS but not Q4_0) buys anything for verify batches.
+- **Quantization floor.** Do not drop target weights below Q4_0; lower quant quality has been observed to hurt tool/scenario accuracy. Any smaller-weight experiment must stay Q4-class or better and be gated on the battery.
+
 ## Reproducing the numbers
 
 Run a frozen battery against the live service:
@@ -280,6 +290,6 @@ python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
 
 Omit `--battery` for the 30-scenario synthetic battery. Archive the result as `bench/results/ha_<LETTER>-<label>.json` and never edit an old result. For a like-for-like comparison, keep context, reasoning budget, draft settings, battery, hardware, and power state identical. The battery is only comparable because it is frozen.
 
-The measurements and methodology behind the tuning are in `bench/results/ha_L-*` and its manifest; the earlier synthetic battery archives are in `bench/results/ha_lfm3-*`, and the docs-refresh validation runs are `bench/results/ha_M-*`. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks.
+The measurements and methodology behind the tuning are in `bench/results/ha_L-*` and its manifest, the llama.cpp v1.2.0 validation in `bench/results/ha_N-*` and `ha_N-manifest.json`, the earlier synthetic battery archives in `bench/results/ha_lfm3-*`, and the docs-refresh validation runs in `bench/results/ha_M-*`. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks.
 
 More of the measured history, platform quirks, and the reasoning behind the defaults is in [AGENTS.md](../AGENTS.md).
