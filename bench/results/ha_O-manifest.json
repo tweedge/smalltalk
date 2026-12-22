@@ -1,0 +1,46 @@
+{
+ "_comment": "Manifest for the 2026-12-22 split gate/up small-k MMVQ backport validation on the representative battery (llama.cpp v1.2.0 + local Orin patches). The binary (v1.2.0 base + both local Orin patches) ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped. Shared args: CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\". Compare against ha_N-llama-v120-spec / -nospec (same v1.2.0 base without the small-k backport).",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0",
+ "labels": {
+  "llama-v120-splitgu-spec": {
+   "llama_cpp": "7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup backport (#33019)",
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 5,
+   "files": [
+    "ha_O-llama-v120-splitgu-spec-r1.json",
+    "ha_O-llama-v120-splitgu-spec-r2.json",
+    "ha_O-llama-v120-splitgu-spec-r3.json",
+    "ha_O-llama-v120-splitgu-spec-r4.json",
+    "ha_O-llama-v120-splitgu-spec-r5.json"
+   ],
+   "mean_tok_s": 64.1,
+   "std_tok_s": 4.8,
+   "mean_total_s": 47.6,
+   "mean_accuracy": 89.2,
+   "mean_ttft_s": 0.247,
+   "mean_prompt_n": 231.8
+  },
+  "llama-v120-splitgu-nospec": {
+   "llama_cpp": "7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup backport (#33019)",
+   "spec": "off",
+   "draft_n_max": null,
+   "ngram_n_max": null,
+   "reps": 3,
+   "files": [
+    "ha_O-llama-v120-splitgu-nospec-r1.json",
+    "ha_O-llama-v120-splitgu-nospec-r2.json",
+    "ha_O-llama-v120-splitgu-nospec-r3.json"
+   ],
+   "mean_tok_s": 52.7,
+   "std_tok_s": 0.1,
+   "mean_total_s": 54.2,
+   "mean_accuracy": 82.0,
+   "mean_ttft_s": 0.255,
+   "mean_prompt_n": 270.2
+  }
+ }
+}
