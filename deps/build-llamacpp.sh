@@ -2,9 +2,10 @@
 # deps/build-llamacpp.sh — build llama.cpp (CUDA, SM 87) at a pinned tag.
 #
 # Pin: v1.2.0 (7b923e60af) — includes upstream Orin single-column MMVQ tuning
-# (#31268, +34-38% pure Q4_0 decode on Orin Nano Super) and small-k gate/up
-# read splitting (#33019). v0.9.0 was the first tag with LFM3 support
-# (#31252, needs >= b11960) and the LFM3 spec-decode plumbing (#31598).
+# (#31268, +34-38% pure Q4_0 decode on Orin Nano Super). Upstream #33019
+# (small-k gate/up read splitting, merged after v1.2.0) is applied as a local
+# backport patch. v0.9.0 was the first tag with LFM3 support (#31252, needs
+# >= b11960) and the LFM3 spec-decode plumbing (#31598).
 # This is the build validated by the smalltalk self-test/bench for the shipped
 # LFM3-1.7B configuration.
 # Flags mirror the original Dockerfile: FA_ALL_QUANTS + GRAPHS on, GGML_CUDA_NO_VMM=ON
@@ -40,11 +41,20 @@ git fetch origin --tags --force
 git checkout --force "${LLAMA_COMMIT}"
 git submodule update --init --recursive
 
-# smalltalk local patch: Orin (SM 8.7) MMVQ->MMQ crossover for IQ/simple
-# quants (upstream PR #28285 covered K-quants only). Idempotent.
-PATCH_FILE="$(dirname "${BASH_SOURCE[0]}")/patches/mmvq-orin-crossover.patch"
+# smalltalk local patches (idempotent):
+#   1. Orin (SM 8.7) MMVQ->MMQ crossover for IQ/simple quants (upstream PR
+#      #28285 covered K-quants only).
+#   2. Backport of upstream #33019 (split gate/up weight reads for small-k
+#      MMVQ) plus its threshold change; merged upstream after v1.2.0. Worth
+#      ~11-12% decode on the shipped Q4_0 config.
+PATCH_DIR="$(dirname "${BASH_SOURCE[0]}")/patches"
+PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
     git apply "$PATCH_FILE" || { echo "WARN: mmvq patch did not apply" >&2; }
+fi
+PATCH_FILE="${PATCH_DIR}/mmvq-smallk-split-gateup.patch"
+if [ -f "$PATCH_FILE" ] && ! grep -q "With several rows per block (small_k)" ggml/src/ggml-cuda/mmvq.cu; then
+    git apply "$PATCH_FILE" || { echo "WARN: mmvq small-k split patch did not apply" >&2; }
 fi
 
 cmake -S . -B build \
