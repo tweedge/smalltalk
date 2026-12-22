@@ -1,6 +1,6 @@
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
-@@ -283,6 +283,24 @@
+@@ -312,6 +312,24 @@
  
  // Host function: returns the max batch size for the current arch+type at runtime.
  int get_mmvq_mmid_max_batch(ggml_type type, int cc) {
@@ -24,8 +24,8 @@
 +    }
      // NVIDIA: P100, Volta, Ada Lovelace, and Blackwell always use MMVQ for MUL_MAT_ID.
      if (GGML_CUDA_CC_IS_NVIDIA(cc)) {
-         if (cc == GGML_CUDA_CC_PASCAL || cc == GGML_CUDA_CC_VOLTA || cc >= GGML_CUDA_CC_ADA_LOVELACE) {
-@@ -355,11 +373,18 @@
+         cc = ggml_cuda_highest_compiled_arch(cc);
+@@ -385,11 +403,18 @@
      }
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && cc == GGML_CUDA_CC_ORIN) {
          switch (type) { // tuned for Jetson Orin

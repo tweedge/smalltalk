@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # deps/build-llamacpp.sh — build llama.cpp (CUDA, SM 87) at a pinned tag.
 #
-# Pin: v0.9.0 (cd959bae99) — the release that adds LFM3 support (llama.cpp
-# #31252, LFM3-1.7B needs >= b11960) and the LFM3 spec-decode plumbing (#31598).
-# It is the exact build validated by the smalltalk self-test/bench for the
-# shipped LFM3-1.7B configuration.
+# Pin: v1.2.0 (7b923e60af) — includes upstream Orin single-column MMVQ tuning
+# (#31268, +34-38% pure Q4_0 decode on Orin Nano Super) and small-k gate/up
+# read splitting (#33019). v0.9.0 was the first tag with LFM3 support
+# (#31252, needs >= b11960) and the LFM3 spec-decode plumbing (#31598).
+# This is the build validated by the smalltalk self-test/bench for the shipped
+# LFM3-1.7B configuration.
 # Flags mirror the original Dockerfile: FA_ALL_QUANTS + GRAPHS on, GGML_CUDA_NO_VMM=ON
 # (Jetson iGPU VMM crash workaround, llama.cpp #29142).
 #
 # Output: /opt/smalltalk/llama.cpp/{bin,lib,include}
 set -euo pipefail
 
-LLAMA_TAG="${LLAMA_TAG:-v0.9.0}"
-LLAMA_COMMIT="cd959bae99ff4bed22bef2604f45241c09bbb8c8"   # pinned: v0.9.0
+LLAMA_TAG="${LLAMA_TAG:-v1.2.0}"
+LLAMA_COMMIT="7b923e60af99239b876f33c192b736623ab573cf"   # pinned: v1.2.0
 CUDA_ARCH="${CUDA_ARCH:-87}"
 SRC_ROOT="${SRC_ROOT:-/opt/smalltalk/build}"
 PREFIX="${PREFIX:-/opt/smalltalk/llama.cpp}"
@@ -53,7 +55,7 @@ cmake -S . -B build \
     -DGGML_CUDA_FA_ALL_QUANTS=ON \
     -DGGML_CUDA_GRAPHS=ON \
     -DGGML_CUDA_NO_VMM=ON \
-    -DLLAMA_CURL=OFF \
+    -DLLAMA_USE_PREBUILT_UI=OFF \
     -DLLAMA_BUILD_TESTS=OFF \
     -DLLAMA_BUILD_EXAMPLES=OFF \
     -DLLAMA_BUILD_TOOLS=ON \
