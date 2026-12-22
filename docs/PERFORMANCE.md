@@ -22,7 +22,7 @@ The pipeline is: user stops speaking → STT finalizes → LLM generates → TTS
 | STT finalize (2 s utterance) | ~0.3 s | whisper.cpp tiny.en F16 on CUDA; p50 0.32 s, p95 0.39 s over 64 requests; scales weakly with utterance length |
 | LLM prefill, warm follow-up | 0.2-0.3 s | v1.2.0 prefix reuse hits the shared system+tools prefix; the new tail prefills at ~800-1200 tok/s |
 | LLM prefill, first turn | ~2.3 s | ~3.8k-token system+tools prompt at ~1600 tok/s on a cache miss (v1.2.0) |
-| LLM decode | ~71 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 48-107 tok/s depending on acceptance |
+| LLM decode | ~71 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 55-123 tok/s on the Q4_0 few-row MMQ build (48-107 before it) depending on acceptance |
 | first sentence → TTS | ~8-12 tokens | TTS starts at the first sentence boundary |
 | TTS time-to-first-chunk | 0.55-0.66 s short, 1.0-1.2 s medium, 4.7 s worst-case | Kokoro fp16 on CUDA, Wyoming streaming, 24 kHz |
 | TTS sustained | 2.5-5.9× realtime | 1.6 s reply: 0.55-0.66 s wall; 15 s reply: 3.1 s wall; 27.6 s long-form: 4.7 s wall |
