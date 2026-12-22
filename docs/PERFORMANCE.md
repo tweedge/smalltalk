@@ -22,7 +22,7 @@ The pipeline is: user stops speaking → STT finalizes → LLM generates → TTS
 | STT finalize (2 s utterance) | ~0.3 s | whisper.cpp tiny.en F16 on CUDA; p50 0.32 s, p95 0.39 s over 64 requests; scales weakly with utterance length |
 | LLM prefill, warm follow-up | 0.2-0.3 s | v1.2.0 prefix reuse hits the shared system+tools prefix; the new tail prefills at ~800-1200 tok/s |
 | LLM prefill, first turn | ~2.3 s | ~3.8k-token system+tools prompt at ~1600 tok/s on a cache miss (v1.2.0) |
-| LLM decode | ~64 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 48-107 tok/s depending on acceptance |
+| LLM decode | ~71 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 55-123 tok/s on the Q4_0 few-row MMQ build (48-107 before it) depending on acceptance |
 | first sentence → TTS | ~8-12 tokens | TTS starts at the first sentence boundary |
 | TTS time-to-first-chunk | 0.55-0.66 s short, 1.0-1.2 s medium, 4.7 s worst-case | Kokoro fp16 on CUDA, Wyoming streaming, 24 kHz |
 | TTS sustained | 2.5-5.9× realtime | 1.6 s reply: 0.55-0.66 s wall; 15 s reply: 3.1 s wall; 27.6 s long-form: 4.7 s wall |
@@ -64,20 +64,20 @@ The representative battery is the primary scoreboard for tuning today; the synth
 
 `bench/profile_battery.sh` is the harness used for sweeps: it starts `llama-server` with exactly `serve.sh`'s flags, refuses to run if a server already owns the port, runs a `<80 MB` `MemAvailable` watchdog, runs N battery reps, and writes a `mem_<label>.json` with peak `MemTotal−MemFree−Cached` and the server's `VmSwap`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices.
 
-Archived results are in `bench/results/`: `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (with `ha_L-manifest.json` mapping every label to its flags and acceptance, and `mem_L-*.json` for peak memory), `ha_M-*` are the 2026-12-20 docs-refresh validation runs on the shipped configuration, `ha_N-*` are the 2026-12-22 llama.cpp v1.2.0 validation runs against v0.9.0 (`ha_N-manifest.json` has the summary, `mem_N-*.json` the memory samples), and `ha_O-*` are the 2026-12-22 small-k gate/up split backport validation (`ha_O-manifest.json`, `mem_O-*.json`). Older `ha_*` archives are kept for provenance. Old result files are never edited.
+Archived results are in `bench/results/`: `ha_L-*` is the 2026-12-20 speculative-decoding sweep on the representative battery (with `ha_L-manifest.json` mapping every label to its flags and acceptance, and `mem_L-*.json` for peak memory), `ha_M-*` are the 2026-12-20 docs-refresh validation runs on the shipped configuration, `ha_N-*` are the 2026-12-22 llama.cpp v1.2.0 validation runs against v0.9.0 (`ha_N-manifest.json` has the summary, `mem_N-*.json` the memory samples), the `ha_O-*` are the 2026-12-22 small-k gate/up split backport validation (`ha_O-manifest.json`, `mem_O-*.json`), and `ha_P-*` are the 2026-12-22 Q4_0 few-row MMQ verify-batch validation (`ha_P-manifest.json`, `mem_P-*.json`). Older `ha_*` archives are kept for provenance. Old result files are never edited.
 
 ## Shipped configuration (current)
 
-Measured 2026-12-22 on jetson-voice.lan with STT/TTS resident and the v1.2.0 binaries (`7b923e60af` + local `mmvq-orin-crossover.patch` + `mmvq-smallk-split-gateup.patch` backport of upstream #33019; same model/drafter and flags as shipped; the service itself was stopped for the benchmark):
+Measured 2026-12-22 on jetson-voice.lan with STT/TTS resident and the v1.2.0 binaries (`7b923e60af` + local `mmvq-orin-crossover.patch` + `mmvq-smallk-split-gateup.patch` backport of upstream #33019 + `mmq-few-q4_0.patch`; same model/drafter and flags as shipped; the service itself was stopped for the benchmark):
 
 | metric | value |
 |---|---|
 | model | LFM3-1.7B QAD-Q4_0 + community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod`, `SPEC_N_MAX=3`, 16k q8_0 KV |
 | representative battery accuracy | 10-13 of 13 scored cases (76.9-100% per rep; 89.2% mean over 5 reps each for v1.2.0 and the split-gateup backport) |
-| representative battery decode | 64.1 ± 4.8 tok/s mean (5 reps with the split-gateup backport; v1.2.0 alone 60.7 ± 2.8; v0.9.0 59.4 ± 4.1) |
-| representative battery total | 47.6 s mean for 14 cases (v1.2.0 alone 49.9 s; v0.9.0 67.4 s) |
+| representative battery decode | 71.4 ± 5.7 tok/s mean (5 reps with the Q4_0 few-row MMQ kernel; split-gateup 64.1 ± 4.8; v1.2.0 alone 60.7 ± 2.8; v0.9.0 59.4 ± 4.1) |
+| representative battery total | 43.8 s mean for 14 cases (split-gateup 47.6 s; v1.2.0 alone 49.9 s; v0.9.0 67.4 s) |
 | representative battery TTFT | 0.247 s mean (first cold-prefix case; subsequent cases reuse the prefix; v1.2.0 alone 0.253 s; v0.9.0 1.37 s) |
-| speculation off (same battery, split-gateup backport) | 52.7 tok/s, 54.2 s total, 82.0% accuracy (v1.2.0 alone 47.4 tok/s, 60.7 s, 87.2%; v0.9.0 38.3 tok/s, 89.6 s, 79.5% over 3 reps) |
+| speculation off (same battery, Q4_0 few-row MMQ build) | 52.7 tok/s, 55.2 s total, 87.2% accuracy (split-gateup 52.7 tok/s, 54.2 s; v1.2.0 alone 47.4 tok/s, 60.7 s, 87.2%; v0.9.0 38.3 tok/s, 89.6 s, 79.5% over 3 reps) |
 | peak memory under battery | `MemAvailable` min ~1.7 GB; service `VmSwap` 0; peak used 5724 MB with the backport vs 5972 MB on v1.2.0 alone |
 | board power | 4.77 W median idle; 16.37 W median / 17.22 W max under battery load (measured on v0.9.0; not repeated) |
 
@@ -90,6 +90,8 @@ At batch 1, GEMVs on this GPU stream at a fixed fraction of LPDDR5 bandwidth: ro
 v1.2.0 includes upstream Orin single-column MMVQ tuning (`ggml-org/llama.cpp#31268`, 2026-11-20), which gives each block four rows instead of one for single-column Q4_0/Q8_0/K-quants, raising the non-speculative batch-1 rate: the same battery moved 38.3 → 47.4 tok/s (+24%) with speculation off. The speculative path is already verify GEMMs, so it moved only 59.4 → 60.7 tok/s (+2%, within the run-to-run spread); its mean accepted length stayed 2.28 tokens/step (acceptance 0.391 vs 0.393).
 
 The local backport of upstream `ggml-org/llama.cpp#33019` (small-k gate/up read splitting, merged 2026-12-18 after v1.2.0) is the second measured step: with it the deterministic warm decode probe moved 51.3 → 57.4 tok/s (+12%), the representative battery moved 60.7 → 64.1 tok/s spec and 47.4 → 52.7 tok/s non-spec, and selftest best decode moved 76.8 → 106.0 tok/s. It splits the fused gate/up weight reads when `small_k` is active and changes the small-k trigger from `<` to `<=`, which brings the K=2048 Q4_0 rows (64 blocks vs 4 warps × 16 blocks/iter) into the optimized path; the verify path itself is unaffected in the fast probe (109 → 110 tok/s).
+
+The local `mmq-few-q4_0.patch` adds Q4_0 to v1.2.0's few-row MMQ kernel (verify batches of 2-24 columns). On the representative battery the spec mean moved 64.1 → 71.4 tok/s (+11%) and acceptance rose 0.393 → 0.414 (mean len 2.28 → 2.38); non-spec stayed 52.7 tok/s, as expected since the few-row path only applies to multi-column verify batches.
 
 Other tested kernel knobs did not help and are not shipped (warm deterministic probe, where split-gateup alone is 57.4 tok/s): enabling the DGX-Spark-only L2 prefetch on Orin was neutral to slightly slower (57.3 tok/s warm, and 50.3 → 47.1 tok/s on the cold first pass); doubling `rows_per_block` to 8 was 57.3 tok/s (and 56.5 before its own warmup pass), doubling `nwarps` via the GB10-style `halve_iters` path was 56.2 tok/s (57.2 warm), and both combined with split-gateup were 57.3 / 57.2 tok/s. All are within noise of split-gateup alone. Keep the 4-row / 4-warp ORIN table.
 
@@ -176,7 +178,7 @@ Peak memory stayed 5.7 GB (spec off) to 6.2-6.4 GB (combo, `MemTotal−MemFree�
 
 ### Why this is the only shipped model
 
-One configuration is simpler to run and document: no profile selector to fetch, serve, and keep in lockstep, and LFM3-1.7B QAD-Q4_0 ties or beats larger alternatives on accuracy while fitting the 8 GB budget with headroom. The real-battery speed is 64.1 tok/s mean with speculation (`n_max` 3), 52.7 tok/s without (v1.2.0 + small-k backport); cold first requests pay a one-time ngram-table fill and prompt prefill, which is acceptable for a box that is idle most of the time.
+One configuration is simpler to run and document: no profile selector to fetch, serve, and keep in lockstep, and LFM3-1.7B QAD-Q4_0 ties or beats larger alternatives on accuracy while fitting the 8 GB budget with headroom. The real-battery speed is 71.4 tok/s mean with speculation (`n_max` 3), 52.7 tok/s without (v1.2.0 + small-k backport + Q4_0 few-row MMQ); cold first requests pay a one-time ngram-table fill and prompt prefill, which is acceptable for a box that is idle most of the time.
 
 ## RAM budget
 
@@ -282,7 +284,8 @@ These were measured on the box and lost. Do not re-run them without a new reason
 - **L2 prefetch on Orin (rejected).** Enabling the DGX-Spark-only `prefetch.global.L2` guard for `GGML_CUDA_CC_ORIN` was neutral to slightly slower (57.4 → 57.3 tok/s warm; cold-start numbers worse), so it is not shipped. Revisit only if a future kernel change alters the load pressure.
 - **`rows_per_block` / `nwarps` doubling (rejected).** With the split-gateup backport, `rows_per_block = 8` (56.5 tok/s), 8-warp `halve_iters` for ORIN (56.2 tok/s), and combinations with split-gateup (57.3 / 57.2 tok/s) were all within run-to-run noise of the 4-row / 4-warp ORIN table (57.4 tok/s). Keep the upstream table.
 - **Quantization floor.** Do not drop target weights below Q4_0; lower quant quality has been observed to hurt tool/scenario accuracy. Any smaller-weight experiment must stay Q4-class or better and be gated on the battery.
-- **Still open:** few-row MMQ for Q4_0 verify batches (v1.2.0 covers Q8_0/Q3_K/Q4_K/Q5_K/Q6_K/IQ3_S/IQ4_NL/IQ4_XS but not Q4_0), and Q6_K-specific rows_per_block tuning.
+- **Q4_0 few-row MMQ for verify batches (shipped).** v1.2.0 covers Q8_0/Q3_K/Q4_K/Q5_K/Q6_K/IQ3_S/IQ4_NL/IQ4_XS but not Q4_0; adding the Q4_0 decoder to `mmq-few.cu` (`deps/patches/mmq-few-q4_0.patch`, min 2 columns) moved the representative battery spec mean 64.1 → 71.4 tok/s (+11%), with acceptance 0.414 vs 0.393 and mean len 2.38 vs 2.28; non-spec is unchanged (52.7 tok/s). Deterministic draft-only probe 58.1 → 62.6 tok/s (+8%), selftest best decode 93.2 → 77.6 tok/s (noise/run-order dependent). It is the shipped configuration.
+- **Still open:** Q6_K-specific rows_per_block tuning.
 
 ## Reproducing the numbers
 
