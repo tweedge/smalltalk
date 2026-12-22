@@ -22,7 +22,7 @@ The pipeline is: user stops speaking → STT finalizes → LLM generates → TTS
 | STT finalize (2 s utterance) | ~0.3 s | whisper.cpp tiny.en F16 on CUDA; p50 0.32 s, p95 0.39 s over 64 requests; scales weakly with utterance length |
 | LLM prefill, warm follow-up | 0.2-0.3 s | v1.2.0 prefix reuse hits the shared system+tools prefix; the new tail prefills at ~800-1200 tok/s |
 | LLM prefill, first turn | ~2.3 s | ~3.8k-token system+tools prompt at ~1600 tok/s on a cache miss (v1.2.0) |
-| LLM decode | ~64 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 48-99 tok/s depending on acceptance |
+| LLM decode | ~64 tok/s battery mean (shipped config) | ~53 tok/s with speculation off; per-case 48-107 tok/s depending on acceptance |
 | first sentence → TTS | ~8-12 tokens | TTS starts at the first sentence boundary |
 | TTS time-to-first-chunk | 0.55-0.66 s short, 1.0-1.2 s medium, 4.7 s worst-case | Kokoro fp16 on CUDA, Wyoming streaming, 24 kHz |
 | TTS sustained | 2.5-5.9× realtime | 1.6 s reply: 0.55-0.66 s wall; 15 s reply: 3.1 s wall; 27.6 s long-form: 4.7 s wall |
@@ -91,7 +91,7 @@ v1.2.0 includes upstream Orin single-column MMVQ tuning (`ggml-org/llama.cpp#312
 
 The local backport of upstream `ggml-org/llama.cpp#33019` (small-k gate/up read splitting, merged 2026-12-18 after v1.2.0) is the second measured step: with it the deterministic warm decode probe moved 51.3 → 57.4 tok/s (+12%), the representative battery moved 60.7 → 64.1 tok/s spec and 47.4 → 52.7 tok/s non-spec, and selftest best decode moved 76.8 → 106.0 tok/s. It splits the fused gate/up weight reads when `small_k` is active and changes the small-k trigger from `<` to `<=`, which brings the K=2048 Q4_0 rows (64 blocks vs 4 warps × 16 blocks/iter) into the optimized path; the verify path itself is unaffected in the fast probe (109 → 110 tok/s).
 
-Other tested kernel knobs did not help and are not shipped: enabling the DGX-Spark-only L2 prefetch on Orin was neutral to slightly slower (57.4 → 57.3 tok/s warm, 50.3 → 47.1 tok/s cold-ish before warmup stabilization); doubling `rows_per_block` to 8 rows (56.5 tok/s), doubling `nwarps` via the GB10-style `halve_iters` path (56.2 tok/s), and both combined with split-gateup (57.3 / 57.2 tok/s) were within noise of split-gateup alone. Keep the 4-row / 4-warp ORIN table.
+Other tested kernel knobs did not help and are not shipped (warm deterministic probe, where split-gateup alone is 57.4 tok/s): enabling the DGX-Spark-only L2 prefetch on Orin was neutral to slightly slower (57.3 tok/s warm, and 50.3 → 47.1 tok/s on the cold first pass); doubling `rows_per_block` to 8 was 57.3 tok/s (and 56.5 before its own warmup pass), doubling `nwarps` via the GB10-style `halve_iters` path was 56.2 tok/s (57.2 warm), and both combined with split-gateup were 57.3 / 57.2 tok/s. All are within noise of split-gateup alone. Keep the 4-row / 4-warp ORIN table.
 
 v1.2.0 also changed prompt-cache behavior: across the 5-rep representative battery the mean prompt tokens actually evaluated dropped from 2057 to 232 (the first case of each server lifetime is still a ~3.6k-token cold prefix, subsequent cases reuse the shared prefix), cutting mean TTFT from 1.37 s to 0.25 s and total battery time from 67.4 s to 49.9 s. That is an upstream server improvement, not a flag change. The shipped `SPEC_N_MAX=3` setting was chosen on the v0.9.0 sweep and remains best: v1.2.0 keeps the same acceptance and block behavior.
 
