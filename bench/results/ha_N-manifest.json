@@ -1,0 +1,100 @@
+{
+ "_comment": "Manifest for the 2026-12-22 llama.cpp v1.2.0 validation on the representative battery. Compares upstream v0.9.0 (cd959bae99) and v1.2.0 (7b923e60af) binaries (v1.2.0 with the local mmvq-orin-crossover patch) on the shipped LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0 configuration, with and without speculation. Both binaries ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped; models are copies of the shipped GGUFs. Shared args: CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\". Each label has 3 or 5 ha_real_battery.json reps in ha_N-llama-*.json and a mem_N-*.json memory sample. Acceptance is summed from the temporary llama-server logs (not committed). Prompt_n is the per-case prompt tokens actually evaluated, averaged across all cases/reps; the drop on v1.2.0 is prefix-cache reuse across conversations.",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "labels": {
+  "llama-v090-spec": {
+   "llama_cpp": "cd959bae99",
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 5,
+   "files": [
+    "ha_N-llama-v090-spec-r1.json",
+    "ha_N-llama-v090-spec-r2.json",
+    "ha_N-llama-v090-spec-r3.json",
+    "ha_N-llama-v090-spec-r4.json",
+    "ha_N-llama-v090-spec-r5.json"
+   ],
+   "mean_tok_s": 59.4,
+   "std_tok_s": 4.1,
+   "mean_total_s": 67.4,
+   "mean_accuracy": 93.8,
+   "mean_ttft_s": 1.368,
+   "mean_prompt_n": 2057.2,
+   "acceptance": {
+    "rate": 0.3909,
+    "accepted": 7435,
+    "generated": 19022,
+    "mean_len": 2.283,
+    "lines": 71
+   }
+  },
+  "llama-v120-spec": {
+   "llama_cpp": "7b923e60af",
+   "spec": "draft-dspark,ngram-mod",
+   "draft_n_max": 3,
+   "ngram_n_max": 3,
+   "reps": 5,
+   "files": [
+    "ha_N-llama-v120-spec-r1.json",
+    "ha_N-llama-v120-spec-r2.json",
+    "ha_N-llama-v120-spec-r3.json",
+    "ha_N-llama-v120-spec-r4.json",
+    "ha_N-llama-v120-spec-r5.json"
+   ],
+   "mean_tok_s": 60.7,
+   "std_tok_s": 2.8,
+   "mean_total_s": 49.9,
+   "mean_accuracy": 89.2,
+   "mean_ttft_s": 0.253,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.3927,
+    "accepted": 7359,
+    "generated": 18740,
+    "mean_len": 2.277,
+    "lines": 71
+   }
+  },
+  "llama-v090-nospec": {
+   "llama_cpp": "cd959bae99",
+   "spec": "off",
+   "draft_n_max": null,
+   "ngram_n_max": null,
+   "reps": 3,
+   "files": [
+    "ha_N-llama-v090-nospec-r1.json",
+    "ha_N-llama-v090-nospec-r2.json",
+    "ha_N-llama-v090-nospec-r3.json"
+   ],
+   "mean_tok_s": 38.3,
+   "std_tok_s": 0.2,
+   "mean_total_s": 89.6,
+   "mean_accuracy": 79.5,
+   "mean_ttft_s": 1.307,
+   "mean_prompt_n": 2057.2
+  },
+  "llama-v120-nospec": {
+   "llama_cpp": "7b923e60af",
+   "spec": "off",
+   "draft_n_max": null,
+   "ngram_n_max": null,
+   "reps": 3,
+   "files": [
+    "ha_N-llama-v120-nospec-r1.json",
+    "ha_N-llama-v120-nospec-r2.json",
+    "ha_N-llama-v120-nospec-r3.json"
+   ],
+   "mean_tok_s": 47.4,
+   "std_tok_s": 0.1,
+   "mean_total_s": 60.7,
+   "mean_accuracy": 87.2,
+   "mean_ttft_s": 0.254,
+   "mean_prompt_n": 270.2
+  }
+ }
+}

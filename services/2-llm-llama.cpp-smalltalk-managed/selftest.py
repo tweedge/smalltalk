@@ -194,10 +194,10 @@ def main():
         },
     }]
     # 4a. forced tool_choice: validates the tool-call plumbing end to end.
-    # llama.cpp >= v0.9.0 only accepts the OpenAI *string* forms ("auto",
-    # "none", "required"); the old object form ({"type":"function",...}) is
-    # rejected and silently downgraded to "auto", which would make this probe
-    # pass without exercising forced selection at all.
+    # llama.cpp >= v0.9.0 (verified through v1.2.0) only accepts the OpenAI
+    # *string* forms ("auto", "none", "required"); the old object form
+    # ({"type":"function",...}) is rejected and silently downgraded to "auto",
+    # which would make this probe pass without exercising forced selection.
     run, _ = chat_once(
         [{"role": "system",
           "content": "You are a home assistant. Use the provided tools."},

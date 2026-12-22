@@ -17,7 +17,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 
 `bootstrap.sh` calls the three scripts in `deps/`:
 
-- `deps/build-llamacpp.sh`: llama.cpp `v0.9.0` (`cd959bae99`), built with CUDA, `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM`, installed to `/opt/smalltalk/llama.cpp`.
+- `deps/build-llamacpp.sh`: llama.cpp `v1.2.0` (`7b923e60af`, includes Orin single-column MMVQ #31268 and small-k gate/up read splitting #33019), built with CUDA, `GGML_CUDA_FA_ALL_QUANTS`, CUDA graphs, and `GGML_CUDA_NO_VMM`, installed to `/opt/smalltalk/llama.cpp`. Build needs `cuda-nvml-dev-12-6` (bootstrap installs it); the embedded web UI is disabled with `LLAMA_USE_PREBUILT_UI=OFF` (no UI download in the build).
 - `deps/build-whispercpp.sh`: whisper.cpp `v1.9.6` (`96ec4d98`), built with CUDA and `GGML_CUDA_NO_VMM`, installed with `whisper-server` and its shared libraries to `/opt/smalltalk/whisper.cpp`.
 - `deps/build-onnxruntime.sh`: ONNX Runtime `1.22.0` with the CUDA execution provider, packaged as a wheel in `/opt/smalltalk/cache`.
 
