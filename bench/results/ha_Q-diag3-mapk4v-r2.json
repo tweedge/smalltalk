@@ -1,0 +1,257 @@
+{
+  "label": "Q-diag3-mapk4v-r2",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-22T13:08:56",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.193,
+      "latency_s": 2.617,
+      "reasoning_chars": 629,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "meaning of life"
+          }
+        }
+      ],
+      "tok_s": 60.22871234725731,
+      "prompt_n": 139,
+      "predicted_n": 147,
+      "pass": true
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.232,
+      "latency_s": 4.311,
+      "reasoning_chars": 780,
+      "content": "There isn\u2019t a single, universally agreed\u2011upon answer. Philosophers, theologians, scientists and many cultures have proposed different ideas\u2014ranging from finding purpose in relationships and personal g",
+      "calls": [],
+      "tok_s": 56.64434487136952,
+      "prompt_n": 242,
+      "predicted_n": 232,
+      "pass": false,
+      "fail": "missing 'meaning'"
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.194,
+      "latency_s": 3.827,
+      "reasoning_chars": 835,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": [
+              "weather"
+            ]
+          }
+        }
+      ],
+      "tok_s": 53.14352192858667,
+      "prompt_n": 138,
+      "predicted_n": 194,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 0.157,
+      "latency_s": 3.685,
+      "reasoning_chars": 859,
+      "content": "I\u2019m not seeing a current temperature reading for the outdoor weather station right now. Let me check again in a moment.",
+      "calls": [],
+      "tok_s": 55.557964957097056,
+      "prompt_n": 102,
+      "predicted_n": 197,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.155,
+      "latency_s": 3.694,
+      "reasoning_chars": 820,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 54.26797867042322,
+      "prompt_n": 102,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.164,
+      "latency_s": 3.459,
+      "reasoning_chars": 854,
+      "content": "The current outside temperature at your local weather station is **45\u202f\u00b0F** (cloudy).",
+      "calls": [],
+      "tok_s": 57.96570130000983,
+      "prompt_n": 106,
+      "predicted_n": 192,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 0.425,
+      "latency_s": 3.71,
+      "reasoning_chars": 846,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "weather forecast 45\u00b0F cloudy"
+          }
+        }
+      ],
+      "tok_s": 59.370345517143114,
+      "prompt_n": 482,
+      "predicted_n": 196,
+      "pass": false,
+      "fail": "tool search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.165,
+      "latency_s": 3.979,
+      "reasoning_chars": 821,
+      "content": "I don\u2019t have a live forecast available right now\u2014my current data only shows the present outdoor temperature (45\u202f\u00b0F) and that it\u2019s cloudy. You may want to check your local weather app or the National W",
+      "calls": [],
+      "tok_s": 58.469703647749135,
+      "prompt_n": 106,
+      "predicted_n": 224,
+      "pass": true
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.198,
+      "latency_s": 3.474,
+      "reasoning_chars": 597,
+      "content": "Yes, I can set timers. I have tools to start, increase, pause, decrease, or cancel timers\u2014just tell me the name (and optionally area/start time) and what duration you'd like.",
+      "calls": [],
+      "tok_s": 59.53311384441036,
+      "prompt_n": 142,
+      "predicted_n": 196,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.256,
+      "latency_s": 3.753,
+      "reasoning_chars": 727,
+      "content": "Sure! I'll start a 15-minute timer for you. Just let me know if you'd like to give it a specific name or set it to run on a particular day/time.",
+      "calls": [],
+      "tok_s": 60.35272305193709,
+      "prompt_n": 218,
+      "predicted_n": 212,
+      "pass": false,
+      "fail": "no tool call"
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.267,
+      "latency_s": 3.321,
+      "reasoning_chars": 693,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 63.541640736873404,
+      "prompt_n": 260,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.147,
+      "latency_s": 3.723,
+      "reasoning_chars": 756,
+      "content": "I don\u2019t have the current remaining time for that timer. Let me check again\u2014could you confirm the exact name or area of the timer?",
+      "calls": [],
+      "tok_s": 56.216322647011275,
+      "prompt_n": 79,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.203,
+      "latency_s": 1.177,
+      "reasoning_chars": 233,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 81.17275102673256,
+      "prompt_n": 146,
+      "predicted_n": 80,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.209,
+      "latency_s": 2.83,
+      "reasoning_chars": 393,
+      "content": "Jimmy Donaldson\u2014full name James\u202fStephen \u201cJimmy\u201d Donaldson\u2014is better known as **MrBeast**. He\u2019s an American YouTuber, internet personality, entrepreneur and philanthropist who founded the media conglom",
+      "calls": [],
+      "tok_s": 73.26161072519456,
+      "prompt_n": 177,
+      "predicted_n": 193,
+      "pass": true
+    }
+  ],
+  "case_acc": 76.9,
+  "scored_cases": 13,
+  "total_s": 47.6,
+  "tok_s_mean": 60.7,
+  "ttft_s_mean": 0.212
+}

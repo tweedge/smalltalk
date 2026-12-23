@@ -53,6 +53,11 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # the representative real-request battery n_max 3 measured ~57 tok/s vs ~53 for
 # 7 (acceptance 0.37 vs 0.16) with accuracy unchanged; the ngram block size is
 # neutral, draft length is the lever (docs/PERFORMANCE.md, bench/results/ha_L-*).
+# SPEC_NGRAM_MATCH=8: ngram-mod's default 24-token hash key rarely matches on
+# short HA turns when n_max is 3; an 8-token key raises the representative battery
+# 70.1 -> 75.1 tok/s (acceptance 0.397 -> 0.448, same accuracy, same memory;
+# bench/results/ha_Q-*). The default n_min (48) means only complete 3-token
+# n-gram chains draft; partial chains are dropped.
 # REASONING_BUDGET=160 keeps the thinking pass inside the battery's answer
 # budget — LFM3 always thinks first, and a budget at or above the caller's
 # max_tokens truncates the answer instead of landing the wrap-up. The LFM3
@@ -68,6 +73,7 @@ CTX="${CTX:-16384}"
 REASONING_BUDGET="${REASONING_BUDGET:-160}"
 SPEC_TYPE="${SPEC_TYPE:-draft-dspark,ngram-mod}"
 SPEC_N_MAX="${SPEC_N_MAX:-3}"
+SPEC_NGRAM_MATCH="${SPEC_NGRAM_MATCH:-8}"
 SPEC_EXTRA="${SPEC_EXTRA:-}"
 ALIAS="${ALIAS:-$(basename "$MODEL_PATH" .gguf)}"
 
@@ -150,13 +156,25 @@ if [ "$USE_SPEC" = "1" ]; then
               --spec-draft-n-min 0)
         # comma-combined ngram-mod path shares SPEC_N_MAX as its block size
         case "${SPEC_TYPE:-}" in
-            *ngram-mod*) CMD+=(--spec-ngram-mod-n-max "$SPEC_N_MAX") ;;
+            *ngram-mod*)
+                CMD+=(--spec-ngram-mod-n-max "$SPEC_N_MAX")
+                if [ -n "${SPEC_NGRAM_MATCH:-}" ]; then
+                    CMD+=(--spec-ngram-mod-n-match "$SPEC_NGRAM_MATCH")
+                fi
+                ;;
         esac
     else
         CMD+=(--spec-type "${SPEC_TYPE}")
         if [ -n "${SPEC_N_MAX:-}" ]; then
             CMD+=(--spec-ngram-mod-n-max "$SPEC_N_MAX")
         fi
+        case "${SPEC_TYPE:-}" in
+            *ngram-mod*)
+                if [ -n "${SPEC_NGRAM_MATCH:-}" ]; then
+                    CMD+=(--spec-ngram-mod-n-match "$SPEC_NGRAM_MATCH")
+                fi
+                ;;
+        esac
     fi
     if [ -n "${SPEC_EXTRA:-}" ]; then
         # shellcheck disable=SC2206
