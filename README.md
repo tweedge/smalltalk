@@ -43,7 +43,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
 
 Tuning lives in `/etc/smalltalk/llm.env`, `/etc/smalltalk/stt.env`, and `/etc/smalltalk/tts.env`. `bootstrap.sh` writes them once and preserves local edits on re-runs. The usual knobs are `KOKORO_VOICE` and `KOKORO_SPEED` in `tts.env`, and `REASONING_BUDGET` in `llm.env` (default 160 tokens). See [Configuration](docs/CONFIG.md) for every variable.
 
-The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with its community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod` speculation (`SPEC_N_MAX=3`), and 16k context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
+The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with its community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod` speculation (`SPEC_N_MAX=3`, `SPEC_NGRAM_MATCH=8`), and 16k context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
 
 ```bash
 journalctl -u smalltalk-llm -f       # logs
