@@ -1,0 +1,280 @@
+{
+  "label": "V-base-b4-r1",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-24T12:31:56",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.272,
+      "latency_s": 4.643,
+      "reasoning_chars": 740,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "meaning of life"
+          }
+        }
+      ],
+      "tok_s": 71.30136810027419,
+      "prompt_n": 3649,
+      "predicted_n": 170,
+      "pass": true
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.234,
+      "latency_s": 3.264,
+      "reasoning_chars": 688,
+      "content": "According to Wikipedia, there\u2019s no universal consensus on the meaning of life\u2014it\u2019s a philosophical question explored across cultures, religions, and sciences. People propose many answers, such as find",
+      "calls": [],
+      "tok_s": 68.65110156963483,
+      "prompt_n": 242,
+      "predicted_n": 209,
+      "pass": true
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.262,
+      "latency_s": 3.211,
+      "reasoning_chars": 859,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 65.1347560075787,
+      "prompt_n": 259,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 0.154,
+      "latency_s": 2.986,
+      "reasoning_chars": 851,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 67.81143194787279,
+      "prompt_n": 102,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.159,
+      "latency_s": 2.684,
+      "reasoning_chars": 846,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 76.0315039704681,
+      "prompt_n": 102,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.159,
+      "latency_s": 2.31,
+      "reasoning_chars": 801,
+      "content": "It's currently **45\u00b0F** outside (cloudy).",
+      "calls": [],
+      "tok_s": 85.54208577639672,
+      "prompt_n": 106,
+      "predicted_n": 185,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 0.487,
+      "latency_s": 2.94,
+      "reasoning_chars": 797,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 78.29173948749902,
+      "prompt_n": 603,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.165,
+      "latency_s": 2.897,
+      "reasoning_chars": 824,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "National Weather Service local station forecast"
+          }
+        }
+      ],
+      "tok_s": 71.0175274186227,
+      "prompt_n": 106,
+      "predicted_n": 195,
+      "pass": false,
+      "fail": "continuing call search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.28,
+      "latency_s": 3.665,
+      "reasoning_chars": 695,
+      "content": "Yes, I can set and manage timers on your Home Assistant system. Just tell me the name (and optionally area/start time) and how long you want it to run\u2014for example, \"Start a 30-minute timer called 'Bre",
+      "calls": [],
+      "tok_s": 71.49426258542752,
+      "prompt_n": 263,
+      "predicted_n": 243,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.323,
+      "latency_s": 2.83,
+      "reasoning_chars": 665,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassStartTimer",
+          "args": {
+            "minutes": 15,
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 80.17835495556083,
+      "prompt_n": 336,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.309,
+      "latency_s": 2.358,
+      "reasoning_chars": 580,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 83.00679923340779,
+      "prompt_n": 302,
+      "predicted_n": 171,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.144,
+      "latency_s": 2.459,
+      "reasoning_chars": 757,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {}
+        }
+      ],
+      "tok_s": 79.93902165007968,
+      "prompt_n": 79,
+      "predicted_n": 186,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.193,
+      "latency_s": 0.834,
+      "reasoning_chars": 182,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 101.40975156171017,
+      "prompt_n": 146,
+      "predicted_n": 66,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.195,
+      "latency_s": 2.431,
+      "reasoning_chars": 642,
+      "content": "Jimmy Donaldson is the full name of James Stephen \u201cJimmy\u201d Donaldson, better known online as **MrBeast**. He\u2019s an American YouTuber, internet personality, entrepreneur, and philanthropist who founded B",
+      "calls": [],
+      "tok_s": 96.2035398428079,
+      "prompt_n": 177,
+      "predicted_n": 216,
+      "pass": true
+    }
+  ],
+  "case_acc": 92.3,
+  "scored_cases": 13,
+  "total_s": 39.5,
+  "tok_s_mean": 78.3,
+  "ttft_s_mean": 0.381
+}
