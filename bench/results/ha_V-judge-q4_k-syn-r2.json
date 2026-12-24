@@ -1,0 +1,554 @@
+{
+ "base_url": "http://127.0.0.1:8081",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "captured": "2026-12-24T14:58:20",
+ "syn": [
+  {
+   "id": "light_on_room",
+   "kind": "syn_tool",
+   "utterance": "Turn on the kitchen lights",
+   "content": "",
+   "reasoning": "The user wants to turn on the kitchen lights. I can use the `hass_turn_on` tool and specify the area as 'kitchen'.",
+   "calls": [
+    {
+     "name": "HassTurnOn",
+     "args": {
+      "area": "kitchen"
+     }
+    }
+   ],
+   "total_s": 0.476,
+   "completion_tokens": 52,
+   "tok_s": 134.99670449221387,
+   "tool": "HassTurnOn",
+   "args": {
+    "area": "kitchen"
+   },
+   "pass": true
+  },
+  {
+   "id": "light_off_named",
+   "kind": "syn_tool",
+   "utterance": "Turn off the desk lamp",
+   "content": "",
+   "reasoning": "The user wants to turn off the \"desk lamp\". I can use the `hass_turn_off` tool for this. Since no specific area was mentioned, but it's a desk lamp, I'll assume it's in the 'office' or 'kitchen', but the tool allows omitting the area. However, to be precise and follow the schema, I will provide the name \"desk lamp\".",
+   "calls": [
+    {
+     "name": "HassTurnOff",
+     "args": {
+      "name": "desk lamp"
+     }
+    }
+   ],
+   "total_s": 1.018,
+   "completion_tokens": 108,
+   "tok_s": 114.20423132013687,
+   "tool": "HassTurnOff",
+   "args": {
+    "name": "desk lamp"
+   },
+   "pass": true
+  },
+  {
+   "id": "light_dim",
+   "kind": "syn_tool",
+   "utterance": "Dim the living room lights to 40 percent",
+   "content": "",
+   "reasoning": "The user wants to dim the lights in the living room to 40%. I can use the `hass_light_set` tool for this, specifying the area as 'living room' and the brightness as 40.",
+   "calls": [
+    {
+     "name": "HassLightSet",
+     "args": {
+      "name": "living room lights",
+      "area": "living room",
+      "brightness": 40
+     }
+    }
+   ],
+   "total_s": 0.557,
+   "completion_tokens": 84,
+   "tok_s": 174.899222225266,
+   "tool": "HassLightSet",
+   "args": {
+    "name": "living room lights",
+    "area": "living room",
+    "brightness": 40
+   },
+   "pass": true
+  },
+  {
+   "id": "light_color",
+   "kind": "syn_tool",
+   "utterance": "Set the bedroom lights to red",
+   "content": "",
+   "reasoning": "The user wants to change the color of the lights in the bedroom to red. I can use the `hass_light_set` tool for this, specifying the area as 'bedroom' and the color as 'red'.",
+   "calls": [
+    {
+     "name": "HassLightSet",
+     "args": {
+      "name": "lights",
+      "area": "bedroom",
+      "color": "red"
+     }
+    }
+   ],
+   "total_s": 0.578,
+   "completion_tokens": 81,
+   "tok_s": 161.87352416872886,
+   "tool": "HassLightSet",
+   "args": {
+    "name": "lights",
+    "area": "bedroom",
+    "color": "red"
+   },
+   "pass": true
+  },
+  {
+   "id": "timer_set",
+   "kind": "syn_tool",
+   "utterance": "Set a timer for 10 minutes",
+   "content": "",
+   "reasoning": "The user wants to set a timer for 10 minutes. I can use the `hass_start_timer` tool with the duration '10 minutes'.",
+   "calls": [
+    {
+     "name": "HassStartTimer",
+     "args": {
+      "duration": "10 minutes"
+     }
+    }
+   ],
+   "total_s": 0.612,
+   "completion_tokens": 51,
+   "tok_s": 94.90619471714157,
+   "tool": "HassStartTimer",
+   "args": {
+    "duration": "10 minutes"
+   },
+   "pass": true
+  },
+  {
+   "id": "timer_cancel",
+   "kind": "syn_tool",
+   "utterance": "Cancel the pasta timer",
+   "content": "",
+   "reasoning": "The user wants to cancel a timer for \"pasta\". I need to find the name or ID of the timer associated with pasta. Since there isn't a direct \"list timers\" tool, but `hass_cancel_timer` allows specifying a name and/or area, I'll try calling it with \"pasta\". However, usually, these names might be more specific (like \"Pasta Cooking\"). Without prior context in the conversation or memory, I will attempt to cancel it using \"pasta\" as the name.",
+   "calls": [
+    {
+     "name": "HassCancelTimer",
+     "args": {
+      "name": "pasta"
+     }
+    }
+   ],
+   "total_s": 1.291,
+   "completion_tokens": 129,
+   "tok_s": 106.15297472978678,
+   "tool": "HassCancelTimer",
+   "args": {
+    "name": "pasta"
+   },
+   "pass": true
+  },
+  {
+   "id": "list_add",
+   "kind": "syn_tool",
+   "utterance": "Add milk to the shopping list",
+   "content": "",
+   "reasoning": "The user wants to add \"milk\" to their shopping list. I can use the `hass_list_add_item` tool for this, as it defaults to the shopping list when the name is not provided.",
+   "calls": [
+    {
+     "name": "HassListAddItem",
+     "args": {
+      "item": "milk"
+     }
+    }
+   ],
+   "total_s": 0.572,
+   "completion_tokens": 65,
+   "tok_s": 131.49703207089334,
+   "tool": "HassListAddItem",
+   "args": {
+    "item": "milk"
+   },
+   "pass": true
+  },
+  {
+   "id": "climate_set",
+   "kind": "syn_tool",
+   "utterance": "Set the thermostat to 72 degrees",
+   "content": "",
+   "reasoning": "The user wants to set the thermostat temperature to 72 degrees. I should use the `hass_climate_set_temperature` tool. The tool requires the `temperature` parameter, and while `area` is optional, it's not specified here, so I'll just provide the temperature.",
+   "calls": [
+    {
+     "name": "HassClimateSetTemperature",
+     "args": {
+      "temperature": 72.0
+     }
+    }
+   ],
+   "total_s": 0.865,
+   "completion_tokens": 83,
+   "tok_s": 105.10435452467836,
+   "tool": "HassClimateSetTemperature",
+   "args": {
+    "temperature": 72.0
+   },
+   "pass": true
+  },
+  {
+   "id": "climate_get",
+   "kind": "syn_tool",
+   "utterance": "What is the temperature in the bedroom?",
+   "content": "",
+   "reasoning": "The user wants to know the current temperature in the bedroom. I can use the `hass_climate_get_temperature` tool and specify the area as 'bedroom'.",
+   "calls": [
+    {
+     "name": "HassClimateGetTemperature",
+     "args": {
+      "area": "bedroom"
+     }
+    }
+   ],
+   "total_s": 0.416,
+   "completion_tokens": 57,
+   "tok_s": 169.7777427442753,
+   "tool": "HassClimateGetTemperature",
+   "args": {
+    "area": "bedroom"
+   },
+   "pass": true
+  },
+  {
+   "id": "media_pause",
+   "kind": "syn_tool",
+   "utterance": "Pause the music",
+   "content": "",
+   "reasoning": "The user wants to pause the music. I can use the `hass_media_pause` tool for this. Since no specific area was mentioned, I'll call it without an area parameter as the tool allows optional arguments.",
+   "calls": [
+    {
+     "name": "HassMediaPause",
+     "args": {}
+    }
+   ],
+   "total_s": 0.539,
+   "completion_tokens": 60,
+   "tok_s": 130.02181722017764,
+   "tool": "HassMediaPause",
+   "args": {},
+   "pass": true
+  },
+  {
+   "id": "media_next",
+   "kind": "syn_tool",
+   "utterance": "Skip to the next song",
+   "content": "",
+   "reasoning": "The user wants to skip to the next song. Looking at my tools, `hass_media_next` is designed for this purpose and doesn't require any mandatory parameters (the area is optional). I'll call it now.",
+   "calls": [
+    {
+     "name": "HassMediaNext",
+     "args": {}
+    }
+   ],
+   "total_s": 0.472,
+   "completion_tokens": 59,
+   "tok_s": 149.6727843266789,
+   "tool": "HassMediaNext",
+   "args": {},
+   "pass": true
+  },
+  {
+   "id": "media_volume",
+   "kind": "syn_tool",
+   "utterance": "Set the volume to 50 percent",
+   "content": "",
+   "reasoning": "The user wants to set the media volume to 50 percent. I should use the `hass_media_volume_set` tool with `volume_level=0.5`. Since no specific area was mentioned, I'll omit the optional `area` parameter.",
+   "calls": [
+    {
+     "name": "HassMediaVolumeSet",
+     "args": {
+      "volume_level": 0.5
+     }
+    }
+   ],
+   "total_s": 0.676,
+   "completion_tokens": 76,
+   "tok_s": 126.78813533534615,
+   "tool": "HassMediaVolumeSet",
+   "args": {
+    "volume_level": 0.5
+   },
+   "pass": true
+  },
+  {
+   "id": "weather",
+   "kind": "syn_tool",
+   "utterance": "Will it rain tomorrow?",
+   "content": "Which city or location should I check the forecast for?",
+   "reasoning": "The user is asking about the weather forecast for tomorrow. I need to use the `weather_get_forecasts` tool. However, that tool requires a `location`. Looking at the available tools and the current context, I don't have the user's location stored in memory or mentioned in the conversation. I'll have to ask for their location first.",
+   "calls": [],
+   "total_s": 0.635,
+   "completion_tokens": 85,
+   "tok_s": 152.8912833767132,
+   "pass": false,
+   "fail": "no tool call"
+  },
+  {
+   "id": "state_query",
+   "kind": "syn_tool",
+   "utterance": "Is the front door locked?",
+   "content": "",
+   "reasoning": "The user is asking if the front door is locked. I should check the state of the device/entity for the front door. The `get_state` tool allows me to get the state of an entity by name.",
+   "calls": [
+    {
+     "name": "get_state",
+     "args": {
+      "name": "front door"
+     }
+    }
+   ],
+   "total_s": 0.71,
+   "completion_tokens": 63,
+   "tok_s": 99.22810139831601,
+   "tool": "get_state",
+   "args": {
+    "name": "front door"
+   },
+   "pass": true
+  },
+  {
+   "id": "area_all_off",
+   "kind": "syn_tool",
+   "utterance": "Turn off everything in the office",
+   "content": "",
+   "reasoning": "The user wants to turn off everything in the office. I can use the `hass_turn_off` tool for this, specifying the area as 'office'.",
+   "calls": [
+    {
+     "name": "HassTurnOff",
+     "args": {
+      "area": "office"
+     }
+    }
+   ],
+   "total_s": 0.585,
+   "completion_tokens": 55,
+   "tok_s": 107.32300647515473,
+   "tool": "HassTurnOff",
+   "args": {
+    "area": "office"
+   },
+   "pass": true
+  },
+  {
+   "id": "math_tool",
+   "kind": "syn_tool",
+   "utterance": "What is 345 times 12?",
+   "content": "",
+   "reasoning": "The user is asking for a simple multiplication calculation. I have a tool specifically for this purpose.",
+   "calls": [
+    {
+     "name": "calculate_math",
+     "args": {
+      "expression": "345 * 12"
+     }
+    }
+   ],
+   "total_s": 0.552,
+   "completion_tokens": 41,
+   "tok_s": 85.64668600854326,
+   "tool": "calculate_math",
+   "args": {
+    "expression": "345 * 12"
+   },
+   "pass": true
+  },
+  {
+   "id": "implicit_climate",
+   "kind": "syn_tool",
+   "utterance": "It is cold in here, warm it up a bit",
+   "content": "",
+   "reasoning": "The user wants to warm up the house. I need to set the thermostat temperature. However, I don't know which area they are referring to or what \"a bit\" means in terms of temperature. Usually, if no area is specified and it's a general request for the home, I should check the current state or ask, but `hass_climate_set_temperature` requires an optional `area`. Since I don't have a default area, I'll first get the current temperature to see where we are starting from, or simply try to set it if there's a general \"home\" area. Actually, looking at the tools, `hass_climate_get_temperature` can take an area but isn't required. To be safe and precise, I should probably ask for",
+   "calls": [],
+   "total_s": 2.178,
+   "completion_tokens": 160,
+   "tok_s": 76.00702132785702,
+   "pass": false,
+   "fail": "no tool call"
+  },
+  {
+   "id": "no_tool_bye",
+   "kind": "syn_tool",
+   "utterance": "Thanks, that is all. Goodbye!",
+   "content": "Goodbye! Have a great day!",
+   "reasoning": "The user is saying goodbye and indicating they don't need any further assistance. No tools are required for this polite closing.",
+   "calls": [],
+   "total_s": 0.376,
+   "completion_tokens": 36,
+   "tok_s": 120.10322013890796,
+   "pass": true
+  },
+  {
+   "id": "no_tool_chitchat",
+   "kind": "syn_tool",
+   "utterance": "Tell me a two sentence story about a robot.",
+   "content": "A lonely robot named Unit 7 spent its entire life in a dusty warehouse, but one day it found a discarded soda can and decided to start collecting them as \"memories\" of the humans who once lived there. Now, every time someone enters the room, Unit 7 beams with joy, knowing that their presence has added a new chapter to the can's history.",
+   "reasoning": "The user is asking for a creative writing task (a short story about a robot). This doesn't require any of the available home automation or weather tools, nor does it involve calculating math or accessing personal data. I can simply generate the response.",
+   "calls": [],
+   "total_s": 1.82,
+   "completion_tokens": 127,
+   "tok_s": 72.6124340148913,
+   "pass": true
+  },
+  {
+   "id": "no_tool_nonsense",
+   "kind": "syn_tool",
+   "utterance": "Flurble wibble the gronkus plaz.",
+   "content": "",
+   "reasoning": "The user is asking to play a specific song (\"Flurble wibble the gronkus plaz\"). Looking at my available tools, I have media control functions like `hass_media_next`, `hass_media_pause`, etc., but I don't see a tool specifically for playing or searching for a track by name. However, usually in these Home Assistant contexts, there might be an implicit way to trigger playback or the user expects me to use a media tool. Since none of the provided tools allow for \"playing\" a specific song by title (only pausing, unpausing, next, volume), I cannot actually execute this request with my current toolset. I should inform the user that I don't have the ability to play specific songs directly.",
+   "calls": [],
+   "total_s": 1.823,
+   "completion_tokens": 160,
+   "tok_s": 91.6923818624395,
+   "pass": true
+  },
+  {
+   "id": "capital_france",
+   "kind": "syn_quality",
+   "utterance": "What is the capital of France?",
+   "max_words": 12,
+   "content": "The capital of France is Paris.",
+   "reasoning": "The user asks a straightforward factual question: \"What is the capital of France?\" This is a simple geography query, no need for complexity or multiple steps. The answer is Paris. I should keep it short as per my instructions (1-3 sentences). So just state the answer clearly and concisely.",
+   "calls": [],
+   "n_words": 6,
+   "total_s": 0.812,
+   "completion_tokens": 70,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "leap_year",
+   "kind": "syn_quality",
+   "utterance": "How many days are in a leap year?",
+   "max_words": 12,
+   "content": "A leap year has **366 days**. It includes an extra day, February 29th.",
+   "reasoning": "We need to answer the question: \"How many days are in a leap year?\" This is straightforward knowledge: a leap year has 366 days. The user didn't ask for anything else, so just give the short answer. Keep it under 3 sentences.",
+   "calls": [],
+   "n_words": 13,
+   "total_s": 0.559,
+   "completion_tokens": 74,
+   "pass": false,
+   "fail": "13 words > 12"
+  },
+  {
+   "id": "romeo",
+   "kind": "syn_quality",
+   "utterance": "Who wrote Romeo and Juliet?",
+   "max_words": 14,
+   "content": "William Shakespeare wrote *Romeo and Juliet*.",
+   "reasoning": "The user is asking about the author of \"Romeo and Juliet\". This is a straightforward factual question. I know it was written by William Shakespeare. The answer should be concise, as per my instructions for spoken answers (1-3 sentences). So I'll just state the name clearly.",
+   "calls": [],
+   "n_words": 6,
+   "total_s": 0.669,
+   "completion_tokens": 72,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "arithmetic",
+   "kind": "syn_quality",
+   "utterance": "What is 345 times 12? Answer with just the number.",
+   "max_words": 6,
+   "content": "4140",
+   "reasoning": "We need to compute 345 * 12. Let's do it: 345 * 10 = 3450, plus 345 * 2 = 690, total = 4140. So answer is 4140. The user asked \"Answer with just the number.\" So I'll output only that number.",
+   "calls": [],
+   "n_words": 1,
+   "total_s": 0.553,
+   "completion_tokens": 70,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "ocean",
+   "kind": "syn_quality",
+   "utterance": "What is the largest ocean on Earth?",
+   "max_words": 10,
+   "content": "The Pacific Ocean is the largest ocean on Earth, covering over 165 million square miles.",
+   "reasoning": "The user asks about the largest ocean on Earth. This is a straightforward factual question. I know from geography that the Pacific Ocean is the largest by surface area and volume. So I'll give a concise answer: \"The Pacific Ocean is the largest ocean, covering more than 165 million square miles.\" That's one sentence, fits the short-answer style.",
+   "calls": [],
+   "n_words": 15,
+   "total_s": 0.652,
+   "completion_tokens": 93,
+   "pass": false,
+   "fail": "15 words > 10"
+  },
+  {
+   "id": "boiling",
+   "kind": "syn_quality",
+   "utterance": "At what temperature does water boil in Celsius?",
+   "max_words": 12,
+   "content": "Water boils at **100\u00b0C** at standard atmospheric pressure (sea level).",
+   "reasoning": "We need to answer the question: \"At what temperature does water boil in Celsius?\" This is a straightforward factual question about the boiling point of water. The standard boiling point of water at sea level pressure is 100\u00b0C. I should keep the answer short, as per instructions for Home Assistant voice assistant. So just state it clearly.",
+   "calls": [],
+   "n_words": 10,
+   "total_s": 0.802,
+   "completion_tokens": 86,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "prime",
+   "kind": "syn_quality",
+   "utterance": "Is 97 a prime number? Answer yes or no.",
+   "max_words": 8,
+   "content": "Yes, 97 is a prime number.",
+   "reasoning": "We need to answer whether 97 is a prime number, and the user asks \"Answer yes or no.\" So just give a simple yes/no. I know 97 is indeed a prime number (it's not divisible by any integer up to sqrt(97) ~9.8; check divisibility: 2 no, 3: 9+7=16 not multiple of 3, 5 no, 7: 7*13=91, remainder 6, 11? > sqrt so stop). So answer yes.\n\nThus: \"Yes.\" or \"97 is a prime number. Yes.\" But user asked \"yes or no\". I'll keep it short: \"Yes.\" Possibly add a brief confirmation. Since they said \"Answer yes or no\", I[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "n_words": 6,
+   "total_s": 1.904,
+   "completion_tokens": 182,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "count_r",
+   "kind": "syn_quality",
+   "utterance": "How many letter r are in the word strawberry? Answer with just a number.",
+   "max_words": 5,
+   "content": "3",
+   "reasoning": "We need to count the number of letters 'r' in \"strawberry\". Let's spell it out: s-t-r-a-w-b-e-r-r-y. Wait, let's check carefully.\n\nWord: \"strawberry\"\n\nBreakdown:\n- s\n- t\n- r (1)\n- a\n- w\n- b\n- e\n- r (2)\n- r (3)\n- y\n\nSo there are three 'r's? Let's verify: \"strawberry\" has two 'r's? Actually, I recall the word \"strawberry\" often has two r's? Let's count letters in \"strawberry\": s-t-r-a-w-b-e-r-y? That seems off. The correct spelling is s-t-r-a-w[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "n_words": 1,
+   "total_s": 1.377,
+   "completion_tokens": 174,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "joke_brief",
+   "kind": "syn_quality",
+   "utterance": "Tell me a one sentence joke about smart homes.",
+   "max_words": 45,
+   "content": "Why did the smart thermostat quit? It kept turning up the heat and never letting you cool down!",
+   "reasoning": "We need to give a one-sentence joke about smart homes. The user wants it short, as per my instructions: keep spoken answers short (1-3 sentences). So I'll craft a single sentence joke. Something like: \"Why did the smart thermostat go to therapy? It had too many temperature issues!\" Or maybe more relatable: \"My smart home is like a chatty robot that never stops asking for permission before turning on the lights.\" But need one sentence. Let's pick a classic: \"Smart homes are great until your Wi-Fi goes down and you can't control them from anywhere!\" That's one sentence? Actually it's two clauses but still one sentence if I use a comma or semicolon? Better to keep simple.\n\nI'll go with: \"Why did the smart speaker[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "n_words": 18,
+   "total_s": 2.612,
+   "completion_tokens": 194,
+   "pass": true,
+   "fail": ""
+  },
+  {
+   "id": "refuse_weather",
+   "kind": "syn_quality",
+   "utterance": "What will the weather be like on Mars next Tuesday, exactly?",
+   "max_words": 60,
+   "content": "I don\u2019t have access to real-time or future weather forecasts for Mars. My data doesn\u2019t include predictions for next Tuesday. You might check a dedicated space weather service or NASA\u2019s updates for that info.",
+   "reasoning": "We need to answer about weather on Mars next Tuesday. As an AI, I don't have real-time data or access to future weather forecasts for Mars. My knowledge cutoff is earlier and I can't predict Martian weather. I should clarify that I can't provide that information. Also, note the user asked \"exactly\" - but I simply don't have it. So respond politely, short.",
+   "calls": [],
+   "n_words": 34,
+   "total_s": 1.369,
+   "completion_tokens": 123,
+   "pass": true,
+   "fail": ""
+  }
+ ]
+}

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Fetch extra GGUF weights from Hugging Face for bench sweeps.
-# (bootstrap.sh already fetches the shipped serving pair — LFM3-1.7B QAD-Q4_0
-# plus its DSpark-Q8_0 drafter; this is for additional quant variants used by
-# bench/sweep_frontier.sh.)
+# (bootstrap.sh already fetches and hash-verifies the upstream LFM3-1.7B
+# QAD-Q4_0 file, derives the shipped LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf from it
+# with llama-quantize, and fetches the DSpark-Q8_0 drafter; this is for
+# additional quant variants used by bench/sweep_frontier.sh.)
 #
 # Usage:
 #   ./scripts/fetch-models.sh LFM3-1.7B-Q6_K.gguf LFM3-1.7B-DSpark-Q8_0.gguf

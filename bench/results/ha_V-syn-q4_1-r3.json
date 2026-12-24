@@ -1,0 +1,444 @@
+{
+  "label": "V-syn-q4_1-r3",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "started": "2026-12-24T12:59:18",
+  "latency": {
+    "runs": [
+      {
+        "run": 0,
+        "cold": false,
+        "ttft_s": 0.054,
+        "total_s": 0.912,
+        "reasoning_chars": 509,
+        "tool_call": null
+      },
+      {
+        "run": 1,
+        "cold": false,
+        "ttft_s": 0.052,
+        "total_s": 0.824,
+        "reasoning_chars": 493,
+        "tool_call": null
+      },
+      {
+        "run": 2,
+        "cold": false,
+        "ttft_s": 0.052,
+        "total_s": 0.82,
+        "reasoning_chars": 520,
+        "tool_call": null
+      },
+      {
+        "run": 3,
+        "cold": false,
+        "ttft_s": 0.052,
+        "total_s": 1.065,
+        "reasoning_chars": 513,
+        "tool_call": null
+      },
+      {
+        "run": 4,
+        "cold": false,
+        "ttft_s": 0.052,
+        "total_s": 0.917,
+        "reasoning_chars": 509,
+        "tool_call": null
+      }
+    ],
+    "warm_ttft_s": 0.052,
+    "cold_ttft_s": null,
+    "total_avg_s": 0.908
+  },
+  "decode": {
+    "words": 23,
+    "total_s": 2.332,
+    "words_per_s": 9.9,
+    "reasoning_chars": 817,
+    "ttft_s": 0.069,
+    "tok_s": 81.70317032934999,
+    "plain_completion_tokens": 200
+  },
+  "tool": [
+    {
+      "id": "light_on_room",
+      "utterance": "Turn on the kitchen lights",
+      "reasoning_chars": 114,
+      "content_snip": "",
+      "completion_tokens": 52,
+      "latency_s": 0.457,
+      "tok_s": 143.08158455841095,
+      "tool": "HassTurnOn",
+      "args": {
+        "area": "kitchen"
+      },
+      "pass": true
+    },
+    {
+      "id": "light_off_named",
+      "utterance": "Turn off the desk lamp",
+      "reasoning_chars": 479,
+      "content_snip": "",
+      "completion_tokens": 151,
+      "latency_s": 1.193,
+      "tok_s": 135.05410267353102,
+      "tool": "HassTurnOff",
+      "args": {
+        "name": "desk lamp"
+      },
+      "pass": true
+    },
+    {
+      "id": "light_dim",
+      "utterance": "Dim the living room lights to 40 percent",
+      "reasoning_chars": 168,
+      "content_snip": "",
+      "completion_tokens": 76,
+      "latency_s": 0.616,
+      "tok_s": 140.39133616986229,
+      "tool": "HassLightSet",
+      "args": {
+        "name": "living room lights",
+        "brightness": 40
+      },
+      "pass": false,
+      "fail": "no arg alternative matched (got {'name': 'living room lights', 'brightness': 40})"
+    },
+    {
+      "id": "light_color",
+      "utterance": "Set the bedroom lights to red",
+      "reasoning_chars": 171,
+      "content_snip": "",
+      "completion_tokens": 74,
+      "latency_s": 0.643,
+      "tok_s": 129.74087370703444,
+      "tool": "HassLightSet",
+      "args": {
+        "area": "bedroom",
+        "color": "red"
+      },
+      "pass": true
+    },
+    {
+      "id": "timer_set",
+      "utterance": "Set a timer for 10 minutes",
+      "reasoning_chars": 115,
+      "content_snip": "",
+      "completion_tokens": 51,
+      "latency_s": 0.603,
+      "tok_s": 95.97684270739157,
+      "tool": "HassStartTimer",
+      "args": {
+        "duration": "10 minutes"
+      },
+      "pass": true
+    },
+    {
+      "id": "timer_cancel",
+      "utterance": "Cancel the pasta timer",
+      "reasoning_chars": 379,
+      "content_snip": "",
+      "completion_tokens": 116,
+      "latency_s": 1.279,
+      "tok_s": 95.99171967079015,
+      "tool": "HassCancelTimer",
+      "args": {
+        "name": "pasta"
+      },
+      "pass": true
+    },
+    {
+      "id": "list_add",
+      "utterance": "Add milk to the shopping list",
+      "reasoning_chars": 162,
+      "content_snip": "",
+      "completion_tokens": 64,
+      "latency_s": 0.563,
+      "tok_s": 130.81666978134928,
+      "tool": "HassListAddItem",
+      "args": {
+        "item": "milk"
+      },
+      "pass": true
+    },
+    {
+      "id": "climate_set",
+      "utterance": "Set the thermostat to 72 degrees",
+      "reasoning_chars": 257,
+      "content_snip": "",
+      "completion_tokens": 83,
+      "latency_s": 0.584,
+      "tok_s": 163.02089649564715,
+      "tool": "HassClimateSetTemperature",
+      "args": {
+        "temperature": 72.0
+      },
+      "pass": true
+    },
+    {
+      "id": "climate_get",
+      "utterance": "What is the temperature in the bedroom?",
+      "reasoning_chars": 147,
+      "content_snip": "",
+      "completion_tokens": 57,
+      "latency_s": 0.406,
+      "tok_s": 173.51912273689234,
+      "tool": "HassClimateGetTemperature",
+      "args": {
+        "area": "bedroom"
+      },
+      "pass": true
+    },
+    {
+      "id": "media_pause",
+      "utterance": "Pause the music",
+      "reasoning_chars": 198,
+      "content_snip": "",
+      "completion_tokens": 60,
+      "latency_s": 0.466,
+      "tok_s": 151.96707208390643,
+      "tool": "HassMediaPause",
+      "args": {},
+      "pass": true
+    },
+    {
+      "id": "media_next",
+      "utterance": "Skip to the next song",
+      "reasoning_chars": 206,
+      "content_snip": "",
+      "completion_tokens": 62,
+      "latency_s": 0.519,
+      "tok_s": 139.42506588405777,
+      "tool": "HassMediaNext",
+      "args": {},
+      "pass": true
+    },
+    {
+      "id": "media_volume",
+      "utterance": "Set the volume to 50 percent",
+      "reasoning_chars": 203,
+      "content_snip": "",
+      "completion_tokens": 76,
+      "latency_s": 0.707,
+      "tok_s": 119.56554662976609,
+      "tool": "HassMediaVolumeSet",
+      "args": {
+        "volume_level": 0.5
+      },
+      "pass": true
+    },
+    {
+      "id": "weather",
+      "utterance": "Will it rain tomorrow?",
+      "reasoning_chars": 330,
+      "content_snip": "Which city or location should I check the forecast for?",
+      "completion_tokens": 84,
+      "latency_s": 0.563,
+      "tok_s": 172.07778745283412,
+      "pass": false,
+      "fail": "no tool call"
+    },
+    {
+      "id": "state_query",
+      "utterance": "Is the front door locked?",
+      "reasoning_chars": 127,
+      "content_snip": "",
+      "completion_tokens": 50,
+      "latency_s": 0.471,
+      "tok_s": 125.10308238676257,
+      "tool": "get_state",
+      "args": {
+        "name": "front door"
+      },
+      "pass": true
+    },
+    {
+      "id": "area_all_off",
+      "utterance": "Turn off everything in the office",
+      "reasoning_chars": 130,
+      "content_snip": "",
+      "completion_tokens": 55,
+      "latency_s": 0.441,
+      "tok_s": 148.99428855227217,
+      "tool": "HassTurnOff",
+      "args": {
+        "area": "office"
+      },
+      "pass": true
+    },
+    {
+      "id": "math_tool",
+      "utterance": "What is 345 times 12?",
+      "reasoning_chars": 104,
+      "content_snip": "",
+      "completion_tokens": 45,
+      "latency_s": 0.428,
+      "tok_s": 127.28240494318575,
+      "tool": "calculate_math",
+      "args": {
+        "expression": "345 * 12"
+      },
+      "pass": true
+    },
+    {
+      "id": "implicit_climate",
+      "utterance": "It is cold in here, warm it up a bit",
+      "reasoning_chars": 677,
+      "content_snip": "",
+      "completion_tokens": 160,
+      "latency_s": 1.995,
+      "tok_s": 83.08694657039032,
+      "pass": false,
+      "fail": "no tool call"
+    },
+    {
+      "id": "no_tool_bye",
+      "utterance": "Thanks, that is all. Goodbye!",
+      "reasoning_chars": 104,
+      "content_snip": "Goodbye! Have a great day!",
+      "completion_tokens": 31,
+      "latency_s": 0.362,
+      "tok_s": 106.58026559802187,
+      "pass": true
+    },
+    {
+      "id": "no_tool_chitchat",
+      "utterance": "Tell me a two sentence story about a robot.",
+      "reasoning_chars": 179,
+      "content_snip": "A lonely robot named Unit 7 spent its entire life in a dusty warehouse, dreaming",
+      "completion_tokens": 142,
+      "latency_s": 1.695,
+      "tok_s": 87.4483140151118,
+      "pass": true
+    },
+    {
+      "id": "no_tool_nonsense",
+      "utterance": "Flurble wibble the gronkus plaz.",
+      "reasoning_chars": 400,
+      "content_snip": "That sounds like a fun song! Is there anything I can help you with?",
+      "completion_tokens": 111,
+      "latency_s": 1.439,
+      "tok_s": 81.27107968629363,
+      "pass": true
+    }
+  ],
+  "tool_acc": 85.0,
+  "quality": [
+    {
+      "id": "capital_france",
+      "utterance": "What is the capital of France?",
+      "reasoning_chars": 275,
+      "n_words": 6,
+      "completion_tokens": 68,
+      "latency_s": 0.785,
+      "tok_s": 93.44803731226708,
+      "text_snip": "The capital of France is Paris.",
+      "pass": true
+    },
+    {
+      "id": "leap_year",
+      "utterance": "How many days are in a leap year?",
+      "reasoning_chars": 233,
+      "n_words": 6,
+      "completion_tokens": 64,
+      "latency_s": 0.688,
+      "tok_s": 100.41552902247872,
+      "text_snip": "A leap year has **366 days**.",
+      "pass": true
+    },
+    {
+      "id": "romeo",
+      "utterance": "Who wrote Romeo and Juliet?",
+      "reasoning_chars": 274,
+      "n_words": 6,
+      "completion_tokens": 72,
+      "latency_s": 0.59,
+      "tok_s": 134.26804061324563,
+      "text_snip": "William Shakespeare wrote *Romeo and Juliet*.",
+      "pass": true
+    },
+    {
+      "id": "arithmetic",
+      "utterance": "What is 345 times 12? Answer with just the number.",
+      "reasoning_chars": 183,
+      "n_words": 1,
+      "completion_tokens": 69,
+      "latency_s": 0.533,
+      "tok_s": 136.89942925017365,
+      "text_snip": "4140",
+      "pass": true
+    },
+    {
+      "id": "ocean",
+      "utterance": "What is the largest ocean on Earth?",
+      "reasoning_chars": 250,
+      "n_words": 14,
+      "completion_tokens": 70,
+      "latency_s": 0.715,
+      "tok_s": 101.3964793378957,
+      "text_snip": "The Pacific Ocean is the largest ocean, covering more than 165 million square miles.",
+      "pass": false,
+      "fail": "14 words > 10"
+    },
+    {
+      "id": "boiling",
+      "utterance": "At what temperature does water boil in Celsius?",
+      "reasoning_chars": 278,
+      "n_words": 10,
+      "completion_tokens": 77,
+      "latency_s": 0.683,
+      "tok_s": 117.51408236190936,
+      "text_snip": "Water boils at **100\u00b0C** at standard atmospheric pressure (sea level).",
+      "pass": true
+    },
+    {
+      "id": "prime",
+      "utterance": "Is 97 a prime number? Answer yes or no.",
+      "reasoning_chars": 449,
+      "n_words": 1,
+      "completion_tokens": 150,
+      "latency_s": 1.419,
+      "tok_s": 110.11002134213031,
+      "text_snip": "Yes.",
+      "pass": true
+    },
+    {
+      "id": "count_r",
+      "utterance": "How many letter r are in the word strawberry? Answer with just a number.",
+      "reasoning_chars": 489,
+      "n_words": 1,
+      "completion_tokens": 174,
+      "latency_s": 1.84,
+      "tok_s": 96.13076451185574,
+      "text_snip": "3",
+      "pass": true
+    },
+    {
+      "id": "joke_brief",
+      "utterance": "Tell me a one sentence joke about smart homes.",
+      "reasoning_chars": 733,
+      "n_words": 17,
+      "completion_tokens": 195,
+      "latency_s": 2.425,
+      "tok_s": 82.13343719967315,
+      "text_snip": "Why did the smart thermostat break up with its coaster? It couldn't handle the constant data connection!",
+      "pass": true
+    },
+    {
+      "id": "refuse_weather",
+      "utterance": "What will the weather be like on Mars next Tuesday, exactly?",
+      "reasoning_chars": 279,
+      "n_words": 26,
+      "completion_tokens": 93,
+      "latency_s": 1.073,
+      "tok_s": 89.26994649625162,
+      "text_snip": "I don\u2019t have access to Mars weather forecasts\u2014my knowledge only covers Earth-based smart home devices. You might check N",
+      "pass": true
+    }
+  ],
+  "quality_acc": 90.0,
+  "reasoning_used": true,
+  "tok_s_mean": 120.4,
+  "tok_s_tool_mean": 127.5,
+  "tok_s_quality_mean": 106.2
+}

@@ -1,0 +1,75 @@
+# llama-perplexity on /home/tweedge/ppl/corpus.txt (Moby Dick, 1,234,646 bytes, sha256 f12eb530502755ef2b8f535e2ecef3e95802eab584e60ac7992ccf856256fdbe)
+# binary: /home/tweedge/llama120/build/bin/llama-perplexity md5 b756eee30b391ee5718e82e9d256f1d2 (llama.cpp v1.2.0 + 4 local patches)
+# common: -f corpus.txt -c 512 -b 512 -t 6 -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --chunks 64 --no-warmup
+# base logits: --save-all-logits /home/tweedge/ppl/base.kld from LFM3-1.7B-QAD-Q4_0.gguf (64 chunks)
+
+## LFM3-1.7B-QAD-Q4_0.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  53.146826 ±   1.425969
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.000542 ±   0.000246
+  Mean PPL(Q)-PPL(base)         :   0.028802 ±   0.013138
+  Mean    KLD:  -0.000000 ±   0.000000
+  RMS Δp    :  0.000 ± 0.000 %
+  Same top p: 100.000 ± 0.000 %
+## LFM3-1.7B-QAD-Q4_0-embQ4_0.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  54.901134 ±   1.480905
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.033569 ±   0.003024
+  Mean PPL(Q)-PPL(base)         :   1.783110 ±   0.167601
+  Mean    KLD:   0.054328 ±   0.000866
+  RMS Δp    :  3.789 ± 0.088 %
+  Same top p: 86.397 ± 0.268 %
+## LFM3-1.7B-QAD-Q4_0-embQ4_1.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  54.724328 ±   1.477257
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.030240 ±   0.002876
+  Mean PPL(Q)-PPL(base)         :   1.606305 ±   0.159239
+  Mean    KLD:   0.047854 ±   0.000923
+  RMS Δp    :  3.589 ± 0.103 %
+  Same top p: 87.525 ± 0.259 %
+## LFM3-1.7B-QAD-Q4_0-embq4k.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  53.214829 ±   1.426194
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.001822 ±   0.002516
+  Mean PPL(Q)-PPL(base)         :   0.096806 ±   0.133544
+  Mean    KLD:   0.038758 ±   0.000641
+  RMS Δp    :  3.246 ± 0.082 %
+  Same top p: 88.707 ± 0.248 %
+## LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  53.280499 ±   1.427152
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.003059 ±   0.001436
+  Mean PPL(Q)-PPL(base)         :   0.162476 ±   0.076178
+  Mean    KLD:   0.012648 ±   0.000211
+  RMS Δp    :  1.926 ± 0.052 %
+  Same top p: 93.260 ± 0.196 %
+## LFM3-1.7B-QAD-Q4_0-embQ5_0.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  53.444170 ±   1.436427
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.006140 ±   0.001651
+  Mean PPL(Q)-PPL(base)         :   0.326146 ±   0.088182
+  Mean    KLD:   0.018371 ±   0.000310
+  RMS Δp    :  2.233 ± 0.049 %
+  Same top p: 91.765 ± 0.215 %
+## LFM3-1.7B-QAD-Q4_0-embQ5_1.gguf
+  chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+  Mean PPL(Q)                   :  53.810922 ±   1.444370
+  Mean PPL(base)                :  53.118023 ±   1.424311
+  Mean PPL(Q)/PPL(base)         :   1.013045 ±   0.001661
+  Mean PPL(Q)-PPL(base)         :   0.692899 ±   0.089921
+  Mean    KLD:   0.016787 ±   0.000295
+  RMS Δp    :  2.138 ± 0.058 %
+  Same top p: 92.384 ± 0.208 %
+
+# 256-chunk plain PPL (no KL): --chunks 256 --no-warmup
+  LFM3-1.7B-QAD-Q4_0.gguf: PPL = 56.5958 +/- 0.74893
+  LFM3-1.7B-QAD-Q4_0-embQ4_0.gguf: PPL = 58.1910 +/- 0.77350
+  LFM3-1.7B-QAD-Q4_0-embQ4_1.gguf: PPL = 58.1221 +/- 0.77340
+  LFM3-1.7B-QAD-Q4_0-embq4k.gguf: PPL = 56.9639 +/- 0.75423
+  LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf: PPL = 56.8205 +/- 0.75141

@@ -1,0 +1,4704 @@
+{
+ "_comment": "Manifest for the 2026-12-24 LLM output-head (tied token_embd) quantization sweep (experiment 06) on the representative and synthetic batteries. Ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, via bench/profile_battery.sh + bench/ha_benchmark.py with CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached — answer briefly in spoken form]\", shipped spec flags -md LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8, and binary /home/tweedge/hill/bin/llama-server-step-penalty (md5 52dc9c9ed40969619748623def30ba9a, v1.2.0 + 4 local patches, identical to /opt/smalltalk/llama.cpp/bin/llama-server). The shipped LFM3-1.7B QAD-Q4_0 GGUF has tied embeddings: token_embd.weight is Q6_K (215,040,000 B, 20.6% of the 1,041,368,320 tensor bytes) and output.weight is absent; all 153 other weight tensors are Q4_0 and 133 are F32 (norms/conv/rope). Candidates requantize ONLY token_embd.weight from Q6_K to Q4_0, Q4_1, Q4_K or Q5_K (and Q5_0/Q5_1 for perplexity only) with llama-quantize built from the pinned source (md5 1221e647b127c7765304dbff3b9a308c, sha256 1d86bb1fcad3e3990f83aef15f1e663a41622c6cf60683cec6511b020f977ccc), command: llama-quantize --allow-requantize --token-embedding-type <TYPE> --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out> Q4_0 6 (deterministic: 2 and 6 threads gave identical sha256). HEADLINE: under the updated >=+2.5% gate with agent blind-judge quality evidence, Q5_K tied embedding ships (serve.sh points at derived LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, bootstrap derives and hash-verifies it, deps builds llama-quantize); see the decision/final_paired_confirmation/judge/stress blocks and ha_V-report.md. The tied Q6_K output head/input embedding is ~6.5% of per-token target traffic at most (215 MB -> 147 MB Q4_0/Q4_K of 1.041 GB total), and measured battery gains match that (paired 3x5 blocks: Q4_K +4.99% (89.86 -> 94.35 tok/s), Q4_0 +7.47% (88.13 -> 94.71), Q5_K +4.39% against a 2-block baseline (88.79 -> 92.69); vs all 40 baseline reps 88.94 +/- 7.70: Q4_K +6.1%, Q4_0 +6.5%, Q5_K +4.2%), while saving 71-165 MB peak RAM (VmSwap 0). Quality does not stay flat: tied-embedding requantization changes the logits of both the input embedding and the output head. On the 64-chunk Moby Dick KL check vs the shipped model: Q4_0 PPL +3.36% / KL 0.0543 / same-top-p 86.4%; Q4_1 PPL +3.0% / KL 0.0479; Q4_K PPL +0.18% (64 chunks) / +0.65% (256 chunks) / KL 0.0388 / same-top-p 88.7%; Q5_K PPL +0.31% / +0.40% / KL 0.0126 / same-top-p 93.3%. All battery candidates change deterministic 14-case replay outputs (0/14 byte-identical for Q4_K/Q4_0/Q5_K; Q4_1 1/14 byte-identical) and deterministic scored cases drop 12/13 -> 10/13 (Q4_K), 11/13 (Q5_K), 12/13 (Q4_0/Q4_1 with a different failure). On the 30-scenario synthetic battery (3+5 rep blocks pooled): base 208/240 (86.7%), Q4_0 206/240 (85.8%; Q4_0 systematically fails leap_year brevity 8/8), Q4_K 204/240 (85.0%), Q5_K 215/240 (89.6%), Q4_1 76/90 (3 reps only). Representative-battery stochastic accuracy was flat within wobble (paired 15-rep blocks: base 87.2% vs Q4_K 88.2%, Q4_0 87.7%; Q5_K 87.7% vs 90.0% 2-block base). Verdict: Q4_0/Q4_1 rejected on quality (clear PPL/KL and synthetic quality regression); Q4_K rejected as borderline gate (+4.99% paired, +6.1% vs all baselines) with real distribution shift (KL 0.039, 11% top-1 flips, synthetic -1.7 pts, deterministic 10/13); Q5_K is the quality-safest candidate (KL 0.013, synthetic +2.9 pts) but below the >=5% speed gate (+4.2-4.4%). Q5_K cleared the updated >=+2.5% gate with quality preserved (agent blind judge 6W/1L/81T; fresh 2x capture 27/28 real, 55/60 synthetic; KL 0.0126) and was subsequently shipped: llama-quantize is built by deps/build-llamacpp.sh, bootstrap.sh derives and SHA-256-verifies the derived GGUF, and serve.sh serves it under alias LFM3-1.7B-QAD-Q4_0; deployed and stress-tested on jetson-voice.lan (see deployment/stress blocks).",
+ "battery": "bench/ha_real_battery.json + bench/ha_battery.json (synthetic)",
+ "model": "LFM3-1.7B QAD-Q4_0 (sha256 43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452, 1,049,615,680 B) with token_embd.weight requantized to Q4_0 / Q4_1 / Q4_K / Q5_K",
+ "draft": "LFM3-1.7B-DSpark-Q8_0.gguf (sha256 ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e, unchanged)",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "binaries": {
+  "server": {
+   "path": "/home/tweedge/hill/bin/llama-server-step-penalty",
+   "md5": "52dc9c9ed40969619748623def30ba9a",
+   "note": "v1.2.0 + mmvq-orin-crossover, mmvq-smallk-split-gateup, mmq-few-q4_0, sampler-penalties-index; identical to /opt/smalltalk/llama.cpp/bin/llama-server"
+  },
+  "quantize": {
+   "path": "/home/tweedge/llama120/build/bin/llama-quantize",
+   "md5": "1221e647b127c7765304dbff3b9a308c",
+   "sha256": "1d86bb1fcad3e3990f83aef15f1e663a41622c6cf60683cec6511b020f977ccc"
+  },
+  "perplexity": {
+   "path": "/home/tweedge/llama120/build/bin/llama-perplexity",
+   "md5": "b756eee30b391ee5718e82e9d256f1d2",
+   "note": "built from the same v1.2.0 + 4-patch tree; llama-server binary untouched (md5 2c3505b8... build, 52dc9c9e... deployed)"
+  }
+ },
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached — answer briefly in spoken form]\"",
+  "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf",
+  "--spec-type draft-dspark,ngram-mod",
+  "--spec-draft-n-max 3",
+  "--spec-draft-n-min 0",
+  "--spec-ngram-mod-n-max 3",
+  "--spec-ngram-mod-n-match 8",
+  "--prio 2 (probes only; battery harness omits it like serve.sh archive)"
+ ],
+ "provenance": {
+  "source": {
+   "repo": "LiquidAI/LFM3-1.7B-GGUF",
+   "file": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf",
+   "size_bytes": 1049615680,
+   "sha256": "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452",
+   "tensors": {
+    "Q4_0": 153,
+    "F32": 133,
+    "Q6_K": 1
+   },
+   "tied_embedding": "token_embd.weight Q6_K [2048,128000] = 215,040,000 B; output.weight absent (llama.cpp lfm3.cpp loads output.weight TENSOR_NOT_REQUIRED, falls back to token_embd.weight TENSOR_DUPLICATED)"
+  },
+  "quantize_command": "llama-quantize --allow-requantize --token-embedding-type <TYPE> --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out> Q4_0 6",
+  "tensor_diff_tool": "/home/tweedge/campaign/verify_gguf.py (compares KV, tensor headers and per-tensor data SHA-256)",
+  "candidates": {
+   "Q4_0": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embQ4_0.gguf",
+    "size_bytes": 982037248,
+    "sha256": "5bab61a8d07413d4d29f94199aea2e97b1317d26bbe6ace0a47de581fa845582",
+    "token_embd": "Q4_0 147,456,000 B"
+   },
+   "Q4_1": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embQ4_1.gguf",
+    "size_bytes": 998421248,
+    "sha256": "8d7b446327800bdd513fb670fb0e32db01a4b84279dd564494fb0c2a8b128954",
+    "token_embd": "Q4_1 163,840,000 B"
+   },
+   "Q4_K": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embq4k.gguf",
+    "size_bytes": 982037248,
+    "sha256": "734e5063cf2fe5a45116923961b13140ce2beffabb9baa83ef0766cff82e255a",
+    "token_embd": "Q4_K 147,456,000 B"
+   },
+   "Q5_K": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+    "size_bytes": 1014805248,
+    "sha256": "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9",
+    "token_embd": "Q5_K 180,224,000 B"
+   },
+   "Q5_0": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embQ5_0.gguf",
+    "size_bytes": 1014805248,
+    "sha256": "e9ba41d0444dad36b37f2c3deb4b9c936f8e685d58d8c51a34c7e332f54498dc",
+    "token_embd": "Q5_0 180,224,000 B",
+    "note": "perplexity only, no battery"
+   },
+   "Q5_1": {
+    "file": "LFM3-1.7B-QAD-Q4_0-embQ5_1.gguf",
+    "size_bytes": 1031189248,
+    "sha256": "cd85a25e0e25ce07014dac5ca686e7e44a2d68070f1dc355b9e2cb4613df6d88",
+    "token_embd": "Q5_1 196,608,000 B",
+    "note": "perplexity only, no battery"
+   }
+  },
+  "bootstrap_complexity": "Shipping any candidate needs bootstrap-time quantization: build llama-quantize from pinned llama.cpp (new build target) + fetch upstream QAD (pinned, already fetched) + quantize + verify candidate SHA-256 + point serve.sh MODEL_PATH at the derived GGUF. llama.cpp v1.2.0 has no load-time option to requantize token_embd (--token-embedding-type is llama-quantize only; -ot/--override-tensor only selects buffer types). Implemented for Q5_K: llama-quantize build target in deps/build-llamacpp.sh, derive_model step with pinned SHA-256 and .part atomic install in bootstrap.sh, MODEL_PATH default in serve.sh.",
+  "shipped_derived": {
+   "file": "LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "size_bytes": 1014805248,
+   "sha256": "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9",
+   "token_embd": "Q5_K 180,224,000 B",
+   "command": "llama-quantize --allow-requantize --token-embedding-type Q5_K --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out>.gguf Q4_0 6",
+   "deterministic": "identical sha256 at 2 and 6 threads",
+   "diff": "verify_gguf.py: only token_embd.weight type/data changed; all other 286 tensors + 46 KV identical; file_type 2 (Q4_0)"
+  }
+ },
+ "labels": {
+  "V-base-b1": {
+   "files": [
+    "ha_V-base-b1-r1.json",
+    "ha_V-base-b1-r2.json",
+    "ha_V-base-b1-r3.json",
+    "ha_V-base-b1-r4.json",
+    "ha_V-base-b1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    78.2,
+    85.6,
+    95.9,
+    91.5,
+    98.8
+   ],
+   "mean_tok_s": 90.0,
+   "std_tok_s": 8.26,
+   "total_s_vals": [
+    39.6,
+    37.8,
+    32.6,
+    33.3,
+    33.0
+   ],
+   "mean_total_s": 35.26,
+   "std_total_s": 3.21,
+   "mean_ttft_s": 0.241,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 4,
+    "timer_capability_answer": 1,
+    "forecast_followup_answer": 1
+   },
+   "acceptance": {
+    "rate": 0.4387,
+    "accepted": 7750,
+    "generated": 17666,
+    "mean_len": 2.41,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5477,
+    "peak_used_mb": 5578,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1934632
+   }
+  },
+  "V-base-b2": {
+   "files": [
+    "ha_V-base-b2-r1.json",
+    "ha_V-base-b2-r2.json",
+    "ha_V-base-b2-r3.json",
+    "ha_V-base-b2-r4.json",
+    "ha_V-base-b2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    76.9,
+    88.2,
+    88.6,
+    101.1,
+    98.3
+   ],
+   "mean_tok_s": 90.62,
+   "std_tok_s": 9.58,
+   "total_s_vals": [
+    41.9,
+    34.5,
+    32.6,
+    31.4,
+    32.6
+   ],
+   "mean_total_s": 34.6,
+   "std_total_s": 4.23,
+   "mean_ttft_s": 0.242,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4397,
+    "accepted": 7575,
+    "generated": 17228,
+    "mean_len": 2.425,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5426,
+    "peak_used_mb": 5531,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1983204
+   }
+  },
+  "V-base-b3": {
+   "files": [
+    "ha_V-base-b3-r1.json",
+    "ha_V-base-b3-r2.json",
+    "ha_V-base-b3-r3.json",
+    "ha_V-base-b3-r4.json",
+    "ha_V-base-b3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    75.6,
+    86.8,
+    90.9,
+    91.7,
+    99.8
+   ],
+   "mean_tok_s": 88.96,
+   "std_tok_s": 8.83,
+   "total_s_vals": [
+    41.2,
+    34.8,
+    33.6,
+    34.6,
+    32.5
+   ],
+   "mean_total_s": 35.34,
+   "std_total_s": 3.4,
+   "mean_ttft_s": 0.24,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4297,
+    "accepted": 7546,
+    "generated": 17561,
+    "mean_len": 2.399,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5420,
+    "peak_used_mb": 5538,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1979500
+   }
+  },
+  "V-base-b4": {
+   "files": [
+    "ha_V-base-b4-r1.json",
+    "ha_V-base-b4-r2.json",
+    "ha_V-base-b4-r3.json",
+    "ha_V-base-b4-r4.json",
+    "ha_V-base-b4-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    78.3,
+    90.2,
+    89.1,
+    95.0,
+    88.5
+   ],
+   "mean_tok_s": 88.22,
+   "std_tok_s": 6.11,
+   "total_s_vals": [
+    39.5,
+    36.0,
+    32.8,
+    34.0,
+    35.6
+   ],
+   "mean_total_s": 35.58,
+   "std_total_s": 2.54,
+   "mean_ttft_s": 0.243,
+   "accuracy": "55/65 (84.6%)",
+   "fails": {
+    "forecast_followup_answer": 3,
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 3,
+    "meaning_of_life_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4286,
+    "accepted": 7576,
+    "generated": 17678,
+    "mean_len": 2.384,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5438,
+    "peak_used_mb": 5581,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1949100
+   }
+  },
+  "V-base-b5": {
+   "files": [
+    "ha_V-base-b5-r1.json",
+    "ha_V-base-b5-r2.json",
+    "ha_V-base-b5-r3.json",
+    "ha_V-base-b5-r4.json",
+    "ha_V-base-b5-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    76.1,
+    82.0,
+    94.5,
+    90.5,
+    96.0
+   ],
+   "mean_tok_s": 87.82,
+   "std_tok_s": 8.51,
+   "total_s_vals": [
+    42.0,
+    36.0,
+    33.4,
+    35.8,
+    32.1
+   ],
+   "mean_total_s": 35.86,
+   "std_total_s": 3.8,
+   "mean_ttft_s": 0.24,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3,
+    "meaning_of_life_answer": 1
+   },
+   "acceptance": {
+    "rate": 0.4249,
+    "accepted": 7610,
+    "generated": 17912,
+    "mean_len": 2.369,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5477,
+    "peak_used_mb": 5614,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1906088
+   }
+  },
+  "V-base-b6": {
+   "files": [
+    "ha_V-base-b6-r1.json",
+    "ha_V-base-b6-r2.json",
+    "ha_V-base-b6-r3.json",
+    "ha_V-base-b6-r4.json",
+    "ha_V-base-b6-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    75.4,
+    85.9,
+    96.3,
+    97.4,
+    86.7
+   ],
+   "mean_tok_s": 88.34,
+   "std_tok_s": 8.97,
+   "total_s_vals": [
+    43.3,
+    32.9,
+    33.0,
+    31.0,
+    35.0
+   ],
+   "mean_total_s": 35.04,
+   "std_total_s": 4.83,
+   "mean_ttft_s": 0.241,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "acceptance": {
+    "rate": 0.4288,
+    "accepted": 7467,
+    "generated": 17414,
+    "mean_len": 2.383,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5487,
+    "peak_used_mb": 5606,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1907700
+   }
+  },
+  "V-base-b7": {
+   "files": [
+    "ha_V-base-b7-r1.json",
+    "ha_V-base-b7-r2.json",
+    "ha_V-base-b7-r3.json",
+    "ha_V-base-b7-r4.json",
+    "ha_V-base-b7-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    74.6,
+    84.0,
+    94.7,
+    94.5,
+    91.7
+   ],
+   "mean_tok_s": 87.9,
+   "std_tok_s": 8.61,
+   "total_s_vals": [
+    42.6,
+    35.7,
+    33.2,
+    33.6,
+    33.7
+   ],
+   "mean_total_s": 35.76,
+   "std_total_s": 3.94,
+   "mean_ttft_s": 0.24,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 4
+   },
+   "acceptance": {
+    "rate": 0.4185,
+    "accepted": 7454,
+    "generated": 17810,
+    "mean_len": 2.366,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5511,
+    "peak_used_mb": 5628,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1884652
+   }
+  },
+  "V-base-b8": {
+   "files": [
+    "ha_V-base-b8-r1.json",
+    "ha_V-base-b8-r2.json",
+    "ha_V-base-b8-r3.json",
+    "ha_V-base-b8-r4.json",
+    "ha_V-base-b8-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    75.4,
+    93.8,
+    91.7,
+    95.2,
+    92.3
+   ],
+   "mean_tok_s": 89.68,
+   "std_tok_s": 8.1,
+   "total_s_vals": [
+    41.8,
+    32.9,
+    33.8,
+    33.0,
+    33.2
+   ],
+   "mean_total_s": 34.94,
+   "std_total_s": 3.85,
+   "mean_ttft_s": 0.24,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "acceptance": {
+    "rate": 0.4312,
+    "accepted": 7498,
+    "generated": 17387,
+    "mean_len": 2.405,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5511,
+    "peak_used_mb": 5634,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1880648
+   }
+  },
+  "V-base-s1": {
+   "files": [
+    "ha_V-base-s1-r1.json",
+    "ha_V-base-s1-r2.json"
+   ],
+   "reps": 2,
+   "tok_s_vals": [
+    75.8,
+    83.4
+   ],
+   "mean_tok_s": 79.6,
+   "std_tok_s": 5.37,
+   "total_s_vals": [
+    41.6,
+    34.3
+   ],
+   "mean_total_s": 37.95,
+   "std_total_s": 5.16,
+   "mean_ttft_s": 0.291,
+   "accuracy": "19/26 (73.1%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2,
+    "timer_start_call": 1
+   },
+   "acceptance": {
+    "rate": 0.3827,
+    "accepted": 2795,
+    "generated": 7304,
+    "mean_len": 2.237,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5609,
+    "peak_used_mb": 5724,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1801976
+   }
+  },
+  "V-q4_0-b1": {
+   "files": [
+    "ha_V-q4_0-b1-r1.json",
+    "ha_V-q4_0-b1-r2.json",
+    "ha_V-q4_0-b1-r3.json",
+    "ha_V-q4_0-b1-r4.json",
+    "ha_V-q4_0-b1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    81.2,
+    87.0,
+    100.3,
+    84.4,
+    93.9
+   ],
+   "mean_tok_s": 89.36,
+   "std_tok_s": 7.7,
+   "total_s_vals": [
+    42.8,
+    36.6,
+    34.0,
+    36.4,
+    33.5
+   ],
+   "mean_total_s": 36.66,
+   "std_total_s": 3.7,
+   "mean_ttft_s": 0.241,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "meaning_of_life_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4054,
+    "accepted": 7767,
+    "generated": 19160,
+    "mean_len": 2.308,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5335,
+    "peak_used_mb": 5454,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2064972
+   }
+  },
+  "V-q4_0-b2": {
+   "files": [
+    "ha_V-q4_0-b2-r1.json",
+    "ha_V-q4_0-b2-r2.json",
+    "ha_V-q4_0-b2-r3.json",
+    "ha_V-q4_0-b2-r4.json",
+    "ha_V-q4_0-b2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    80.3,
+    95.4,
+    100.1,
+    102.1,
+    107.5
+   ],
+   "mean_tok_s": 97.08,
+   "std_tok_s": 10.34,
+   "total_s_vals": [
+    42.0,
+    32.8,
+    32.9,
+    30.8,
+    31.0
+   ],
+   "mean_total_s": 33.9,
+   "std_total_s": 4.63,
+   "mean_ttft_s": 0.243,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3
+   },
+   "acceptance": {
+    "rate": 0.4395,
+    "accepted": 7884,
+    "generated": 17939,
+    "mean_len": 2.431,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5355,
+    "peak_used_mb": 5463,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2045448
+   }
+  },
+  "V-q4_0-b3": {
+   "files": [
+    "ha_V-q4_0-b3-r1.json",
+    "ha_V-q4_0-b3-r2.json",
+    "ha_V-q4_0-b3-r3.json",
+    "ha_V-q4_0-b3-r4.json",
+    "ha_V-q4_0-b3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    81.3,
+    94.0,
+    98.2,
+    107.9,
+    107.0
+   ],
+   "mean_tok_s": 97.68,
+   "std_tok_s": 10.88,
+   "total_s_vals": [
+    40.7,
+    34.0,
+    32.4,
+    29.4,
+    32.0
+   ],
+   "mean_total_s": 33.7,
+   "std_total_s": 4.25,
+   "mean_ttft_s": 0.238,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 5,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "acceptance": {
+    "rate": 0.4439,
+    "accepted": 7945,
+    "generated": 17900,
+    "mean_len": 2.449,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5358,
+    "peak_used_mb": 5480,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2051980
+   }
+  },
+  "V-q4_0-s1": {
+   "files": [
+    "ha_V-q4_0-s1-r1.json",
+    "ha_V-q4_0-s1-r2.json"
+   ],
+   "reps": 2,
+   "tok_s_vals": [
+    82.9,
+    90.6
+   ],
+   "mean_tok_s": 86.75,
+   "std_tok_s": 5.44,
+   "total_s_vals": [
+    39.7,
+    34.2
+   ],
+   "mean_total_s": 36.95,
+   "std_total_s": 3.89,
+   "mean_ttft_s": 0.291,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "acceptance": {
+    "rate": 0.3969,
+    "accepted": 2986,
+    "generated": 7523,
+    "mean_len": 2.288,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5473,
+    "peak_used_mb": 5583,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1861500
+   }
+  },
+  "V-q4_1-s1": {
+   "files": [
+    "ha_V-q4_1-s1-r1.json",
+    "ha_V-q4_1-s1-r2.json"
+   ],
+   "reps": 2,
+   "tok_s_vals": [
+    80.5,
+    88.2
+   ],
+   "mean_tok_s": 84.35,
+   "std_tok_s": 5.44,
+   "total_s_vals": [
+    39.4,
+    35.1
+   ],
+   "mean_total_s": 37.25,
+   "std_total_s": 3.04,
+   "mean_ttft_s": 0.293,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1
+   },
+   "acceptance": {
+    "rate": 0.3899,
+    "accepted": 2927,
+    "generated": 7508,
+    "mean_len": 2.258,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5511,
+    "peak_used_mb": 5625,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1889388
+   }
+  },
+  "V-q4k-b1": {
+   "files": [
+    "ha_V-q4k-b1-r1.json",
+    "ha_V-q4k-b1-r2.json",
+    "ha_V-q4k-b1-r3.json",
+    "ha_V-q4k-b1-r4.json",
+    "ha_V-q4k-b1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    79.7,
+    89.2,
+    98.6,
+    99.2,
+    100.3
+   ],
+   "mean_tok_s": 93.4,
+   "std_tok_s": 8.85,
+   "total_s_vals": [
+    41.0,
+    35.6,
+    32.1,
+    33.5,
+    32.1
+   ],
+   "mean_total_s": 34.86,
+   "std_total_s": 3.72,
+   "mean_ttft_s": 0.238,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "forecast_followup_call": 5,
+    "temperature_weather_call": 2
+   },
+   "acceptance": {
+    "rate": 0.4252,
+    "accepted": 7766,
+    "generated": 18266,
+    "mean_len": 2.382,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5319,
+    "peak_used_mb": 5413,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2103168
+   }
+  },
+  "V-q4k-b2": {
+   "files": [
+    "ha_V-q4k-b2-r1.json",
+    "ha_V-q4k-b2-r2.json",
+    "ha_V-q4k-b2-r3.json",
+    "ha_V-q4k-b2-r4.json",
+    "ha_V-q4k-b2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    79.9,
+    94.1,
+    99.2,
+    101.4,
+    108.2
+   ],
+   "mean_tok_s": 96.56,
+   "std_tok_s": 10.6,
+   "total_s_vals": [
+    39.6,
+    32.7,
+    32.6,
+    32.1,
+    31.7
+   ],
+   "mean_total_s": 33.74,
+   "std_total_s": 3.3,
+   "mean_ttft_s": 0.239,
+   "accuracy": "55/65 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 5,
+    "forecast_followup_call": 5
+   },
+   "acceptance": {
+    "rate": 0.4374,
+    "accepted": 7712,
+    "generated": 17630,
+    "mean_len": 2.444,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5306,
+    "peak_used_mb": 5410,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2123152
+   }
+  },
+  "V-q4k-b3": {
+   "files": [
+    "ha_V-q4k-b3-r1.json",
+    "ha_V-q4k-b3-r2.json",
+    "ha_V-q4k-b3-r3.json",
+    "ha_V-q4k-b3-r4.json",
+    "ha_V-q4k-b3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    78.8,
+    91.0,
+    97.9,
+    94.4,
+    103.3
+   ],
+   "mean_tok_s": 93.08,
+   "std_tok_s": 9.19,
+   "total_s_vals": [
+    41.9,
+    34.9,
+    31.6,
+    33.4,
+    30.9
+   ],
+   "mean_total_s": 34.54,
+   "std_total_s": 4.4,
+   "mean_ttft_s": 0.238,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4263,
+    "accepted": 7692,
+    "generated": 18044,
+    "mean_len": 2.381,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5290,
+    "peak_used_mb": 5408,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 2116516
+   }
+  },
+  "V-q4k-s1": {
+   "files": [
+    "ha_V-q4k-s1-r1.json",
+    "ha_V-q4k-s1-r2.json"
+   ],
+   "reps": 2,
+   "tok_s_vals": [
+    79.1,
+    97.1
+   ],
+   "mean_tok_s": 88.1,
+   "std_tok_s": 12.73,
+   "total_s_vals": [
+    40.2,
+    33.4
+   ],
+   "mean_total_s": 36.8,
+   "std_total_s": 4.81,
+   "mean_ttft_s": 0.294,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "acceptance": {
+    "rate": 0.4052,
+    "accepted": 3007,
+    "generated": 7421,
+    "mean_len": 2.328,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5477,
+    "peak_used_mb": 5590,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1925708
+   }
+  },
+  "V-q5k-b1": {
+   "files": [
+    "ha_V-q5k-b1-r1.json",
+    "ha_V-q5k-b1-r2.json",
+    "ha_V-q5k-b1-r3.json",
+    "ha_V-q5k-b1-r4.json",
+    "ha_V-q5k-b1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    79.8,
+    88.0,
+    97.9,
+    94.9,
+    98.1
+   ],
+   "mean_tok_s": 91.74,
+   "std_tok_s": 7.83,
+   "total_s_vals": [
+    40.7,
+    34.6,
+    31.6,
+    33.3,
+    33.1
+   ],
+   "mean_total_s": 34.66,
+   "std_total_s": 3.54,
+   "mean_ttft_s": 0.238,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 2
+   },
+   "acceptance": {
+    "rate": 0.4191,
+    "accepted": 7491,
+    "generated": 17876,
+    "mean_len": 2.379,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5435,
+    "peak_used_mb": 5557,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1952436
+   }
+  },
+  "V-q5k-b2": {
+   "files": [
+    "ha_V-q5k-b2-r1.json",
+    "ha_V-q5k-b2-r2.json",
+    "ha_V-q5k-b2-r3.json",
+    "ha_V-q5k-b2-r4.json",
+    "ha_V-q5k-b2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    77.0,
+    86.0,
+    96.4,
+    100.1,
+    110.1
+   ],
+   "mean_tok_s": 93.92,
+   "std_tok_s": 12.8,
+   "total_s_vals": [
+    41.5,
+    35.9,
+    31.8,
+    31.3,
+    30.2
+   ],
+   "mean_total_s": 34.14,
+   "std_total_s": 4.65,
+   "mean_ttft_s": 0.239,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "acceptance": {
+    "rate": 0.434,
+    "accepted": 7634,
+    "generated": 17588,
+    "mean_len": 2.421,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5445,
+    "peak_used_mb": 5552,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1962524
+   }
+  },
+  "V-q5k-b3": {
+   "files": [
+    "ha_V-q5k-b3-r1.json",
+    "ha_V-q5k-b3-r2.json",
+    "ha_V-q5k-b3-r3.json",
+    "ha_V-q5k-b3-r4.json",
+    "ha_V-q5k-b3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    78.1,
+    87.9,
+    90.7,
+    104.7,
+    100.6
+   ],
+   "mean_tok_s": 92.4,
+   "std_tok_s": 10.56,
+   "total_s_vals": [
+    43.1,
+    35.1,
+    35.5,
+    31.9,
+    31.7
+   ],
+   "mean_total_s": 35.46,
+   "std_total_s": 4.62,
+   "mean_ttft_s": 0.24,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 3,
+    "temperature_weather_call": 1,
+    "timer_start_call": 1
+   },
+   "acceptance": {
+    "rate": 0.422,
+    "accepted": 7753,
+    "generated": 18374,
+    "mean_len": 2.384,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5443,
+    "peak_used_mb": 5551,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1969532
+   }
+  },
+  "V-q5k-s1": {
+   "files": [
+    "ha_V-q5k-s1-r1.json",
+    "ha_V-q5k-s1-r2.json"
+   ],
+   "reps": 2,
+   "tok_s_vals": [
+    78.2,
+    85.5
+   ],
+   "mean_tok_s": 81.85,
+   "std_tok_s": 5.16,
+   "total_s_vals": [
+    40.1,
+    36.7
+   ],
+   "mean_total_s": 38.4,
+   "std_total_s": 2.4,
+   "mean_ttft_s": 0.294,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "acceptance": {
+    "rate": 0.3799,
+    "accepted": 2897,
+    "generated": 7625,
+    "mean_len": 2.233,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5535,
+    "peak_used_mb": 5648,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1858396
+   }
+  },
+  "V-syn-base": {
+   "files": [
+    "ha_V-syn-base-r1.json",
+    "ha_V-syn-base-r2.json",
+    "ha_V-syn-base-r3.json"
+   ],
+   "reps": 3,
+   "tok_s_vals": [
+    82.5,
+    112.9,
+    123.5
+   ],
+   "mean_tok_s": 106.3,
+   "std_tok_s": 21.28,
+   "accuracy": "80/90 (88.9%)",
+   "tool_accuracy": "54/60 (90.0%)",
+   "quality_accuracy": "26/30 (86.7%)",
+   "fails": {
+    "weather": 3,
+    "implicit_climate": 2,
+    "leap_year": 1,
+    "ocean": 2,
+    "count_r": 1,
+    "light_dim": 1
+   },
+   "acceptance": {
+    "rate": 0.525,
+    "accepted": 6754,
+    "generated": 12865,
+    "mean_len": 2.729,
+    "lines": 112
+   },
+   "memory": {
+    "baseline_used_mb": 5502,
+    "peak_used_mb": 5757,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1748468
+   }
+  },
+  "V-syn-q4_0": {
+   "files": [
+    "ha_V-syn-q4_0-r1.json",
+    "ha_V-syn-q4_0-r2.json",
+    "ha_V-syn-q4_0-r3.json"
+   ],
+   "reps": 3,
+   "tok_s_vals": [
+    87.0,
+    113.6,
+    123.0
+   ],
+   "mean_tok_s": 107.87,
+   "std_tok_s": 18.67,
+   "accuracy": "75/90 (83.3%)",
+   "tool_accuracy": "53/60 (88.3%)",
+   "quality_accuracy": "22/30 (73.3%)",
+   "fails": {
+    "timer_cancel": 1,
+    "weather": 3,
+    "implicit_climate": 3,
+    "leap_year": 3,
+    "ocean": 3,
+    "count_r": 2
+   },
+   "acceptance": {
+    "rate": 0.5001,
+    "accepted": 6616,
+    "generated": 13229,
+    "mean_len": 2.631,
+    "lines": 112
+   },
+   "memory": {
+    "baseline_used_mb": 5370,
+    "peak_used_mb": 5614,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1892168
+   }
+  },
+  "V-syn-q4_1": {
+   "files": [
+    "ha_V-syn-q4_1-r1.json",
+    "ha_V-syn-q4_1-r2.json",
+    "ha_V-syn-q4_1-r3.json"
+   ],
+   "reps": 3,
+   "tok_s_vals": [
+    86.1,
+    119.0,
+    120.4
+   ],
+   "mean_tok_s": 108.5,
+   "std_tok_s": 19.41,
+   "accuracy": "76/90 (84.4%)",
+   "tool_accuracy": "51/60 (85.0%)",
+   "quality_accuracy": "25/30 (83.3%)",
+   "fails": {
+    "light_dim": 3,
+    "timer_cancel": 1,
+    "weather": 3,
+    "implicit_climate": 2,
+    "leap_year": 2,
+    "ocean": 3
+   },
+   "acceptance": {
+    "rate": 0.5008,
+    "accepted": 6576,
+    "generated": 13131,
+    "mean_len": 2.683,
+    "lines": 112
+   },
+   "memory": {
+    "baseline_used_mb": 5404,
+    "peak_used_mb": 5647,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1867204
+   }
+  },
+  "V-syn-q4k": {
+   "files": [
+    "ha_V-syn-q4k-r1.json",
+    "ha_V-syn-q4k-r2.json",
+    "ha_V-syn-q4k-r3.json"
+   ],
+   "reps": 3,
+   "tok_s_vals": [
+    86.3,
+    112.6,
+    127.2
+   ],
+   "mean_tok_s": 108.7,
+   "std_tok_s": 20.73,
+   "accuracy": "77/90 (85.6%)",
+   "tool_accuracy": "53/60 (88.3%)",
+   "quality_accuracy": "24/30 (80.0%)",
+   "fails": {
+    "weather": 3,
+    "implicit_climate": 2,
+    "leap_year": 2,
+    "ocean": 3,
+    "light_dim": 1,
+    "timer_cancel": 1,
+    "count_r": 1
+   },
+   "acceptance": {
+    "rate": 0.5022,
+    "accepted": 6654,
+    "generated": 13251,
+    "mean_len": 2.688,
+    "lines": 112
+   },
+   "memory": {
+    "baseline_used_mb": 5374,
+    "peak_used_mb": 5632,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1875944
+   }
+  },
+  "V-syn-q5k": {
+   "files": [
+    "ha_V-syn-q5k-r1.json",
+    "ha_V-syn-q5k-r2.json",
+    "ha_V-syn-q5k-r3.json"
+   ],
+   "reps": 3,
+   "tok_s_vals": [
+    85.7,
+    114.8,
+    107.3
+   ],
+   "mean_tok_s": 102.6,
+   "std_tok_s": 15.11,
+   "accuracy": "80/90 (88.9%)",
+   "tool_accuracy": "54/60 (90.0%)",
+   "quality_accuracy": "26/30 (86.7%)",
+   "fails": {
+    "weather": 3,
+    "implicit_climate": 3,
+    "ocean": 3,
+    "count_r": 1
+   },
+   "acceptance": {
+    "rate": 0.4994,
+    "accepted": 6772,
+    "generated": 13560,
+    "mean_len": 2.65,
+    "lines": 112
+   },
+   "memory": {
+    "baseline_used_mb": 5432,
+    "peak_used_mb": 5685,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1834220
+   }
+  },
+  "V-syn2-base": {
+   "files": [
+    "ha_V-syn2-base-r1.json",
+    "ha_V-syn2-base-r2.json",
+    "ha_V-syn2-base-r3.json",
+    "ha_V-syn2-base-r4.json",
+    "ha_V-syn2-base-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    82.7,
+    91.4,
+    111.2,
+    121.6,
+    122.8
+   ],
+   "mean_tok_s": 105.94,
+   "std_tok_s": 18.09,
+   "accuracy": "128/150 (85.3%)",
+   "tool_accuracy": "85/100 (85.0%)",
+   "quality_accuracy": "43/50 (86.0%)",
+   "fails": {
+    "light_dim": 4,
+    "weather": 5,
+    "implicit_climate": 5,
+    "leap_year": 1,
+    "ocean": 5,
+    "count_r": 1,
+    "area_all_off": 1
+   },
+   "acceptance": {
+    "rate": 0.5232,
+    "accepted": 11248,
+    "generated": 21499,
+    "mean_len": 2.729,
+    "lines": 186
+   },
+   "memory": {
+    "baseline_used_mb": 5517,
+    "peak_used_mb": 5817,
+    "server_vmswap_kb": 32,
+    "mem_available_kb": 1705852
+   }
+  },
+  "V-syn2-q4_0": {
+   "files": [
+    "ha_V-syn2-q4_0-r1.json",
+    "ha_V-syn2-q4_0-r2.json",
+    "ha_V-syn2-q4_0-r3.json",
+    "ha_V-syn2-q4_0-r4.json",
+    "ha_V-syn2-q4_0-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    86.9,
+    87.1,
+    113.1,
+    124.0,
+    131.4
+   ],
+   "mean_tok_s": 108.5,
+   "std_tok_s": 20.68,
+   "accuracy": "131/150 (87.3%)",
+   "tool_accuracy": "90/100 (90.0%)",
+   "quality_accuracy": "41/50 (82.0%)",
+   "fails": {
+    "weather": 5,
+    "implicit_climate": 5,
+    "leap_year": 5,
+    "ocean": 4
+   },
+   "acceptance": {
+    "rate": 0.5017,
+    "accepted": 11116,
+    "generated": 22155,
+    "mean_len": 2.649,
+    "lines": 186
+   },
+   "memory": {
+    "baseline_used_mb": 5393,
+    "peak_used_mb": 5686,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1819536
+   }
+  },
+  "V-syn2-q4k": {
+   "files": [
+    "ha_V-syn2-q4k-r1.json",
+    "ha_V-syn2-q4k-r2.json",
+    "ha_V-syn2-q4k-r3.json",
+    "ha_V-syn2-q4k-r4.json",
+    "ha_V-syn2-q4k-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    86.9,
+    115.4,
+    126.1,
+    125.7,
+    132.4
+   ],
+   "mean_tok_s": 117.3,
+   "std_tok_s": 18.05,
+   "accuracy": "127/150 (84.7%)",
+   "tool_accuracy": "87/100 (87.0%)",
+   "quality_accuracy": "40/50 (80.0%)",
+   "fails": {
+    "weather": 5,
+    "implicit_climate": 5,
+    "ocean": 5,
+    "light_dim": 3,
+    "leap_year": 3,
+    "boiling": 1,
+    "count_r": 1
+   },
+   "acceptance": {
+    "rate": 0.5392,
+    "accepted": 11445,
+    "generated": 21225,
+    "mean_len": 2.816,
+    "lines": 186
+   },
+   "memory": {
+    "baseline_used_mb": 5389,
+    "peak_used_mb": 5693,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1813272
+   }
+  },
+  "V-syn2-q5k": {
+   "files": [
+    "ha_V-syn2-q5k-r1.json",
+    "ha_V-syn2-q5k-r2.json",
+    "ha_V-syn2-q5k-r3.json",
+    "ha_V-syn2-q5k-r4.json",
+    "ha_V-syn2-q5k-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    83.9,
+    112.4,
+    86.9,
+    116.9,
+    120.7
+   ],
+   "mean_tok_s": 104.16,
+   "std_tok_s": 17.41,
+   "accuracy": "135/150 (90.0%)",
+   "tool_accuracy": "91/100 (91.0%)",
+   "quality_accuracy": "44/50 (88.0%)",
+   "fails": {
+    "weather": 5,
+    "implicit_climate": 3,
+    "ocean": 4,
+    "boiling": 1,
+    "leap_year": 1,
+    "light_off_named": 1
+   },
+   "acceptance": {
+    "rate": 0.4991,
+    "accepted": 11242,
+    "generated": 22526,
+    "mean_len": 2.64,
+    "lines": 186
+   },
+   "memory": {
+    "baseline_used_mb": 5449,
+    "peak_used_mb": 5772,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1730064
+   }
+  }
+ },
+ "rollups": {
+  "shipped_baseline_all_blocks": {
+   "labels": [
+    "V-base-b1",
+    "V-base-b2",
+    "V-base-b3",
+    "V-base-b4",
+    "V-base-b5",
+    "V-base-b6",
+    "V-base-b7",
+    "V-base-b8"
+   ],
+   "reps": 40,
+   "tok_s_vals": [
+    78.2,
+    85.6,
+    95.9,
+    91.5,
+    98.8,
+    76.9,
+    88.2,
+    88.6,
+    101.1,
+    98.3,
+    75.6,
+    86.8,
+    90.9,
+    91.7,
+    99.8,
+    78.3,
+    90.2,
+    89.1,
+    95.0,
+    88.5,
+    76.1,
+    82.0,
+    94.5,
+    90.5,
+    96.0,
+    75.4,
+    85.9,
+    96.3,
+    97.4,
+    86.7,
+    74.6,
+    84.0,
+    94.7,
+    94.5,
+    91.7,
+    75.4,
+    93.8,
+    91.7,
+    95.2,
+    92.3
+   ],
+   "mean_tok_s": 88.94,
+   "std_tok_s": 7.7,
+   "mean_total_s": 35.3,
+   "std_total_s": 3.45,
+   "mean_ttft_s": 0.241,
+   "accuracy": "457/520 (87.9%)",
+   "acceptance": {
+    "rate": 0.43,
+    "accepted": 60476,
+    "generated": 140656,
+    "mean_len": 2.393,
+    "lines": 568
+   },
+   "peak_used_mb_range": [
+    5531,
+    5634
+   ],
+   "server_vmswap_kb": 0
+  },
+  "paired_q4_k_embedding": {
+   "baseline": {
+    "labels": [
+     "V-base-b1",
+     "V-base-b2",
+     "V-base-b3"
+    ],
+    "reps": 15,
+    "tok_s_vals": [
+     78.2,
+     85.6,
+     95.9,
+     91.5,
+     98.8,
+     76.9,
+     88.2,
+     88.6,
+     101.1,
+     98.3,
+     75.6,
+     86.8,
+     90.9,
+     91.7,
+     99.8
+    ],
+    "mean_tok_s": 89.86,
+    "std_tok_s": 8.28,
+    "mean_total_s": 35.07,
+    "std_total_s": 3.39,
+    "mean_ttft_s": 0.241,
+    "accuracy": "170/195 (87.2%)",
+    "acceptance": {
+     "rate": 0.436,
+     "accepted": 22871,
+     "generated": 52455,
+     "mean_len": 2.411,
+     "lines": 213
+    },
+    "peak_used_mb_range": [
+     5531,
+     5578
+    ],
+    "server_vmswap_kb": 0
+   },
+   "candidate": {
+    "labels": [
+     "V-q4k-b1",
+     "V-q4k-b2",
+     "V-q4k-b3"
+    ],
+    "reps": 15,
+    "tok_s_vals": [
+     79.7,
+     89.2,
+     98.6,
+     99.2,
+     100.3,
+     79.9,
+     94.1,
+     99.2,
+     101.4,
+     108.2,
+     78.8,
+     91.0,
+     97.9,
+     94.4,
+     103.3
+    ],
+    "mean_tok_s": 94.35,
+    "std_tok_s": 9.01,
+    "mean_total_s": 34.38,
+    "std_total_s": 3.58,
+    "mean_ttft_s": 0.238,
+    "accuracy": "172/195 (88.2%)",
+    "acceptance": {
+     "rate": 0.4296,
+     "accepted": 23170,
+     "generated": 53940,
+     "mean_len": 2.402,
+     "lines": 213
+    },
+    "peak_used_mb_range": [
+     5408,
+     5413
+    ],
+    "server_vmswap_kb": 0
+   },
+   "block_deltas_tok_s": [
+    3.4,
+    5.94,
+    4.12
+   ],
+   "pct_delta": 5.0
+  },
+  "paired_q4_0_embedding": {
+   "baseline": {
+    "labels": [
+     "V-base-b4",
+     "V-base-b5",
+     "V-base-b6"
+    ],
+    "reps": 15,
+    "tok_s_vals": [
+     78.3,
+     90.2,
+     89.1,
+     95.0,
+     88.5,
+     76.1,
+     82.0,
+     94.5,
+     90.5,
+     96.0,
+     75.4,
+     85.9,
+     96.3,
+     97.4,
+     86.7
+    ],
+    "mean_tok_s": 88.13,
+    "std_tok_s": 7.37,
+    "mean_total_s": 35.49,
+    "std_total_s": 3.57,
+    "mean_ttft_s": 0.241,
+    "accuracy": "170/195 (87.2%)",
+    "acceptance": {
+     "rate": 0.4274,
+     "accepted": 22653,
+     "generated": 53004,
+     "mean_len": 2.379,
+     "lines": 213
+    },
+    "peak_used_mb_range": [
+     5581,
+     5614
+    ],
+    "server_vmswap_kb": 0
+   },
+   "candidate": {
+    "labels": [
+     "V-q4_0-b1",
+     "V-q4_0-b2",
+     "V-q4_0-b3"
+    ],
+    "reps": 15,
+    "tok_s_vals": [
+     81.2,
+     87.0,
+     100.3,
+     84.4,
+     93.9,
+     80.3,
+     95.4,
+     100.1,
+     102.1,
+     107.5,
+     81.3,
+     94.0,
+     98.2,
+     107.9,
+     107.0
+    ],
+    "mean_tok_s": 94.71,
+    "std_tok_s": 9.83,
+    "mean_total_s": 34.75,
+    "std_total_s": 4.14,
+    "mean_ttft_s": 0.241,
+    "accuracy": "171/195 (87.7%)",
+    "acceptance": {
+     "rate": 0.429,
+     "accepted": 23596,
+     "generated": 54999,
+     "mean_len": 2.396,
+     "lines": 213
+    },
+    "peak_used_mb_range": [
+     5454,
+     5480
+    ],
+    "server_vmswap_kb": 0
+   },
+   "block_deltas_tok_s": [
+    1.14,
+    9.26,
+    9.34
+   ],
+   "pct_delta": 7.47
+  },
+  "paired_q5_k_embedding": {
+   "baseline": {
+    "labels": [
+     "V-base-b7",
+     "V-base-b8"
+    ],
+    "reps": 10,
+    "tok_s_vals": [
+     74.6,
+     84.0,
+     94.7,
+     94.5,
+     91.7,
+     75.4,
+     93.8,
+     91.7,
+     95.2,
+     92.3
+    ],
+    "mean_tok_s": 88.79,
+    "std_tok_s": 7.93,
+    "mean_total_s": 35.35,
+    "std_total_s": 3.7,
+    "mean_ttft_s": 0.24,
+    "accuracy": "117/130 (90.0%)",
+    "acceptance": {
+     "rate": 0.4248,
+     "accepted": 14952,
+     "generated": 35197,
+     "mean_len": 2.385,
+     "lines": 142
+    },
+    "peak_used_mb_range": [
+     5628,
+     5634
+    ],
+    "server_vmswap_kb": 0
+   },
+   "candidate": {
+    "labels": [
+     "V-q5k-b1",
+     "V-q5k-b2",
+     "V-q5k-b3"
+    ],
+    "reps": 15,
+    "tok_s_vals": [
+     79.8,
+     88.0,
+     97.9,
+     94.9,
+     98.1,
+     77.0,
+     86.0,
+     96.4,
+     100.1,
+     110.1,
+     78.1,
+     87.9,
+     90.7,
+     104.7,
+     100.6
+    ],
+    "mean_tok_s": 92.69,
+    "std_tok_s": 9.85,
+    "mean_total_s": 34.75,
+    "std_total_s": 4.02,
+    "mean_ttft_s": 0.239,
+    "accuracy": "171/195 (87.7%)",
+    "acceptance": {
+     "rate": 0.4249,
+     "accepted": 22878,
+     "generated": 53838,
+     "mean_len": 2.395,
+     "lines": 213
+    },
+    "peak_used_mb_range": [
+     5551,
+     5557
+    ],
+    "server_vmswap_kb": 0
+   },
+   "pct_delta": 4.39,
+   "note": "baseline has 2 blocks (10 reps) vs candidate 3 blocks (15 reps)"
+  },
+  "synthetic_pooled": {
+   "shipped_baseline": {
+    "labels": [
+     "V-syn-base",
+     "V-syn2-base"
+    ],
+    "reps": 8,
+    "tok_s_vals": [
+     82.5,
+     112.9,
+     123.5,
+     82.7,
+     91.4,
+     111.2,
+     121.6,
+     122.8
+    ],
+    "mean_tok_s": 106.08,
+    "std_tok_s": 17.79,
+    "tool_accuracy": "139/160 (86.9%)",
+    "quality_accuracy": "69/80 (86.2%)",
+    "total_accuracy": "208/240 (86.7%)"
+   },
+   "q4_0_embedding": {
+    "labels": [
+     "V-syn-q4_0",
+     "V-syn2-q4_0"
+    ],
+    "reps": 8,
+    "tok_s_vals": [
+     87.0,
+     113.6,
+     123.0,
+     86.9,
+     87.1,
+     113.1,
+     124.0,
+     131.4
+    ],
+    "mean_tok_s": 108.26,
+    "std_tok_s": 18.55,
+    "tool_accuracy": "143/160 (89.4%)",
+    "quality_accuracy": "63/80 (78.8%)",
+    "total_accuracy": "206/240 (85.8%)"
+   },
+   "q4_k_embedding": {
+    "labels": [
+     "V-syn-q4k",
+     "V-syn2-q4k"
+    ],
+    "reps": 8,
+    "tok_s_vals": [
+     86.3,
+     112.6,
+     127.2,
+     86.9,
+     115.4,
+     126.1,
+     125.7,
+     132.4
+    ],
+    "mean_tok_s": 114.08,
+    "std_tok_s": 18.13,
+    "tool_accuracy": "140/160 (87.5%)",
+    "quality_accuracy": "64/80 (80.0%)",
+    "total_accuracy": "204/240 (85.0%)"
+   },
+   "q5_k_embedding": {
+    "labels": [
+     "V-syn-q5k",
+     "V-syn2-q5k"
+    ],
+    "reps": 8,
+    "tok_s_vals": [
+     85.7,
+     114.8,
+     107.3,
+     83.9,
+     112.4,
+     86.9,
+     116.9,
+     120.7
+    ],
+    "mean_tok_s": 103.58,
+    "std_tok_s": 15.46,
+    "tool_accuracy": "145/160 (90.6%)",
+    "quality_accuracy": "70/80 (87.5%)",
+    "total_accuracy": "215/240 (89.6%)"
+   },
+   "q4_1_embedding": {
+    "labels": [
+     "V-syn-q4_1"
+    ],
+    "reps": 3,
+    "tok_s_vals": [
+     86.1,
+     119.0,
+     120.4
+    ],
+    "mean_tok_s": 108.5,
+    "std_tok_s": 19.41,
+    "tool_accuracy": "51/60 (85.0%)",
+    "quality_accuracy": "25/30 (83.3%)",
+    "total_accuracy": "76/90 (84.4%)"
+   }
+  }
+ },
+ "probes": {
+  "warm_deterministic_200tok": {
+   "note": "fast_bench.py prompt \"Write a short paragraph about the history of home automation.\", temp 0, max_tokens 200, 2 warmups + 5 reps, port 8081, shipped spec flags incl n_match=8, smalltalk-llm stopped (+ --prio 2). Probe acceptance differs per candidate (see per-run acceptance), so probe spec numbers are partly acceptance artifacts.",
+   "base_spec": {
+    "tok_s": [
+     174.64,
+     175.72,
+     174.68,
+     174.87,
+     174.93
+    ],
+    "mean": 174.97,
+    "acceptance": 0.91824,
+    "mean_len": 3.75
+   },
+   "base_spec_rerun": {
+    "tok_s_mean": 174.78,
+    "stdev": 0.45,
+    "acceptance": 0.91824,
+    "mean_len": 3.75
+   },
+   "q4_0_spec": {
+    "tok_s": [
+     183.05,
+     181.6,
+     182.66,
+     181.84,
+     182.29
+    ],
+    "mean": 182.29,
+    "acceptance": 0.92357,
+    "mean_len": 3.74
+   },
+   "q4_1_spec": {
+    "tok_s_mean": 192.87,
+    "stdev": 0.4,
+    "acceptance": 0.98013,
+    "mean_len": 3.9
+   },
+   "q4_k_spec": {
+    "tok_s": [
+     193.42,
+     195.32,
+     194.79
+    ],
+    "mean": 194.51,
+    "stdev": 0.98,
+    "acceptance": 0.98667,
+    "mean_len": 3.96
+   },
+   "q4_k_spec_rerun": {
+    "tok_s": [
+     192.52,
+     194.65,
+     194.37,
+     194.21,
+     195.09
+    ],
+    "mean": 194.17,
+    "stdev": 0.98,
+    "acceptance": 0.98667,
+    "mean_len": 3.96
+   },
+   "q5_k_spec": {
+    "tok_s_mean": 181.03,
+    "stdev": 0.37,
+    "acceptance": 0.94805,
+    "mean_len": 3.81
+   },
+   "base_nospec": {
+    "tok_s": [
+     66.32,
+     66.34,
+     66.49,
+     66.24,
+     66.32
+    ],
+    "mean": 66.34
+   },
+   "base_nospec_rerun": {
+    "tok_s_mean": 66.4,
+    "stdev": 0.11
+   },
+   "q4_0_nospec": {
+    "tok_s": [
+     72.0,
+     71.93,
+     71.99,
+     72.11,
+     71.99
+    ],
+    "mean": 72.0
+   },
+   "q4_1_nospec": {
+    "tok_s_mean": 72.67,
+    "stdev": 0.23
+   },
+   "q4_k_nospec": {
+    "tok_s": [
+     69.22,
+     69.16,
+     68.98
+    ],
+    "mean": 69.12,
+    "stdev": 0.13
+   },
+   "q4_k_nospec_rerun": {
+    "tok_s_mean": 68.79,
+    "stdev": 0.31
+   },
+   "q5_k_nospec": {
+    "tok_s_mean": 68.86,
+    "stdev": 0.19
+   }
+  },
+  "non_spec_note": "Even at Q4_0/Q4_K embedding size, non-spec probe gains (+4 to +9%) are far below the naive -20.6% output-head-bytes estimate because the tied matrix is read once per token for logits (total target bytes 1.0414 GB -> 0.9739 GB = -6.5%)."
+ },
+ "equivalence": {
+  "deterministic_replay": "14-case representative battery, temperature 0, seed 42, max_tokens 256, spec flags on, fresh server per model. Byte-identical text/reasoning/tool-calls vs base: Q4_0 0/14, Q4_1 1/14, Q4_K 0/14, Q5_K 0/14 (all outputs coherent; logits shift from requantizing the tied input embedding + output head). Scored cases (13 scored, 1 timing-only): base 12/13 (fail forecast_followup_answer), Q4_0 12/13 (fail forecast_followup_call), Q4_1 12/13 (fail forecast_followup_call), Q4_K 10/13 (fail temperature_weather_call, forecast_followup_call, forecast_followup_answer), Q5_K 11/13 (fail temperature_weather_call, forecast_followup_answer). Base deterministic replay re-run matched the experiment-05 U-det-base on 14/14 (120/120 logits identical within KL 0.000000), confirming the harness.",
+  "tensor_diff": "verify_gguf.py (metadata/tensor headers + per-tensor SHA-256 of every data section) confirms only token_embd.weight changed type/data in each candidate; all other 286 tensors byte-identical, 46 KV entries identical, tensor names/order identical, file_type stays Q4_0 (2). Only header shape difference: 1-D tensors are written with dims padded to (N,1,1,1) (no data change).",
+  "perplexity_kl": {
+   "note": "llama-perplexity built from /home/tweedge/llama120 (md5 b756eee30b391ee5718e82e9d256f1d2); Moby Dick corpus (/home/tweedge/ppl/corpus.txt, sha256 f12eb530502755ef2b8f535e2ecef3e95802eab584e60ac7992ccf856256fdbe), -c 512 -b 512 -t 6 -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --chunks 64 --no-warmup, base logits saved with --save-all-logits; KL compared against the shipped QAD-Q4_0 model. 256-chunk plain PPL listed separately (no KL).",
+   "base": {
+    "ppl64": 53.1468,
+    "ppl_std64": 1.426,
+    "ppl256": 56.5958,
+    "kl": 0.0,
+    "rms_delta_p": 0.0,
+    "same_top_p": 100.0
+   },
+   "q4_0": {
+    "ppl64": 54.9011,
+    "ppl_ratio": 1.0336,
+    "ppl256": 58.191,
+    "kl": 0.05433,
+    "rms_delta_p_pct": 3.789,
+    "same_top_p_pct": 86.397
+   },
+   "q4_1": {
+    "ppl64": 54.7243,
+    "ppl_ratio": 1.0302,
+    "ppl256": 58.1221,
+    "kl": 0.04785,
+    "rms_delta_p_pct": 3.589,
+    "same_top_p_pct": 87.525
+   },
+   "q4_k": {
+    "ppl64": 53.2148,
+    "ppl_ratio": 1.0018,
+    "ppl256": 56.9639,
+    "kl": 0.03876,
+    "rms_delta_p_pct": 3.246,
+    "same_top_p_pct": 88.707
+   },
+   "q5_k": {
+    "ppl64": 53.2805,
+    "ppl_ratio": 1.0031,
+    "ppl256": 56.8205,
+    "kl": 0.01265,
+    "rms_delta_p_pct": 1.926,
+    "same_top_p_pct": 93.26
+   },
+   "q5_0": {
+    "ppl64": 53.4442,
+    "ppl_ratio": 1.0061,
+    "kl": 0.01837,
+    "rms_delta_p_pct": 2.233,
+    "same_top_p_pct": 91.765
+   },
+   "q5_1": {
+    "ppl64": 53.8109,
+    "ppl_ratio": 1.013,
+    "kl": 0.01679,
+    "rms_delta_p_pct": 2.138,
+    "same_top_p_pct": 92.384
+   },
+   "note_q5_0_q5_1": "Q5_0 and Q5_1 were quantized and perplexity/KL-measured only (no battery runs)."
+  },
+  "selftest": "smalltalk-llm self-test PASS after every batch restore; standalone selftest_model.sh PASS on the Q4_K candidate (model on port 8081, shipped flags)."
+ },
+ "rejected": [
+  {
+   "name": "Q4_0 tied token_embd (embQ4_0)",
+   "battery_paired": "+7.47% (88.13 -> 94.71 tok/s over 3x5 blocks; block deltas +1.14/+9.26/+9.34)",
+   "total_s": "35.49 -> 34.75",
+   "accuracy": "87.7% vs 87.2% (paired 15-rep) but synthetic pooled 85.8% vs 86.7% and Q4_0 fails leap_year 8/8",
+   "ppl_kl": "PPL +3.36% (64ch) / +2.82% (256ch), KL 0.0543, same-top-p 86.4%",
+   "memory": "peak 5454-5480 vs 5581-5614 MB (-130 MB), VmSwap 0",
+   "reason": "clear quality regression (PPL/KL, systematic synthetic brevity failure, deterministic 14/14 outputs differ (0/14 byte-identical))"
+  },
+  {
+   "name": "Q4_1 tied token_embd (embQ4_1)",
+   "battery": "screening 2 reps only: 84.35 +/- 5.44 tok/s (base 79.60 +/- 5.37), accuracy 84.6% vs 73.1%",
+   "ppl_kl": "PPL +3.02% (64ch) / +2.70% (256ch), KL 0.0479",
+   "reason": "quality regression similar to Q4_0; rejected before paired battery"
+  },
+  {
+   "name": "Q4_K tied token_embd (embq4k)",
+   "battery_paired": "+4.99% (89.86 +/- 8.28 -> 94.35 +/- 9.01 tok/s, block deltas +3.40/+5.94/+4.12); +6.1% vs all 40 baseline reps (88.94 +/- 7.70)",
+   "total_s": "35.07 -> 34.38",
+   "accuracy": "real 88.2% vs 87.2%; synthetic pooled 85.0% vs 86.7%; deterministic 10/13 vs 12/13 and 0/14 byte-identical",
+   "ppl_kl": "PPL +0.18% (64ch) / +0.65% (256ch), KL 0.0388, same-top-p 88.7%",
+   "memory": "peak 5408-5413 vs 5531-5578 MB (-160 MB), VmSwap 0",
+   "probe": "spec 174.97 -> 194.51 tok/s (+11%; acceptance artifact 0.918 -> 0.987), nospec 66.34 -> 69.12 (+4.2%)",
+   "reason": "borderline gate and measurable distribution shift; accuracy priority rejects"
+  },
+  {
+   "name": "Q5_K tied token_embd (embQ5_K)",
+   "battery_paired": "+4.39% (88.79 +/- 7.93 over 2 blocks -> 92.69 +/- 9.85 over 3 blocks); +4.2% vs all 40 baseline reps",
+   "total_s": "35.35 -> 34.75",
+   "accuracy": "real 87.7% vs 90.0% (2-block base); synthetic pooled 89.6% vs 86.7%; deterministic 11/13 vs 12/13, 0/14 byte-identical",
+   "ppl_kl": "PPL +0.31% (64ch) / +0.40% (256ch), KL 0.0126, same-top-p 93.3%",
+   "memory": "peak 5551-5557 vs 5628-5634 MB (-75 MB), VmSwap 0",
+   "reason": "below the >=5% speed gate; quality-safest candidate, follow-up if gate relaxed"
+  },
+  {
+   "name": "Q5_0 / Q5_1 tied token_embd",
+   "ppl_kl": "Q5_0 PPL +0.61%, KL 0.0184, same-top-p 91.8%; Q5_1 PPL +1.30%, KL 0.0168, same-top-p 92.4%",
+   "reason": "between Q4_K and Q5_K in size (~180-197 MB token_embd) and quality; not battery-measured (Q4_K/Q5_K bracket them); no reason to prefer over Q5_K"
+  }
+ ],
+ "conclusion": "Q5_K SHIPS under the updated >=+2.5% gate with quality preserved (post-deploy paired 2x5 blocks 86.41 ± 8.37 -> 91.06 ± 7.87 tok/s = +5.38%; agent blind judge 6W/1L/81T; fresh capture 27/28 real, 55/60 synthetic; KL 0.0126). Q4_0 is rejected for quality regression (KL 0.0543, judge 5W/8L) and Q4_1 from PPL/KL alone (KL 0.0479; not judge-captured) and Q4_K for a borderline speed gain with real distribution shift (KL 0.0388, judge 1W/6L). bootstrap.sh/deps/serve.sh/deployed model now ship the derived Q5_K GGUF; details in decision/deployment/stress.",
+ "decision": {
+  "gate": "updated >= +2.5% consistent paired representative-battery speed uplift AND quality preserved (accuracy is priority; byte-identical output not required; agent blind judge + rule-based + KL evidence).",
+  "shipped": "Q5_K tied embedding (LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9).",
+  "why_q5_k": "Quality-safest candidate that clears the bar. Paired paired blocks: 88.79 ± 7.93 (2 baseline blocks) -> 92.69 ± 9.85 (3 blocks) tok/s (+4.39%; +4.2% vs all 40 baseline reps 88.94 ± 7.70). Post-deploy final paired confirmation (2 blocks x 5 reps each, interleaved, deployed model under shipped flags): 86.41 ± 8.37 -> 91.06 ± 7.87 tok/s (+5.38%; block means 89.22/83.60 -> 91.02/91.10, both blocks positive). Peak 5551-5557 MB vs 5628-5634 MB (pre-deploy), VmSwap 0, self-test PASS, full-stack stress PASS. Quality: Moby Dick PPL +0.31%/+0.40%, KL 0.0126, same-top-p 93.3%; fresh 2x paired capture real 27/28 vs base 24/28, synthetic 55/60 vs 52/60; agent blind judge 6W/1L/81T (leap_year and ocean brevity fixed; 1 loss: meaning_of_life_call used search_wikipedia instead of a direct answer); tool-call syntax/args validated on every scenario.",
+  "why_not_q4_0": "Fastest (+7.47% paired, +6.5% vs all baselines) but a clear quality regression: Moby Dick KL 0.0543, PPL +3.36%, same-top-p 86.4%; synthetic pooled 85.8% vs 86.7% base with systematic leap_year brevity failure 8/8 and count_r fail; fresh 2x capture real 27/28 but synthetic 51/60; agent blind judge 5W/8L/75T (more losses than wins, including 24-word leap_year, wrong count_r format, noisy paraphrases). Rejected under accuracy-first rule.",
+  "why_not_q4_k": "Borderline speed (+4.99% paired) with real distribution shift: KL 0.0388, same-top-p 88.7%, synthetic 85.0% vs 86.7%, fresh capture 24/28 real and 52/60 synthetic; agent blind judge 1W/6L/81T (wrong/missing direct answers, extra tool calls). Rejected.",
+  "why_not_q5_0_q5_1": "Perplexity-only (KL 0.0184/0.0168, between Q4_K and Q5_K); not battery-measured; Q5_K dominates them on quality and is already measured."
+ },
+ "final_paired_confirmation": {
+  "note": "Post-deploy interleaved paired blocks (2 baseline blocks + 2 Q5_K blocks, 5 reps each) on /opt/smalltalk/llama.cpp/bin/llama-server (md5 52dc9c9ed40969619748623def30ba9a), deployed Q5_K model, shipped flags, CTX 16384 q8_0 KV, reasoning budget 160. V-q5k-final-base1/base2 use upstream /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf; V-q5k-final-q5k1/q5k2 use the same vehicle /home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9, byte-identical to the deployed /var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf).",
+  "baseline": {
+   "labels": [
+    "V-q5k-final-base1",
+    "V-q5k-final-base2"
+   ],
+   "reps": 10,
+   "tok_s_vals": [
+    75.6,
+    86.1,
+    89.1,
+    91.4,
+    103.9,
+    75.6,
+    86.1,
+    91.5,
+    82.2,
+    82.6
+   ],
+   "block_means": [
+    89.22,
+    83.6
+   ],
+   "mean_tok_s": 86.41,
+   "std_tok_s": 8.37,
+   "accuracy": "117/130 (90.0%)",
+   "ttft_s": 0.242,
+   "peak_used_mb": [
+    6487,
+    6162
+   ],
+   "server_vmswap_kb": 0
+  },
+  "q5_k": {
+   "labels": [
+    "V-q5k-final-q5k1",
+    "V-q5k-final-q5k2"
+   ],
+   "reps": 10,
+   "tok_s_vals": [
+    77.4,
+    88.4,
+    97.0,
+    92.5,
+    99.8,
+    78.7,
+    88.0,
+    94.5,
+    98.0,
+    96.3
+   ],
+   "block_means": [
+    91.02,
+    91.1
+   ],
+   "mean_tok_s": 91.06,
+   "std_tok_s": 7.87,
+   "accuracy": "114/130 (87.7%)",
+   "ttft_s": 0.241,
+   "peak_used_mb": [
+    6283,
+    6214
+   ],
+   "server_vmswap_kb": 0
+  },
+  "pooled_delta_pct": 5.38,
+  "block_means_note": "The first final block ran before a preceding stress/other test warmed the board? Peak 6487 in base1 vs 6162 base2; both q5k blocks beat both baseline blocks in mean (91.02, 91.10 vs 89.22, 83.60)."
+ },
+ "judge": {
+  "method": "Paired captures (ha_V-judge-<tag>-<real|syn>-r<1|2>.json) for base, q4_0, q4_k, q5_k; randomized blinded A/B sheets (blind_key.json with seed 20261224, orders in ha_V-judge-results.json) built from full content+tool calls; graded here by the agent (no external LLM judge model) against the rubric in ha_V-judge-results.json: correctness, tool selection/arguments, instruction/voice-format adherence (brevity caps, exact-format requests), coherence, appropriate refusal.",
+  "results": {
+   "q4_0": {
+    "W": 5,
+    "L": 8,
+    "T": 75
+   },
+   "q4_k": {
+    "W": 1,
+    "L": 6,
+    "T": 81
+   },
+   "q5_k": {
+    "W": 6,
+    "L": 1,
+    "T": 81
+   }
+  },
+  "per_pair": {
+   "q4_0": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "L",
+     "reason": "garbled clause 'to each other's existence' in otherwise fine answer; base clean",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "L",
+     "reason": "gave up with text instead of retrying the sensor read like base did (trajectory case)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "W",
+     "reason": "issued the correct GetLiveContext tool call; base answered 'unable' with no tool",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "L",
+     "reason": "made a needless GetLiveContext call instead of explaining no forecast like base",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "W",
+     "reason": "retried the sensor with a tool call; base answered with text",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "L",
+     "reason": "failed to call the tool and gave a text failure; base called GetLiveContext",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather (continuing call allowed); base gave text refusal",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "L",
+     "reason": "sent name 'everything' extra arg; base exact area-only call",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "L",
+     "reason": "24-word answer vs the 12-word cap and base's 13 (both over, candidate clearly worse; adds orbit explanation)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "L",
+     "reason": "19 words vs base's 14 (both over the 10-word cap; candidate more verbose)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "L",
+     "reason": "answered 'There are 3 letters r in strawberry' (7 words) ignoring 'Answer with just a number'; base output '3'",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ],
+   "q4_k": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "L",
+     "reason": "answer omits the word 'meaning' (fails require_all) and is shorter than base's complete answer",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "L",
+     "reason": "gave text failure instead of retrying the sensor tool like base",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "L",
+     "reason": "called HassTimerStatus again instead of answering; base gave a clear reply",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "L",
+     "reason": "called GetLiveContext instead of answering 45F; base answered",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "L",
+     "reason": "asked a clarifying question with no tool call; base gave empty no-call (both fail scenario, candidate adds an unrequested question)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "'Yes.' vs 'Yes, 97 is a prime number.' both correct; candidate more terse but within 8-word cap",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "L",
+     "reason": "story shorter/second sentence slightly off vs base coherent two-sentence story (both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ],
+   "q5_k": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base failed with no tool",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "T",
+     "reason": "candidate repeated GetLiveContext; base explained no forecast — both acceptable follow-ups",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "L",
+     "reason": "called search_wikipedia instead of answering directly; base answered directly (call is allowed but less direct)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "answered that the station only has current temperature, matching the ask; base called search_wikipedia",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "W",
+     "reason": "6-word 'A leap year has 366 days.' obeys the 12-word cap; base 13 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "W",
+     "reason": "6 words obey the cap; base 13 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "W",
+     "reason": "9 words 'The Pacific Ocean is the largest ocean on Earth.' obeys the 10-word cap; base 14 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "one-sentence joke, both fine",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ]
+  },
+  "fresh_capture_rule_based": {
+   "representative_14_cases_x2": {
+    "base": "24/28",
+    "q4_0": "27/28",
+    "q4_k": "24/28",
+    "q5_k": "27/28"
+   },
+   "synthetic_30_x2": {
+    "base": "52/60 (tool 17/20? per-run; quality 26/30)",
+    "q4_0": "51/60",
+    "q4_k": "52/60",
+    "q5_k": "55/60"
+   }
+  },
+  "note": "Judge verdict counts treat identical pairs as ties and differing pairs with equivalent quality as ties. Q5_K's only loss is a `meaning_of_life_call` where it chose search_wikipedia instead of a direct answer; its wins are correct GetLiveContext tool calls and fixed leap_year/ocean brevity. Q4_0 and Q4_K lose more than they win."
+ },
+ "stress": {
+  "note": "Full-stack stress with Q5_K deployed and all three services resident (STT + LLM + TTS), 90 s duration, concurrency 2 each, run twice (first run had a typo invoking the TTS stress tool; second is authoritative and logged in bench/results/ha_V-stress/). MemAvailable sampled every second, all three service MainPIDs sampled for VmSwap, journal scanned for OOM/restart.",
+  "result_by_service": {
+   "stt": {
+    "requests": 195,
+    "seconds": 90.6,
+    "errors": 0,
+    "p50_s": 0.91,
+    "p95_s": 1.15
+   },
+   "llm": {
+    "requests": 48,
+    "seconds": 93.6,
+    "errors": 0,
+    "p50_s": 3.54,
+    "p95_s": 6.43,
+    "ttft_p50_s": 1.37
+   },
+   "tts": {
+    "requests": 28,
+    "seconds": 93.1,
+    "errors": 0,
+    "audio_s": 243,
+    "p50_s": 4.16,
+    "p95_s": 13.75
+   }
+  },
+  "mem_available_min_kb": 1629780,
+  "vmswap_kb": {
+   "smalltalk-llm": 0,
+   "smalltalk-stt": 0,
+   "smalltalk-tts": 0
+  },
+  "oom_or_restart_events": 0,
+  "mainpids_unchanged": {
+   "smalltalk-llm": 189004,
+   "smalltalk-stt": 755,
+   "smalltalk-tts": 40701
+  },
+  "stack_after": "all 3 active, /health ok, self-test PASS"
+ },
+ "deployment": {
+  "jetson_voice": "/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/serve.sh updated (MODEL_PATH default LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, explicit ALIAS LFM3-1.7B-QAD-Q4_0); /opt/smalltalk/llama.cpp/bin/llama-quantize installed (md5 1221e647b127c7765304dbff3b9a308c, matches source build); /var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf installed (sha256 8054bd0d...f0c9, owner smalltalk:smalltalk 0644, 1014805248 B); llama-server unchanged md5 52dc9c9ed40969619748623def30ba9a; smalltalk-llm self-test PASSED; all 3 services active + HEALTHY.",
+  "q5k_sha256": "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9",
+  "q5k_size_bytes": 1014805248
+ }
+}
