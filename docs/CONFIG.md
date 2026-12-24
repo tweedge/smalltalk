@@ -29,9 +29,9 @@ Restart the matching service after editing an env file.
 `/etc/smalltalk/llm.env` is read by `smalltalk-llm.service`. Defaults come from `services/2-llm-llama.cpp-smalltalk-managed/serve.sh`:
 
 - `PORT=8080`, `HOST=0.0.0.0`: OpenAI-compatible HTTP listen address.
-- `MODEL_PATH=/var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0.gguf`: target model.
+- `MODEL_PATH=/var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf`: target model (derived at bootstrap from the pinned upstream `LFM3-1.7B-QAD-Q4_0.gguf` by requantizing only its tied `token_embd.weight` from Q6_K to Q5_K; all other tensors are byte-identical).
 - `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DSpark-Q8_0.gguf`: matched DSpark drafter; must stay paired with the target model.
-- `ALIAS`: model id returned by `/v1/models`; defaults to the basename of `MODEL_PATH` without `.gguf` (`LFM3-1.7B-QAD-Q4_0`).
+- `ALIAS=LFM3-1.7B-QAD-Q4_0`: model id returned by `/v1/models` and accepted by requests. It stays `LFM3-1.7B-QAD-Q4_0` even though the target file is the derived `-embQ5_K` GGUF, so Home Assistant and existing clients do not change.
 - `CTX=16384`: context ceiling in tokens.
 - `REASONING_BUDGET=160`: cap on LFM3's thinking pass. `0` or `off` disables thinking; the shipped value keeps the wrap-up inside a voice-length answer.
 - `REASONING_BUDGET_MESSAGE`: wrap-up text injected when the reasoning budget force-closes thinking. Required; do not remove.

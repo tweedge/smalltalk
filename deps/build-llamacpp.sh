@@ -7,7 +7,9 @@
 # backport patch. v0.9.0 was the first tag with LFM3 support (#31252, needs
 # >= b11960) and the LFM3 spec-decode plumbing (#31598).
 # This is the build validated by the smalltalk self-test/bench for the shipped
-# LFM3-1.7B configuration.
+# LFM3-1.7B configuration. llama-quantize is built alongside llama-server:
+# bootstrap.sh derives the shipped target GGUF from the official QAD-Q4_0 file
+# by requantizing only its tied token embedding/output head (Q6_K -> Q5_K).
 # Flags mirror the original Dockerfile: FA_ALL_QUANTS + GRAPHS on, GGML_CUDA_NO_VMM=ON
 # (Jetson iGPU VMM crash workaround, llama.cpp #29142).
 #
@@ -88,12 +90,13 @@ cmake -S . -B build \
     -DLLAMA_BUILD_EXAMPLES=OFF \
     -DLLAMA_BUILD_TOOLS=ON \
     -DBUILD_SHARED_LIBS=OFF
-cmake --build build --parallel "${JOBS}" --target llama-server
+cmake --build build --parallel "${JOBS}" --target llama-server llama-quantize
 
-# Install just the server (cmake --install would try to ship unbuilt side
-# targets like batched-bench and fail).
+# Install just the server and quantizer (cmake --install would try to ship
+# unbuilt side targets like batched-bench and fail).
 mkdir -p "${PREFIX}/bin"
 cp -f build/bin/llama-server "${PREFIX}/bin/"
+cp -f build/bin/llama-quantize "${PREFIX}/bin/"
 
-echo "OK: ${PREFIX}/bin/llama-server"
+echo "OK: ${PREFIX}/bin/llama-server, ${PREFIX}/bin/llama-quantize"
 "${PREFIX}/bin/llama-server" --version | head -2

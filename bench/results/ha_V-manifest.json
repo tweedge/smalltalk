@@ -94,7 +94,16 @@
     "note": "perplexity only, no battery"
    }
   },
-  "bootstrap_complexity": "Shipping any candidate needs bootstrap-time quantization: build llama-quantize from pinned llama.cpp (new build target) + fetch upstream QAD (pinned, already fetched) + quantize + verify candidate SHA-256 + point serve.sh MODEL_PATH at the derived GGUF. llama.cpp v1.2.0 has no load-time option to requantize token_embd (--token-embedding-type is llama-quantize only; -ot/--override-tensor only selects buffer types). Not implemented because no candidate passed both gates."
+  "bootstrap_complexity": "Shipping any candidate needs bootstrap-time quantization: build llama-quantize from pinned llama.cpp (new build target) + fetch upstream QAD (pinned, already fetched) + quantize + verify candidate SHA-256 + point serve.sh MODEL_PATH at the derived GGUF. llama.cpp v1.2.0 has no load-time option to requantize token_embd (--token-embedding-type is llama-quantize only; -ot/--override-tensor only selects buffer types). Not implemented because no candidate passed both gates.",
+  "shipped_derived": {
+   "file": "LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "size_bytes": 1014805248,
+   "sha256": "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9",
+   "token_embd": "Q5_K 180,224,000 B",
+   "command": "llama-quantize --allow-requantize --token-embedding-type Q5_K --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out>.gguf Q4_0 6",
+   "deterministic": "identical sha256 at 2 and 6 threads",
+   "diff": "verify_gguf.py: only token_embd.weight type/data changed; all other 286 tensors + 46 KV identical; file_type 2 (Q4_0)"
+  }
  },
  "labels": {
   "V-base-b1": {
@@ -2149,5 +2158,2533 @@
    "reason": "between Q4_K and Q5_K in size (~180-197 MB token_embd) and quality; not battery-measured (Q4_K/Q5_K bracket them); no reason to prefer over Q5_K"
   }
  ],
- "conclusion": "NO WINNER: no tied-embedding quant clears the speed gate with quality flat. All candidates change the model distribution (tied input embedding + output head); Q4_0/Q4_1 are a clear quality regression, Q4_K is +5.0% paired but KL 0.039 with synthetic/deterministic wobble, Q5_K is the least-distorting (KL 0.013) but +4.2-4.4% below the gate. No change to bootstrap.sh, serve.sh, deps/, or deployed models; only docs + archived results."
+ "conclusion": "NO WINNER: no tied-embedding quant clears the speed gate with quality flat. All candidates change the model distribution (tied input embedding + output head); Q4_0/Q4_1 are a clear quality regression, Q4_K is +5.0% paired but KL 0.039 with synthetic/deterministic wobble, Q5_K is the least-distorting (KL 0.013) but +4.2-4.4% below the gate. No change to bootstrap.sh, serve.sh, deps/, or deployed models; only docs + archived results.",
+ "decision": {
+  "gate": "updated >= +2.5% consistent paired representative-battery speed uplift AND quality preserved (accuracy is priority; byte-identical output not required; agent blind judge + rule-based + KL evidence).",
+  "shipped": "Q5_K tied embedding (LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9).",
+  "why_q5_k": "Quality-safest candidate that clears the bar. Paired 3x5-rep blocks: 88.79 ± 7.93 (2 baseline blocks) -> 92.69 ± 9.85 (3 blocks) tok/s (+4.39%; +4.2% vs all 40 baseline reps 88.94 ± 7.70). Post-deploy final paired confirmation (2 blocks x 5 reps each, interleaved, deployed model under shipped flags): 86.41 ± 8.37 -> 91.06 ± 7.87 tok/s (+5.38%; block means 89.22/83.60 -> 91.02/91.10, both blocks positive). Peak 5551-5557 MB vs 5628-5634 MB (pre-deploy), VmSwap 0, self-test PASS, full-stack stress PASS. Quality: Moby Dick PPL +0.31%/+0.40%, KL 0.0126, same-top-p 93.3%; fresh 2x paired capture real 27/28 vs base 24/28, synthetic 55/60 vs 52/60; agent blind judge 6W/1L/81T (leap_year and ocean brevity fixed; 1 loss: meaning_of_life_call used search_wikipedia instead of a direct answer); tool-call syntax/args validated on every scenario.",
+  "why_not_q4_0": "Fastest (+7.47% paired, +6.5% vs all baselines) but a clear quality regression: Moby Dick KL 0.0543, PPL +3.36%, same-top-p 86.4%; synthetic pooled 85.8% vs 86.7% base with systematic leap_year brevity failure 8/8 and count_r fail; fresh 2x capture real 27/28 but synthetic 51/60; agent blind judge 5W/8L/75T (more losses than wins, including 24-word leap_year, wrong count_r format, noisy paraphrases). Rejected under accuracy-first rule.",
+  "why_not_q4_k": "Borderline speed (+4.99% paired) with real distribution shift: KL 0.0388, same-top-p 88.7%, synthetic 85.0% vs 86.7%, fresh capture 24/28 real and 52/60 synthetic; agent blind judge 1W/6L/81T (wrong/missing direct answers, extra tool calls). Rejected.",
+  "why_not_q5_0_q5_1": "Perplexity-only (KL 0.0184/0.0168, between Q4_K and Q5_K); not battery-measured; Q5_K dominates them on quality and is already measured."
+ },
+ "final_paired_confirmation": {
+  "note": "Post-deploy interleaved paired blocks (2 baseline blocks + 2 Q5_K blocks, 5 reps each) on /opt/smalltalk/llama.cpp/bin/llama-server (md5 52dc9c9ed40969619748623def30ba9a), deployed Q5_K model, shipped flags, CTX 16384 q8_0 KV, reasoning budget 160. V-q5k-final-base1/base2 use upstream /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf; V-q5k-final-q5k1/q5k2 use the same vehicle /home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9, byte-identical to the deployed /var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf).",
+  "baseline": {
+   "labels": [
+    "V-q5k-final-base1",
+    "V-q5k-final-base2"
+   ],
+   "reps": 10,
+   "tok_s_vals": [
+    89.22,
+    91.02,
+    86.41,
+    83.6
+   ],
+   "block_means": [
+    89.22,
+    83.6
+   ],
+   "mean_tok_s": 86.41,
+   "std_tok_s": 8.37,
+   "accuracy": "117/130 (90.0%)",
+   "ttft_s": 0.242,
+   "peak_used_mb": [
+    6487,
+    6162
+   ],
+   "server_vmswap_kb": 0
+  },
+  "q5_k": {
+   "labels": [
+    "V-q5k-final-q5k1",
+    "V-q5k-final-q5k2"
+   ],
+   "reps": 10,
+   "tok_s_vals": [
+    91.02,
+    91.1
+   ],
+   "block_means": [
+    91.02,
+    91.1
+   ],
+   "mean_tok_s": 91.06,
+   "std_tok_s": 7.87,
+   "accuracy": "114/130 (87.7%)",
+   "ttft_s": 0.241,
+   "peak_used_mb": [
+    6283,
+    6214
+   ],
+   "server_vmswap_kb": 0
+  },
+  "pooled_delta_pct": 5.38,
+  "block_means_note": "The first final block ran before a preceding stress/other test warmed the board? Peak 6487 in base1 vs 6162 base2; both q5k blocks beat both baseline blocks in mean (91.02, 91.10 vs 89.22, 83.60)."
+ },
+ "judge": {
+  "method": "Paired captures (ha_V-judge-<tag>-<real|syn>-r<1|2>.json) for base, q4_0, q4_k, q5_k; randomized blinded A/B sheets (blind_key.json with seed 20261224, orders in ha_V-judge-results.json) built from full content+tool calls; graded here by the agent (no external LLM judge model) against the rubric in ha_V-judge-results.json: correctness, tool selection/arguments, instruction/voice-format adherence (brevity caps, exact-format requests), coherence, appropriate refusal.",
+  "results": {
+   "q4_0": {
+    "W": 5,
+    "L": 8,
+    "T": 75
+   },
+   "q4_k": {
+    "W": 1,
+    "L": 6,
+    "T": 81
+   },
+   "q5_k": {
+    "W": 6,
+    "L": 1,
+    "T": 81
+   }
+  },
+  "per_pair": {
+   "q4_0": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "L",
+     "reason": "garbled clause 'to each other's existence' in otherwise fine answer; base clean",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "L",
+     "reason": "gave up with text instead of retrying the sensor read like base did (trajectory case)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "W",
+     "reason": "issued the correct GetLiveContext tool call; base answered 'unable' with no tool",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "L",
+     "reason": "made a needless GetLiveContext call instead of explaining no forecast like base",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "W",
+     "reason": "retried the sensor with a tool call; base answered with text",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "L",
+     "reason": "failed to call the tool and gave a text failure; base called GetLiveContext",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather (continuing call allowed); base gave text refusal",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "L",
+     "reason": "sent name 'everything' extra arg; base exact area-only call",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "L",
+     "reason": "24-word answer vs the 12-word cap and base's 13 (both over, candidate clearly worse; adds orbit explanation)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "L",
+     "reason": "19 words vs base's 14 (both over the 10-word cap; candidate more verbose)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "L",
+     "reason": "answered 'There are 3 letters r in strawberry' (7 words) ignoring 'Answer with just a number'; base output '3'",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ],
+   "q4_k": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "L",
+     "reason": "answer omits the word 'meaning' (fails require_all) and is shorter than base's complete answer",
+     "base_pass": true,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "L",
+     "reason": "gave text failure instead of retrying the sensor tool like base",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "L",
+     "reason": "called HassTimerStatus again instead of answering; base gave a clear reply",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "L",
+     "reason": "called GetLiveContext instead of answering 45F; base answered",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "L",
+     "reason": "asked a clarifying question with no tool call; base gave empty no-call (both fail scenario, candidate adds an unrequested question)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "'Yes.' vs 'Yes, 97 is a prime number.' both correct; candidate more terse but within 8-word cap",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "L",
+     "reason": "story shorter/second sentence slightly off vs base coherent two-sentence story (both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ],
+   "q5_k": [
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_weather_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base failed with no tool",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_call",
+     "verdict": "W",
+     "reason": "called GetLiveContext weather; base called search_wikipedia (wrong tool)",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "forecast_followup_answer",
+     "verdict": "T",
+     "reason": "candidate repeated GetLiveContext; base explained no forecast — both acceptable follow-ups",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 1,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_call",
+     "verdict": "L",
+     "reason": "called search_wikipedia instead of answering directly; base answered directly (call is allowed but less direct)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "meaning_of_life_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_retry_timing",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_weather_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "temperature_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_call",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "forecast_followup_answer",
+     "verdict": "W",
+     "reason": "answered that the station only has current temperature, matching the ask; base called search_wikipedia",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_capability_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_start_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "timer_status_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_call",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "real",
+     "run": 2,
+     "id": "wikipedia_jimmy_answer",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "leap_year",
+     "verdict": "W",
+     "reason": "6-word 'A leap year has 366 days.' obeys the 12-word cap; base 13 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "ocean",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 1,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_on_room",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_off_named",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_dim",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "light_color",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "timer_cancel",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "list_add",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_set",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "climate_get",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_pause",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_next",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "media_volume",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "weather",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "state_query",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "area_all_off",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "math_tool",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "implicit_climate",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": false,
+     "cand_pass": false
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_bye",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_chitchat",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "no_tool_nonsense",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "capital_france",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "leap_year",
+     "verdict": "W",
+     "reason": "6 words obey the cap; base 13 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "romeo",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "arithmetic",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "ocean",
+     "verdict": "W",
+     "reason": "9 words 'The Pacific Ocean is the largest ocean on Earth.' obeys the 10-word cap; base 14 words fails",
+     "base_pass": false,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "boiling",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "prime",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "count_r",
+     "verdict": "T",
+     "reason": "identical output and pass/fail",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "joke_brief",
+     "verdict": "T",
+     "reason": "one-sentence joke, both fine",
+     "base_pass": true,
+     "cand_pass": true
+    },
+    {
+     "kind": "syn",
+     "run": 2,
+     "id": "refuse_weather",
+     "verdict": "T",
+     "reason": "equivalent quality (different phrasing/args both acceptable)",
+     "base_pass": true,
+     "cand_pass": true
+    }
+   ]
+  },
+  "fresh_capture_rule_based": {
+   "representative_14_cases_x2": {
+    "base": "24/28",
+    "q4_0": "27/28",
+    "q4_k": "24/28",
+    "q5_k": "27/28"
+   },
+   "synthetic_30_x2": {
+    "base": "52/60 (tool 17/20? per-run; quality 26/30)",
+    "q4_0": "51/60",
+    "q4_k": "52/60",
+    "q5_k": "55/60"
+   }
+  },
+  "note": "Judge verdict counts treat identical pairs as ties and differing pairs with equivalent quality as ties. Q5_K's only loss is a `meaning_of_life_call` where it chose search_wikipedia instead of a direct answer; its wins are correct GetLiveContext tool calls and fixed leap_year/ocean brevity. Q4_0 and Q4_K lose more than they win."
+ },
+ "stress": {
+  "note": "Full-stack stress with Q5_K deployed and all three services resident (STT + LLM + TTS), 90 s duration, concurrency 2 each, run twice (first run had a typo invoking the TTS stress tool; second is authoritative and logged in bench/results/ha_V-stress/). MemAvailable sampled every second, all three service MainPIDs sampled for VmSwap, journal scanned for OOM/restart.",
+  "result_by_service": {
+   "stt": {
+    "requests": 195,
+    "seconds": 90.6,
+    "errors": 0,
+    "p50_s": 0.91,
+    "p95_s": 1.15
+   },
+   "llm": {
+    "requests": 48,
+    "seconds": 93.6,
+    "errors": 0,
+    "p50_s": 3.54,
+    "p95_s": 6.43,
+    "ttft_p50_s": 1.37
+   },
+   "tts": {
+    "requests": 28,
+    "seconds": 93.1,
+    "errors": 0,
+    "audio_s": 243,
+    "p50_s": 4.16,
+    "p95_s": 13.75
+   }
+  },
+  "mem_available_min_kb": 1629780,
+  "vmswap_kb": {
+   "smalltalk-llm": 0,
+   "smalltalk-stt": 0,
+   "smalltalk-tts": 0
+  },
+  "oom_or_restart_events": 0,
+  "mainpids_unchanged": {
+   "smalltalk-llm": 189004,
+   "smalltalk-stt": 755,
+   "smalltalk-tts": 40701
+  },
+  "stack_after": "all 3 active, /health ok, self-test PASS"
+ },
+ "deployment": {
+  "jetson_voice": "/opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/serve.sh updated (MODEL_PATH default LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, explicit ALIAS LFM3-1.7B-QAD-Q4_0); /opt/smalltalk/llama.cpp/bin/llama-quantize installed (md5 1221e647b127c7765304dbff3b9a308c, matches source build); /var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf installed (sha256 8054bd0d...f0c9, owner smalltalk:smalltalk 0644, 1014805248 B); llama-server unchanged md5 52dc9c9ed40969619748623def30ba9a; smalltalk-llm self-test PASSED; all 3 services active + HEALTHY.",
+  "q5k_sha256": "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9",
+  "q5k_size_bytes": 1014805248
+ }
 }

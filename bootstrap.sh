@@ -14,9 +14,10 @@
 # mode set to MAXN_SUPER (clocks boost under load, scale down at idle —
 # nothing is pinned).
 #
-# There is one shipped LLM configuration (LFM3-1.7B QAD-Q4_0 + its DSpark-Q8_0
-# drafter, draft-dspark + ngram-mod speculation). No profile switch: a single
-# option is simpler to run and maintain, and it is the best fit measured today.
+# There is one shipped LLM configuration (LFM3-1.7B QAD-Q4_0 with a derived
+# Q5_K tied embedding/output head + its DSpark-Q8_0 drafter, draft-dspark +
+# ngram-mod speculation). No profile switch: a single option is simpler to run
+# and maintain, and it is the best fit measured today.
 #
 # Usage:  sudo ./bootstrap.sh [--skip-build] [--no-reboot] [--force-jobs]
 #   --skip-build   reuse wheels/binaries already in /opt/smalltalk/cache
@@ -134,6 +135,7 @@ fi
 
 ORT_WHEEL="$(ls -t "${CACHE_DIR}"/onnxruntime_gpu-*.whl | head -1)" || die "no onnxruntime wheel in ${CACHE_DIR}"
 [ -x "${INSTALL_ROOT}/llama.cpp/bin/llama-server" ] || die "llama-server missing (build first)"
+[ -x "${INSTALL_ROOT}/llama.cpp/bin/llama-quantize" ] || die "llama-quantize missing (build first)"
 [ -x "${INSTALL_ROOT}/whisper.cpp/bin/whisper-server" ] || die "whisper-server missing (build first)"
 echo "  onnxruntime wheel: $(basename "${ORT_WHEEL}")"
 
@@ -177,19 +179,52 @@ fetch() {
     mv "${dest}.part" "${dest}"
 }
 
+# Derive the shipped target GGUF from the pinned upstream QAD-Q4_0 file by
+# requantizing only its tied token_embd.weight (input embedding + output head)
+# from Q6_K to Q5_K. Every other tensor stays byte-identical; llama-quantize
+# output is deterministic across thread counts (2 and 6 threads produce the
+# same SHA-256), and the derived file is hash-verified like a downloaded model.
+derive_model() {
+    # derive_model <src> <dest> <sha256> <embedding-type>
+    local src="$1" dest="$2" sha="$3" emb="$4"
+    if [ -f "${dest}" ] && echo "${sha}  ${dest}" | sha256sum -c --quiet 2>/dev/null; then
+        echo "  have $(basename "${dest}")"
+        return 0
+    fi
+    [ -x "${INSTALL_ROOT}/llama.cpp/bin/llama-quantize" ] || die "llama-quantize missing (build first)"
+    [ -f "${src}" ] || die "source model missing: ${src}"
+    echo "  deriving $(basename "${dest}") from $(basename "${src}") (token_embd=${emb})"
+    local part="${dest}.part"
+    rm -f "${part}"
+    if ! "${INSTALL_ROOT}/llama.cpp/bin/llama-quantize" \
+            --allow-requantize --token-embedding-type "${emb}" \
+            --max-buffer-size 64 "${src}" "${part}" Q4_0 6 >/dev/null; then
+        rm -f "${part}"; die "llama-quantize failed for ${dest}"
+    fi
+    echo "${sha}  ${part}" | sha256sum -c --quiet || {
+        rm -f "${part}"; die "checksum mismatch for derived ${dest}"; }
+    mv "${part}" "${dest}"
+}
+
 # effective model: there is exactly one shipped configuration.
-log "  LLM: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0 drafter"
+log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DSpark-Q8_0 drafter"
 # LFM3-1.7B is Liquid's tri-hybrid text model (24 layers: 13 gated short
 # convs, 5 sliding-window + 6 global attention), 256K-context capable and
 # reasoning-on by default. QAD-Q4_0 is LiquidAI's official quant-aware 4-bit
 # build and measured best on the frozen battery; F16 does not fit with
-# STT+TTS resident. The drafter is the community DSpark-Q8_0 for LFM3
-# (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI publishes no LFM3 drafter, and
-# this is the matched pair that loads and measures a warm-path win on this box
-# (see docs/PERFORMANCE.md).
+# STT+TTS resident. The shipped target requantizes only the tied
+# token_embd.weight (Q6_K -> Q5_K): the smallest output-head change that cleared
+# the speed bar without shifting the model distribution like Q4_0/Q4_K did (see
+# docs/PERFORMANCE.md and bench/results/ha_V-report.md). The drafter is the
+# community DSpark-Q8_0 for LFM3 (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI
+# publishes no LFM3 drafter, and this is the matched pair that loads and
+# measures a warm-path win on this box.
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452"
+derive_model "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
+      "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf" \
+      "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9" "Q5_K"
 fetch "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main/LFM3-1.7B-DSpark-Q8_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-DSpark-Q8_0.gguf" \
       "ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e"
@@ -258,7 +293,8 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^LOG_REQUESTS=" "$LLM_ENV"; then
 fi
 write_env "$LLM_ENV" \
     "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
-    "# One fixed model: LFM3-1.7B QAD-Q4_0 + DSpark-Q8_0, draft-dspark+ngram-mod." \
+    "# One fixed model: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DSpark-Q8_0," \
+    "# draft-dspark+ngram-mod." \
     "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=q8_0" \
     "SPEC=auto" "CACHE_REUSE=256" "PRIO=2" \
     "LOG_REQUESTS=off" \

@@ -1,8 +1,10 @@
 #!/bin/bash
 # smalltalk LLM service (native): configure + launch llama-server, self-test, serve.
-# One shipped model: LFM3-1.7B (QAD-Q4_0) + its DSpark-Q8_0 drafter, with
-# draft-dspark,ngram-mod speculative decoding. There is no profile switch;
-# environment overrides remain a tuning knob but the stack itself is fixed.
+# One shipped model: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding
+# (token_embd.weight re-quantized from Q6_K at bootstrap) + its DSpark-Q8_0
+# drafter, with draft-dspark,ngram-mod speculative decoding. There is no
+# profile switch; environment overrides remain a tuning knob but the stack
+# itself is fixed.
 set -uo pipefail
 
 log() { echo "[smalltalk-llm] $*"; }
@@ -66,8 +68,12 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # is what the HA warm path relies on (measured: a follow-up turn reused 749 of
 # 1008 prompt tokens, 238 ms prefill).
 # Explicit env overrides (MODEL_PATH, DRAFT_PATH, CTX, etc.) still win.
+# The shipped target is derived at bootstrap from the pinned upstream
+# LFM3-1.7B-QAD-Q4_0.gguf by requantizing only the tied token_embd.weight
+# (Q6_K -> Q5_K; all other tensors byte-identical). The API alias stays
+# LFM3-1.7B-QAD-Q4_0 so Home Assistant and clients are unaffected.
 M=/var/lib/smalltalk/models
-MODEL_PATH="${MODEL_PATH:-$M/LFM3-1.7B-QAD-Q4_0.gguf}"
+MODEL_PATH="${MODEL_PATH:-$M/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf}"
 DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DSpark-Q8_0.gguf}"
 CTX="${CTX:-16384}"
 REASONING_BUDGET="${REASONING_BUDGET:-160}"
@@ -75,7 +81,7 @@ SPEC_TYPE="${SPEC_TYPE:-draft-dspark,ngram-mod}"
 SPEC_N_MAX="${SPEC_N_MAX:-3}"
 SPEC_NGRAM_MATCH="${SPEC_NGRAM_MATCH:-8}"
 SPEC_EXTRA="${SPEC_EXTRA:-}"
-ALIAS="${ALIAS:-$(basename "$MODEL_PATH" .gguf)}"
+ALIAS="${ALIAS:-LFM3-1.7B-QAD-Q4_0}"
 
 if [ ! -x "$LLAMA_BIN" ]; then
     log "ERROR: llama-server not found: $LLAMA_BIN"; exit 1
