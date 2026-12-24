@@ -1,0 +1,1183 @@
+{
+ "_comment": "Manifest for the 2026-12-23/24 draft-model cost-reduction sweep (experiment 03) on the representative battery. Ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, via bench/profile_battery.sh + bench/ha_benchmark.py with CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached — answer briefly in spoken form]\", and the shipped spec flags --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8; binary /opt/smalltalk/llama.cpp/bin/llama-server (md5 aa441d9c7aefb12ea94b386a53232221, v1.2.0 + 3 local patches; copy /home/tweedge/hill/bin/llama-server-q4few). Only the -md drafter changed on battery labels. S-base-* are fresh 5-rep baseline blocks with the shipped Q8_0 drafter; S-ab1-* and S-ab2-* are an interleaved paired A/B (Q8_0 then Q4_0 per block, 3 reps each) to control drift; S-draft-q4_0-* are early Q4_0 screening blocks; S-official-q4* test LiquidAI's official DSpark Q4_0 (different 5-block/block_size 9 variant). HEADLINE: NO CANDIDATE CLEARED THE >=5% MERGE GATE, so serve.sh/bootstrap are unchanged. Draft Q4_0 (quantized locally from the pinned F16 drafter) is a real but below-gate win: paired 5-block A/B 69.4 +/- 5.5 -> 72.1 +/- 4.5 tok/s (+3.9%, all 5 paired block means positive: +1.9 +4.9 +1.9 +3.6 +1.5), total 43.8 -> 42.3 s, pooled accuracy 90.3% (176/195) vs 89.7% (175/195), acceptance 0.402 -> 0.404, mean len 2.307 -> 2.321, peak 5734-5774 -> 5623-5647 MB, VmSwap 0; deterministic replayed battery (temperature 0, seed 42) gave identical text/tool calls on all 14 cases; draft pass cost 7.2 -> 6.0 ms/call (~17% cheaper, draft is ~18-20% of eval). All-Q8 controls vs all-Q4 pooled: 70.4 +/- 5.5 (30 reps) vs 73.0 +/- 5.0 (23 reps), +3.7%. Shipping Q4_0 would need bootstrap-time quantization (641 MB F16 fetch + llama-quantize build target). LiquidAI's official Q4_0 is directly fetchable (pinned hash) but is a different drafter variant that drafts slower per call (11.6 vs 6.0 ms) and measured flat vs baseline (70.0 +/- 6.0 tok/s over 7 reps, acceptance 0.481); not a win. Config-only draft knobs (-ctkd/-ctvd q4/q8, --spec-draft-n-ubatch 4, --spec-draft-ngl 0) are flat or worse. See rollups/probes in this manifest.",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0 (shipped); LFM3-1.7B-DSpark-Q4_0, LFM3-1.7B-DSpark-Liquid-Q4_0, etc. tested",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "binary": "/opt/smalltalk/llama.cpp/bin/llama-server (md5 aa441d9c7aefb12ea94b386a53232221)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached — answer briefly in spoken form]\"",
+  "--spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8"
+ ],
+ "provenance": {
+  "shipped_drafter": {
+   "repo": "rasyosef/LFM3-1.7B-DSpark-GGUF",
+   "file": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "url": "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main/LFM3-1.7B-DSpark-Q8_0.gguf",
+   "size_bytes": 344551712,
+   "sha256": "ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e"
+  },
+  "quantize_source": {
+   "repo": "rasyosef/LFM3-1.7B-DSpark-GGUF",
+   "file": "LFM3-1.7B-DSpark-F16.gguf",
+   "url": "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main/LFM3-1.7B-DSpark-F16.gguf",
+   "size_bytes": 641001856,
+   "sha256": "e19a9316efa5bfc3c81705747b643efcb6d1cd177dfafcef26ddceabf27e1600"
+  },
+  "quantize_tool": "llama-quantize built from /home/tweedge/llama120 (llama.cpp v1.2.0 + local patches; cmake --build build --parallel 2 --target llama-quantize; md5 1221e647b127c7765304dbff3b9a308c, sha256 1d86bb1fcad3e3990f83aef15f1e663a41622c6cf60683cec6511b020f977ccc); command: llama-quantize <F16.gguf> <out.gguf> <TYPE> 6",
+  "local_quants": {
+   "Q4_0": {
+    "size_bytes": 203345248,
+    "sha256": "746236244466c2540cdb40e6132680f60bc80573f935dd3d097bc1423539cb07",
+    "bpw": 4.9354
+   },
+   "Q4_K_M": {
+    "size_bytes": 210373984,
+    "sha256": "a9ca0c2a85ab423157f28c8963ff175f74028e67e2c6a183462456cd407c1b00",
+    "bpw": 5.1132
+   },
+   "Q5_K_M": {
+    "size_bytes": 238300512,
+    "sha256": "0b8772fda95303aeb036a99e72d0cdd9196b6c56309102f1ce4c41d1cc020329",
+    "bpw": 5.8196
+   },
+   "Q6_K": {
+    "size_bytes": 267972448,
+    "sha256": "fca5e95c6a10a77b76182cfe870416663e9d3e48ac4bfbea3033e18731766a11",
+    "bpw": 6.5701
+   },
+   "IQ4_NL": {
+    "size_bytes": 203869536,
+    "sha256": "c56e48cfb4a77f16bc3748b7aa76ab75ccea094537e6ac3ba3b90a2b4f8b9b40",
+    "bpw": 4.9486
+   },
+   "IQ4_XS": {
+    "size_bytes": 196167008,
+    "sha256": "951e54b518110dcd367c58426b3b0bc326490439f95ae130a6dea2a8f5e5dc59",
+    "bpw": 4.7538
+   },
+   "Q3_K_M": {
+    "size_bytes": 179784544,
+    "sha256": "07b6620b7b6daaf78b12f4c9f69b42fe68d4aa703b8b03d5976daeac097efccd",
+    "bpw": 4.3394
+   },
+   "Q2_K": {
+    "size_bytes": 152392032,
+    "sha256": "4aefdfe7d305cf9bd2e77e74e92a846f70519c4f4a932e3e8fa6bdfbfcd712d",
+    "bpw": 3.6465
+   },
+   "Q4_0_out_toq4_0": {
+    "size_bytes": 186449248,
+    "sha256": "db6dc1135ba4a8cdb4ee925a2462123903a8055050bbd4d2338b52a785589f8a",
+    "note": "--output-tensor-type q4_0 --pure; output weight in Q4_0 not Q6_K"
+   },
+   "Q4_0_from_q8_0": {
+    "size_bytes": 203345248,
+    "sha256": "256bf4c38f32ca4d4d9af9e8004d2a8bbcf58bb5c2d07868e859a16e6a6cf296",
+    "note": "requantized from shipped Q8_0 with --allow-requantize; no F16 fetch needed, not battery-measured"
+   },
+   "IQ3_XS": {
+    "note": "failed: this quantization requires an imatrix"
+   }
+  },
+  "official_liquid_drafter": {
+   "repo": "LiquidAI/LFM3-1.7B-DSpark-GGUF",
+   "file": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-DSpark-GGUF/resolve/main/LFM3-1.7B-DSpark-Q4_0.gguf",
+   "size_bytes": 192662304,
+   "sha256": "808008c748bb4f50b29c455ea4320cab1de84a5bda283e0c16d3a415161a4710",
+   "note": "different drafter variant from rasyosef: dflash.block_count 5, block_size 9, target_layers [3,7,11,19,23], context_length 128000; repo also has Q4_K_M/Q8_0/BF16"
+  },
+  "tensor_types": {
+   "Q8_0_source": "33 Q8_0 + 19 F32 + 1 I64",
+   "Q4_0_local": "31 Q4_0 + 19 F32 + 1 F16 + 1 Q6_K + 1 I64 (output.weight kept Q6_K by llama-quantize; DSpark markov_w1/w2 quantized to Q4_0)"
+  }
+ },
+ "labels": {
+  "S-base-1": {
+   "reps": 5,
+   "files": [
+    "ha_S-base-1-r1.json",
+    "ha_S-base-1-r2.json",
+    "ha_S-base-1-r3.json",
+    "ha_S-base-1-r4.json",
+    "ha_S-base-1-r5.json"
+   ],
+   "mean_tok_s": 73.1,
+   "std_tok_s": 6.2,
+   "toks": [
+    63.7,
+    70.5,
+    75.6,
+    76.0,
+    79.7
+   ],
+   "mean_total_s": 41.7,
+   "std_total_s": 4.3,
+   "mean_accuracy": 83.1,
+   "pooled_accuracy": 83.08,
+   "pooled_cases": "54/65",
+   "mean_ttft_s": 0.242,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.4306,
+    "accepted": 7609,
+    "generated": 17669,
+    "mean_len": 2.394,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5639,
+    "peak_used_mb": 5738,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1785356
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "fresh shipped baseline block 1 (5 reps)",
+   "group": "base_q8"
+  },
+  "S-base-2": {
+   "reps": 5,
+   "files": [
+    "ha_S-base-2-r1.json",
+    "ha_S-base-2-r2.json",
+    "ha_S-base-2-r3.json",
+    "ha_S-base-2-r4.json",
+    "ha_S-base-2-r5.json"
+   ],
+   "mean_tok_s": 69.1,
+   "std_tok_s": 4.8,
+   "toks": [
+    64.3,
+    69.4,
+    65.6,
+    69.7,
+    76.7
+   ],
+   "mean_total_s": 43.7,
+   "std_total_s": 3.8,
+   "mean_accuracy": 89.2,
+   "pooled_accuracy": 89.23,
+   "pooled_cases": "58/65",
+   "mean_ttft_s": 0.243,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.392,
+    "accepted": 7228,
+    "generated": 18437,
+    "mean_len": 2.285,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5613,
+    "peak_used_mb": 5748,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1748980
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "fresh shipped baseline block 2 (5 reps)",
+   "group": "base_q8"
+  },
+  "S-base-3": {
+   "reps": 5,
+   "files": [
+    "ha_S-base-3-r1.json",
+    "ha_S-base-3-r2.json",
+    "ha_S-base-3-r3.json",
+    "ha_S-base-3-r4.json",
+    "ha_S-base-3-r5.json"
+   ],
+   "mean_tok_s": 71.8,
+   "std_tok_s": 6.0,
+   "toks": [
+    63.3,
+    69.2,
+    73.5,
+    79.6,
+    73.2
+   ],
+   "mean_total_s": 42.3,
+   "std_total_s": 4.5,
+   "mean_accuracy": 90.8,
+   "pooled_accuracy": 90.77,
+   "pooled_cases": "59/65",
+   "mean_ttft_s": 0.244,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.417,
+    "accepted": 7444,
+    "generated": 17852,
+    "mean_len": 2.357,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5640,
+    "peak_used_mb": 5754,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1745072
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "fresh shipped baseline block 3 (5 reps)",
+   "group": "base_q8"
+  },
+  "S-ab1-q8-1": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q8-1-r1.json",
+    "ha_S-ab1-q8-1-r2.json",
+    "ha_S-ab1-q8-1-r3.json"
+   ],
+   "mean_tok_s": 69.6,
+   "std_tok_s": 5.7,
+   "toks": [
+    63.6,
+    70.4,
+    74.9
+   ],
+   "mean_total_s": 43.5,
+   "std_total_s": 4.7,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "33/39",
+   "mean_ttft_s": 0.267,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.3991,
+    "accepted": 4378,
+    "generated": 10970,
+    "mean_len": 2.296,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5647,
+    "peak_used_mb": 5758,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1753900
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 1, Q8_0 baseline, 3 reps",
+   "group": "ab_q8"
+  },
+  "S-ab1-q4-1": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q4-1-r1.json",
+    "ha_S-ab1-q4-1-r2.json",
+    "ha_S-ab1-q4-1-r3.json"
+   ],
+   "mean_tok_s": 71.5,
+   "std_tok_s": 5.1,
+   "toks": [
+    65.8,
+    72.9,
+    75.7
+   ],
+   "mean_total_s": 42.7,
+   "std_total_s": 5.3,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "33/39",
+   "mean_ttft_s": 0.265,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.3949,
+    "accepted": 4377,
+    "generated": 11084,
+    "mean_len": 2.3,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5513,
+    "peak_used_mb": 5623,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1885220
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 1, Q4_0 drafter (quantized from F16), 3 reps",
+   "group": "ab_q4"
+  },
+  "S-ab1-q8-2": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q8-2-r1.json",
+    "ha_S-ab1-q8-2-r2.json",
+    "ha_S-ab1-q8-2-r3.json"
+   ],
+   "mean_tok_s": 67.9,
+   "std_tok_s": 4.5,
+   "toks": [
+    63.2,
+    68.5,
+    72.1
+   ],
+   "mean_total_s": 45.0,
+   "std_total_s": 2.7,
+   "mean_accuracy": 87.2,
+   "pooled_accuracy": 87.18,
+   "pooled_cases": "34/39",
+   "mean_ttft_s": 0.268,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.394,
+    "accepted": 4444,
+    "generated": 11279,
+    "mean_len": 2.265,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5647,
+    "peak_used_mb": 5771,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1723140
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 2, Q8_0 baseline, 3 reps",
+   "group": "ab_q8"
+  },
+  "S-ab1-q4-2": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q4-2-r1.json",
+    "ha_S-ab1-q4-2-r2.json",
+    "ha_S-ab1-q4-2-r3.json"
+   ],
+   "mean_tok_s": 72.8,
+   "std_tok_s": 5.9,
+   "toks": [
+    66.0,
+    76.8,
+    75.7
+   ],
+   "mean_total_s": 41.4,
+   "std_total_s": 3.2,
+   "mean_accuracy": 92.3,
+   "pooled_accuracy": 92.31,
+   "pooled_cases": "36/39",
+   "mean_ttft_s": 0.265,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4106,
+    "accepted": 4420,
+    "generated": 10766,
+    "mean_len": 2.329,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5515,
+    "peak_used_mb": 5626,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1877720
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 2, Q4_0 drafter, 3 reps",
+   "group": "ab_q4"
+  },
+  "S-ab1-q8-3": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q8-3-r1.json",
+    "ha_S-ab1-q8-3-r2.json",
+    "ha_S-ab1-q8-3-r3.json"
+   ],
+   "mean_tok_s": 70.5,
+   "std_tok_s": 7.5,
+   "toks": [
+    63.0,
+    70.6,
+    77.9
+   ],
+   "mean_total_s": 43.5,
+   "std_total_s": 4.8,
+   "mean_accuracy": 92.3,
+   "pooled_accuracy": 92.31,
+   "pooled_cases": "36/39",
+   "mean_ttft_s": 0.267,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4092,
+    "accepted": 4452,
+    "generated": 10880,
+    "mean_len": 2.35,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5651,
+    "peak_used_mb": 5774,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1720680
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 3, Q8_0 baseline, 3 reps",
+   "group": "ab_q8"
+  },
+  "S-ab1-q4-3": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab1-q4-3-r1.json",
+    "ha_S-ab1-q4-3-r2.json",
+    "ha_S-ab1-q4-3-r3.json"
+   ],
+   "mean_tok_s": 72.4,
+   "std_tok_s": 5.7,
+   "toks": [
+    66.9,
+    72.1,
+    78.3
+   ],
+   "mean_total_s": 42.2,
+   "std_total_s": 3.8,
+   "mean_accuracy": 92.3,
+   "pooled_accuracy": 92.31,
+   "pooled_cases": "36/39",
+   "mean_ttft_s": 0.266,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4089,
+    "accepted": 4465,
+    "generated": 10919,
+    "mean_len": 2.332,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5532,
+    "peak_used_mb": 5635,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1867880
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 3, Q4_0 drafter, 3 reps",
+   "group": "ab_q4"
+  },
+  "S-ab2-q8-1": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab2-q8-1-r1.json",
+    "ha_S-ab2-q8-1-r2.json",
+    "ha_S-ab2-q8-1-r3.json"
+   ],
+   "mean_tok_s": 68.3,
+   "std_tok_s": 6.9,
+   "toks": [
+    62.3,
+    66.7,
+    75.9
+   ],
+   "mean_total_s": 43.9,
+   "std_total_s": 3.4,
+   "mean_accuracy": 89.7,
+   "pooled_accuracy": 89.74,
+   "pooled_cases": "35/39",
+   "mean_ttft_s": 0.268,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.3928,
+    "accepted": 4315,
+    "generated": 10985,
+    "mean_len": 2.276,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5628,
+    "peak_used_mb": 5741,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1750720
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 4, Q8_0 baseline, 3 reps",
+   "group": "ab_q8"
+  },
+  "S-ab2-q4-1": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab2-q4-1-r1.json",
+    "ha_S-ab2-q4-1-r2.json",
+    "ha_S-ab2-q4-1-r3.json"
+   ],
+   "mean_tok_s": 71.9,
+   "std_tok_s": 4.0,
+   "toks": [
+    67.3,
+    74.3,
+    74.2
+   ],
+   "mean_total_s": 42.3,
+   "std_total_s": 4.5,
+   "mean_accuracy": 87.2,
+   "pooled_accuracy": 87.18,
+   "pooled_cases": "34/39",
+   "mean_ttft_s": 0.27,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4117,
+    "accepted": 4437,
+    "generated": 10778,
+    "mean_len": 2.344,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5525,
+    "peak_used_mb": 5647,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1856860
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 4, Q4_0 drafter, 3 reps",
+   "group": "ab_q4"
+  },
+  "S-ab2-q8-2": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab2-q8-2-r1.json",
+    "ha_S-ab2-q8-2-r2.json",
+    "ha_S-ab2-q8-2-r3.json"
+   ],
+   "mean_tok_s": 70.5,
+   "std_tok_s": 6.6,
+   "toks": [
+    62.9,
+    74.9,
+    73.7
+   ],
+   "mean_total_s": 42.9,
+   "std_total_s": 4.0,
+   "mean_accuracy": 97.4,
+   "pooled_accuracy": 97.44,
+   "pooled_cases": "38/39",
+   "mean_ttft_s": 0.268,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4166,
+    "accepted": 4448,
+    "generated": 10676,
+    "mean_len": 2.349,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5618,
+    "peak_used_mb": 5734,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1752992
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 5, Q8_0 baseline, 3 reps",
+   "group": "ab_q8"
+  },
+  "S-ab2-q4-2": {
+   "reps": 3,
+   "files": [
+    "ha_S-ab2-q4-2-r1.json",
+    "ha_S-ab2-q4-2-r2.json",
+    "ha_S-ab2-q4-2-r3.json"
+   ],
+   "mean_tok_s": 72.0,
+   "std_tok_s": 5.2,
+   "toks": [
+    66.2,
+    73.4,
+    76.4
+   ],
+   "mean_total_s": 42.8,
+   "std_total_s": 5.3,
+   "mean_accuracy": 92.3,
+   "pooled_accuracy": 92.31,
+   "pooled_cases": "36/39",
+   "mean_ttft_s": 0.268,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.3964,
+    "accepted": 4425,
+    "generated": 11162,
+    "mean_len": 2.299,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5524,
+    "peak_used_mb": 5634,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1862352
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "interleaved A/B block 5, Q4_0 drafter, 3 reps",
+   "group": "ab_q4"
+  },
+  "S-draft-q4_0-1": {
+   "reps": 3,
+   "files": [
+    "ha_S-draft-q4_0-1-r1.json",
+    "ha_S-draft-q4_0-1-r2.json",
+    "ha_S-draft-q4_0-1-r3.json"
+   ],
+   "mean_tok_s": 72.1,
+   "std_tok_s": 5.2,
+   "toks": [
+    66.7,
+    77.0,
+    72.7
+   ],
+   "mean_total_s": 42.8,
+   "std_total_s": 4.9,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "33/39",
+   "mean_ttft_s": 0.269,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.4032,
+    "accepted": 4447,
+    "generated": 11030,
+    "mean_len": 2.332,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5498,
+    "peak_used_mb": 5609,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1893348
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "Q4_0 drafter screening block 1 (3 reps)",
+   "group": "q4_screen"
+  },
+  "S-draft-q4_0-2": {
+   "reps": 5,
+   "files": [
+    "ha_S-draft-q4_0-2-r1.json",
+    "ha_S-draft-q4_0-2-r2.json",
+    "ha_S-draft-q4_0-2-r3.json",
+    "ha_S-draft-q4_0-2-r4.json",
+    "ha_S-draft-q4_0-2-r5.json"
+   ],
+   "mean_tok_s": 76.0,
+   "std_tok_s": 6.4,
+   "toks": [
+    66.1,
+    73.9,
+    78.9,
+    77.9,
+    83.2
+   ],
+   "mean_total_s": 40.6,
+   "std_total_s": 5.2,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "55/65",
+   "mean_ttft_s": 0.249,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.447,
+    "accepted": 7801,
+    "generated": 17450,
+    "mean_len": 2.447,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5488,
+    "peak_used_mb": 5613,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1895448
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": null,
+   "note": "Q4_0 drafter screening block 2 (5 reps)",
+   "group": "q4_screen"
+  },
+  "S-official-q4": {
+   "reps": 2,
+   "files": [
+    "ha_S-official-q4-r1.json",
+    "ha_S-official-q4-r2.json"
+   ],
+   "mean_tok_s": 66.3,
+   "std_tok_s": 4.9,
+   "toks": [
+    62.9,
+    69.8
+   ],
+   "mean_total_s": 45.9,
+   "std_total_s": 4.7,
+   "mean_accuracy": 88.4,
+   "pooled_accuracy": 88.46,
+   "pooled_cases": "23/26",
+   "mean_ttft_s": 0.29,
+   "mean_prompt_n": 318.2,
+   "acceptance": {
+    "rate": 0.4562,
+    "accepted": 3094,
+    "generated": 6782,
+    "mean_len": 2.481,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5642,
+    "peak_used_mb": 5740,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1754500
+   },
+   "draft": "LFM3-1.7B-DSpark-Liquid-Q4_0.gguf",
+   "extra_args": null,
+   "note": "LiquidAI official DSpark Q4_0 screening (2 reps); note different draft variant (5 blocks, block_size 9, target_layers [3,7,11,19,23])",
+   "group": "official_liquid_q4"
+  },
+  "S-official-q4-5r": {
+   "reps": 5,
+   "files": [
+    "ha_S-official-q4-5r-r1.json",
+    "ha_S-official-q4-5r-r2.json",
+    "ha_S-official-q4-5r-r3.json",
+    "ha_S-official-q4-5r-r4.json",
+    "ha_S-official-q4-5r-r5.json"
+   ],
+   "mean_tok_s": 71.5,
+   "std_tok_s": 6.2,
+   "toks": [
+    62.7,
+    68.2,
+    74.7,
+    73.0,
+    78.9
+   ],
+   "mean_total_s": 42.6,
+   "std_total_s": 4.4,
+   "mean_accuracy": 90.8,
+   "pooled_accuracy": 90.77,
+   "pooled_cases": "59/65",
+   "mean_ttft_s": 0.239,
+   "mean_prompt_n": 231.8,
+   "acceptance": {
+    "rate": 0.4911,
+    "accepted": 8067,
+    "generated": 16427,
+    "mean_len": 2.561,
+    "lines": 71
+   },
+   "memory": {
+    "baseline_used_mb": 5655,
+    "peak_used_mb": 5751,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1745656
+   },
+   "draft": "LFM3-1.7B-DSpark-Liquid-Q4_0.gguf",
+   "extra_args": null,
+   "note": "LiquidAI official DSpark Q4_0 (5 reps)",
+   "group": "official_liquid_q4"
+  },
+  "S-seed-base": {
+   "reps": 3,
+   "files": [
+    "ha_S-seed-base-r1.json",
+    "ha_S-seed-base-r2.json",
+    "ha_S-seed-base-r3.json"
+   ],
+   "mean_tok_s": 84.6,
+   "std_tok_s": 23.0,
+   "toks": [
+    64.6,
+    79.4,
+    109.8
+   ],
+   "mean_total_s": 38.5,
+   "std_total_s": 9.9,
+   "mean_accuracy": 92.3,
+   "pooled_accuracy": 92.31,
+   "pooled_cases": "36/39",
+   "mean_ttft_s": 0.271,
+   "mean_prompt_n": 270.2,
+   "acceptance": {
+    "rate": 0.5285,
+    "accepted": 5011,
+    "generated": 9482,
+    "mean_len": 2.783,
+    "lines": 43
+   },
+   "memory": {
+    "baseline_used_mb": 5640,
+    "peak_used_mb": 5755,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1742056
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": [
+    "--seed",
+    "1"
+   ],
+   "note": "fixed-seed comparison screening (3 reps)",
+   "group": "seed1"
+  },
+  "S-diag-lv4": {
+   "reps": 1,
+   "files": [
+    "ha_S-diag-lv4-r1.json"
+   ],
+   "mean_tok_s": 62.6,
+   "std_tok_s": 0.0,
+   "toks": [
+    62.6
+   ],
+   "mean_total_s": 49.2,
+   "std_total_s": 0.0,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "11/13",
+   "mean_ttft_s": 0.384,
+   "mean_prompt_n": 462.3,
+   "acceptance": {
+    "rate": 0.3548,
+    "accepted": 1412,
+    "generated": 3980,
+    "mean_len": 2.141,
+    "lines": 15
+   },
+   "memory": {
+    "baseline_used_mb": 5613,
+    "peak_used_mb": 5722,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1775236
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": [
+    "-lv",
+    "4"
+   ],
+   "note": "1-rep -lv 4 draft-cost diagnostic (Q8_0)",
+   "group": "diag"
+  },
+  "S-diag2-q8": {
+   "reps": 2,
+   "files": [
+    "ha_S-diag2-q8-r1.json",
+    "ha_S-diag2-q8-r2.json"
+   ],
+   "mean_tok_s": 67.8,
+   "std_tok_s": 5.0,
+   "toks": [
+    64.2,
+    71.3
+   ],
+   "mean_total_s": 43.1,
+   "std_total_s": 2.1,
+   "mean_accuracy": 84.6,
+   "pooled_accuracy": 84.62,
+   "pooled_cases": "22/26",
+   "mean_ttft_s": 0.295,
+   "mean_prompt_n": 318.2,
+   "acceptance": {
+    "rate": 0.398,
+    "accepted": 2813,
+    "generated": 7067,
+    "mean_len": 2.284,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5623,
+    "peak_used_mb": 5746,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1751612
+   },
+   "draft": "LFM3-1.7B-DSpark-Q8_0.gguf",
+   "extra_args": [
+    "-lv",
+    "4"
+   ],
+   "note": "2-rep -lv 4 draft-cost diagnostic (Q8_0)",
+   "group": "diag"
+  },
+  "S-diag3-q4": {
+   "reps": 2,
+   "files": [
+    "ha_S-diag3-q4-r1.json",
+    "ha_S-diag3-q4-r2.json"
+   ],
+   "mean_tok_s": 69.1,
+   "std_tok_s": 3.0,
+   "toks": [
+    66.9,
+    71.2
+   ],
+   "mean_total_s": 43.9,
+   "std_total_s": 4.6,
+   "mean_accuracy": 88.4,
+   "pooled_accuracy": 88.46,
+   "pooled_cases": "23/26",
+   "mean_ttft_s": 0.294,
+   "mean_prompt_n": 318.2,
+   "acceptance": {
+    "rate": 0.3774,
+    "accepted": 2836,
+    "generated": 7514,
+    "mean_len": 2.241,
+    "lines": 29
+   },
+   "memory": {
+    "baseline_used_mb": 5504,
+    "peak_used_mb": 5615,
+    "server_vmswap_kb": 0,
+    "mem_available_kb": 1887580
+   },
+   "draft": "LFM3-1.7B-DSpark-Q4_0.gguf",
+   "extra_args": [
+    "-lv",
+    "4"
+   ],
+   "note": "2-rep -lv 4 draft-cost diagnostic (Q4_0)",
+   "group": "diag"
+  }
+ },
+ "rollups": {
+  "base": {
+   "reps": 15,
+   "blocks": 3,
+   "tok": 71.3,
+   "sd": 5.6,
+   "total": 42.5,
+   "total_sd": 4.0,
+   "ttft": 0.243,
+   "pooled": "171/195=87.7%",
+   "accrate": 0.4129,
+   "ml": 2.345,
+   "peaks": "5738-5754",
+   "swap": [
+    0
+   ]
+  },
+  "ab_q8": {
+   "reps": 15,
+   "blocks": 5,
+   "tok": 69.4,
+   "sd": 5.5,
+   "total": 43.8,
+   "total_sd": 3.5,
+   "ttft": 0.267,
+   "pooled": "176/195=90.3%",
+   "accrate": 0.4022,
+   "ml": 2.307,
+   "peaks": "5734-5774",
+   "swap": [
+    0
+   ]
+  },
+  "ab_q4": {
+   "reps": 15,
+   "blocks": 5,
+   "tok": 72.1,
+   "sd": 4.5,
+   "total": 42.3,
+   "total_sd": 3.8,
+   "ttft": 0.267,
+   "pooled": "175/195=89.7%",
+   "accrate": 0.4044,
+   "ml": 2.321,
+   "peaks": "5623-5647",
+   "swap": [
+    0
+   ]
+  },
+  "all_q8_controls": {
+   "reps": 30,
+   "blocks": 8,
+   "tok": 70.4,
+   "sd": 5.5,
+   "total": 43.2,
+   "total_sd": 3.7,
+   "ttft": 0.255,
+   "pooled": "347/390=89.0%",
+   "accrate": 0.4075,
+   "ml": 2.326,
+   "peaks": "5734-5774",
+   "swap": [
+    0
+   ]
+  },
+  "all_q4": {
+   "reps": 23,
+   "blocks": 7,
+   "tok": 73.0,
+   "sd": 5.0,
+   "total": 42.0,
+   "total_sd": 4.1,
+   "ttft": 0.263,
+   "pooled": "263/299=88.0%",
+   "accrate": 0.4132,
+   "ml": 2.35,
+   "peaks": "5609-5647",
+   "swap": [
+    0
+   ]
+  },
+  "official_liquid_q4": {
+   "reps": 7,
+   "blocks": 2,
+   "tok": 70.0,
+   "sd": 6.0,
+   "total": 43.5,
+   "total_sd": 4.4,
+   "ttft": 0.253,
+   "pooled": "82/91=90.1%",
+   "accrate": 0.4809,
+   "ml": 2.538,
+   "peaks": "5740-5751",
+   "swap": [
+    0
+   ]
+  },
+  "seed1_base": {
+   "reps": 3,
+   "blocks": 1,
+   "tok": 84.6,
+   "sd": 23.0,
+   "total": 38.5,
+   "total_sd": 9.9,
+   "ttft": 0.271,
+   "pooled": "36/39=92.3%",
+   "accrate": 0.5285,
+   "ml": 2.783,
+   "peaks": "5755-5755",
+   "swap": [
+    0
+   ]
+  }
+ },
+ "probes": {
+  "warm_combo_probe": {
+   "note": "fast_bench.py, 200 tokens, temperature 0, 8081 server; prompt is ngram-heavy so the drafter is a small share",
+   "results": {
+    "Q8_0": {
+     "tok_s": 124.6,
+     "vals": [
+      124.6,
+      123.9,
+      125.1,
+      123.2,
+      123.6
+     ]
+    },
+    "Q4_0": {
+     "tok_s": 122.8,
+     "vals": [
+      123.1,
+      123.8,
+      122.5,
+      122.8,
+      122.6
+     ]
+    },
+    "Q4_K_M": 123.5,
+    "Q5_K_M": 122.9,
+    "Q6_K": 123.0,
+    "IQ4_NL": 123.3,
+    "IQ4_XS": 122.6,
+    "Liquid_official_Q4_0": 124.7
+   },
+   "conclusion": "warm novel-text combo probe is flat across drafter quants (test prompt is ngram-heavy, drafter small share)"
+  },
+  "draft_only_probe": {
+   "note": "spec-type draft-dspark only (no ngram-mod), fast_bench 200 tokens, 2-4 reps; per-call draft ms from -lv 4",
+   "results": {
+    "Q8_0": {
+     "tok_s": 62.6,
+     "draft_ms_per_call": 7.17,
+     "mean_len": 1.93,
+     "acc_rate": 0.312
+    },
+    "Q4_0": {
+     "tok_s": 68.2,
+     "draft_ms_per_call": 5.84,
+     "mean_len": 2.03,
+     "acc_rate": 0.344
+    },
+    "Q4_K_M": {
+     "tok_s": 64.1,
+     "draft_ms_per_call": 6.92
+    },
+    "Q5_K_M": 62.5,
+    "Q6_K": 61.6,
+    "IQ4_XS": 61.7,
+    "Q3_K_M": 60.4,
+    "Q2_K": 58.8,
+    "Liquid_official_Q4_0": {
+     "tok_s": 58.1,
+     "draft_ms_per_call": 10.97
+    }
+   },
+   "conclusion": "draft-only speed follows per-call draft cost; Q4_0 is ~12-17% better than Q8_0; Q2/Q3/IQ lose acceptance and regress; official Liquid Q4_0 drafts slower (5 blocks)"
+  },
+  "draft_pass_cost_split": {
+   "note": "-lv 4 statistics + slot eval time sums on deterministic 14-case battery replay",
+   "Q8_0": {
+    "dspark_calls": 1211,
+    "draft_ms": 8725.6,
+    "ms_per_call": 7.205,
+    "eval_ms": 43527,
+    "share": 0.2005
+   },
+   "Q4_0": {
+    "dspark_calls": 1215,
+    "draft_ms": 7342.6,
+    "ms_per_call": 6.043,
+    "eval_ms": 42326,
+    "share": 0.1735
+   },
+   "Q4_0_kv4": {
+    "ms_per_call": 6.541,
+    "share": 0.1849
+   },
+   "Q4_0_ub4": {
+    "ms_per_call": 5.925,
+    "share": 0.1707
+   },
+   "conclusion": "drafter pass is ~18-20% of decode time; Q4_0 cuts it ~16%, ngram-mod pass ~0.003 ms/call is free"
+  },
+  "deterministic_replay": {
+   "note": "deterministic representative battery replay (temperature 0, seed 42, max_tokens 256), fresh server per run, Q8_0 vs Q4_0 drafter",
+   "cases_identical": "14/14 text, reasoning, and tool calls byte-identical",
+   "mean_tps": {
+    "Q8_0": 63.79,
+    "Q4_0": 65.83,
+    "Q4_0_kv4": 65.16,
+    "Q4_0_ub4": 66.07
+   }
+  },
+  "config_knobs": {
+   "draft_kv_q8_0": {
+    "combo_probe": "B-q8kv-q8 124.5; draft_ms/call 8.07 vs 7.68 baseline (flat/noisy); draft KV 32->17 MB"
+   },
+   "draft_kv_q4_0": {
+    "combo_probe": "B-q4kv-q8 125.0; draft_ms/call 8.03 (flat); draft KV 32->9 MB; with Q4_0 drafter N-q4-dkvq4 123.6, det 65.16 (flat/slightly worse)",
+    "deterministic": "Q4_0+ctkd/ctvd q4_0 draft 6.541 ms/call vs 6.043 (worse)"
+   },
+   "spec_draft_n_ubatch_4": {
+    "combo_probe": "E-ubatch4 124.7; draft_ms/call 7.55 vs 7.24; with Q4_0 det 66.07 vs 65.83 (flat)"
+   },
+   "spec_draft_ngl_0": {
+    "combo_probe": "H-ngld0 79.2 tok/s; draft_ms/call 46.8 (CPU draft, much slower)"
+   },
+   "spec_draft_threads_1_4": {
+    "note": "prior sweep ha_Q-manifest: identical draft ms; not repeated"
+   },
+   "spec_draft_override_tensor": {
+    "note": "not useful: draft is already fully GPU-offloaded; -ngld 0 tests CPU path and is much worse"
+   }
+  }
+ },
+ "conclusion": "No config-only draft knob moves the representative battery beyond noise. Draft Q4_0 is reproducible at ~+3.7-4% tok/s (35-40% lower draft memory, 17% lower draft pass cost, accuracy and deterministic outputs unchanged) but below the >=5% merge gate and would need bootstrap-time quantization (pinned F16 fetch + llama-quantize build) for provenance. LiquidAI's official Q4_0 is directly fetchable but a different drafter variant that is flat/slower. Nothing merged; shipped drafter stays Q8_0."
+}
