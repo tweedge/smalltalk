@@ -1,0 +1,530 @@
+{
+ "_comment": "Manifest for the 2026-12-24 few-row Q4_0 MMQ verify-kernel tuning sweep (experiment 05) on the representative battery and kernel microbenchmarks. Ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, via bench/profile_battery.sh + bench/ha_benchmark.py with CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\", and the shipped spec flags --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8. Baseline binary /opt/smalltalk/llama.cpp/bin/llama-server (md5 52dc9c9ed40969619748623def30ba9a, v1.2.0 + 4 local patches; copy /home/tweedge/hill/bin/llama-server-U-base). Candidate U-nu1 = /home/tweedge/hill/bin/llama-server-U-k-nu1 (mmq_few_nunits_stage returns 1 for GGML_TYPE_Q4_0, i.e. one 256-value unit per ring stage with nstages=2 double buffering; on real shapes this makes the ring stride 144 B instead of 288 B and cuts registers 168 -> 110). U-base-blk1..3 and U-nu1-blk1..3 are interleaved blocks (base/nu1, nu1/base, base/nu1; 5 reps each, 15 reps per side). HEADLINE: NO CANDIDATE CLEARED THE >=5% MERGE GATE, so deps/patches/, deps/build-llamacpp.sh, serve.sh and bootstrap.sh are unchanged and the shipped binary stays md5 52dc9c9ed40969619748623def30ba9a. The paired representative-battery result for U-nu1 is +0.9% (89.9 +/- 10.0 -> 90.7 +/- 9.4 tok/s; paired block deltas -3.0, +1.9, +3.5), with flat total (35.1 -> 35.0 s), accuracy within wobble (87.2% vs 86.2%), acceptance 0.431 -> 0.438, mean len 2.407 -> 2.425, TTFT 0.242 -> 0.239 s, peak 5693-5793 -> 5698-5741 MB, VmSwap 0. The warm deterministic probe looked like a +5.6% win (174.6 -> 184.8 tok/s) but that was an acceptance artifact on the fixed probe prompt (acceptance 0.918 -> 0.967, mean len 3.75 -> 3.90) from slightly different logits; on real battery traffic the extra acceptance vanishes. Kernel microbenchmarks show the shipped base Q4_0 few-row MMQ kernel is already near the Orin memory-bandwidth ceiling (~78 GB/s on 2048x7680 N=4 shapes; removing the Q4_0 loads and MMAs changes runtime only 0.5-3.5%), and the U-nu1 change is actually ~9% SLOWER on the real target shapes in the stable microbenchmark (7680x2048 N=4 113.7 -> 123.9 us). Other candidates (Q6_K lm_head min_ncols 0, Q6_K nstages 2, Q4_0 XOR-decoder, Q8_0 min_ncols 2, nwarps 2/8, launch_bounds 4/5/6, Q4_0 nstages 3/4, no row-split, shared-memory padding, cp.async L2 prefetch 128/256 B) were neutral or worse. See report for details. U-base-batt-a (1 rep) and U-nu1-batt-a (3 reps) are early screening blocks; the paired 3x5 blocks are the decision basis.",
+ "battery": "bench/ha_real_battery.json",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "draft": "LFM3-1.7B-DSpark-Q8_0",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "binaries": {
+  "baseline": {
+   "path": "/opt/smalltalk/llama.cpp/bin/llama-server",
+   "md5": "52dc9c9ed40969619748623def30ba9a",
+   "patches": [
+    "mmvq-orin-crossover",
+    "mmvq-smallk-split-gateup",
+    "mmq-few-q4_0",
+    "sampler-penalties-index"
+   ]
+  },
+  "candidate_nu1": {
+   "path": "/home/tweedge/hill/bin/llama-server-U-k-nu1",
+   "change": "mmq_few_nunits_stage: return 1 for GGML_TYPE_Q4_0"
+  }
+ },
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "--spec-type draft-dspark,ngram-mod",
+  "--spec-draft-n-max 3",
+  "--spec-draft-n-min 0",
+  "--spec-ngram-mod-n-max 3",
+  "--spec-ngram-mod-n-match 8"
+ ],
+ "labels": {
+  "U-base-blk1": {
+   "files": [
+    "ha_U-base-blk1-r1.json",
+    "ha_U-base-blk1-r2.json",
+    "ha_U-base-blk1-r3.json",
+    "ha_U-base-blk1-r4.json",
+    "ha_U-base-blk1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    75.5,
+    88.1,
+    96.0,
+    96.5,
+    110.7
+   ],
+   "mean_tok_s": 93.4,
+   "std_tok_s": 12.9,
+   "mean_total_s": 34.0,
+   "std_total_s": 4.8,
+   "accuracy": "58/65 (89.2%)",
+   "mean_ttft_s": 0.241,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5793,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 2
+   }
+  },
+  "U-base-blk2": {
+   "files": [
+    "ha_U-base-blk2-r1.json",
+    "ha_U-base-blk2-r2.json",
+    "ha_U-base-blk2-r3.json",
+    "ha_U-base-blk2-r4.json",
+    "ha_U-base-blk2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    74.9,
+    97.8,
+    90.8,
+    95.2,
+    82.5
+   ],
+   "mean_tok_s": 88.2,
+   "std_tok_s": 9.5,
+   "mean_total_s": 35.7,
+   "std_total_s": 3.8,
+   "accuracy": "54/65 (83.1%)",
+   "mean_ttft_s": 0.242,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5713,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1,
+    "forecast_followup_answer": 2
+   }
+  },
+  "U-base-blk3": {
+   "files": [
+    "ha_U-base-blk3-r1.json",
+    "ha_U-base-blk3-r2.json",
+    "ha_U-base-blk3-r3.json",
+    "ha_U-base-blk3-r4.json",
+    "ha_U-base-blk3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    74.7,
+    90.8,
+    94.4,
+    95.3,
+    84.7
+   ],
+   "mean_tok_s": 88.0,
+   "std_tok_s": 8.5,
+   "mean_total_s": 35.7,
+   "std_total_s": 4.3,
+   "accuracy": "58/65 (89.2%)",
+   "mean_ttft_s": 0.242,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5693,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "forecast_followup_call": 4,
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 1
+   }
+  },
+  "U-nu1-blk1": {
+   "files": [
+    "ha_U-nu1-blk1-r1.json",
+    "ha_U-nu1-blk1-r2.json",
+    "ha_U-nu1-blk1-r3.json",
+    "ha_U-nu1-blk1-r4.json",
+    "ha_U-nu1-blk1-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    76.5,
+    87.6,
+    89.3,
+    93.9,
+    104.8
+   ],
+   "mean_tok_s": 90.4,
+   "std_tok_s": 10.3,
+   "mean_total_s": 34.8,
+   "std_total_s": 4.5,
+   "accuracy": "58/65 (89.2%)",
+   "mean_ttft_s": 0.24,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5741,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   }
+  },
+  "U-nu1-blk2": {
+   "files": [
+    "ha_U-nu1-blk2-r1.json",
+    "ha_U-nu1-blk2-r2.json",
+    "ha_U-nu1-blk2-r3.json",
+    "ha_U-nu1-blk2-r4.json",
+    "ha_U-nu1-blk2-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    76.0,
+    92.8,
+    86.9,
+    90.9,
+    104.0
+   ],
+   "mean_tok_s": 90.1,
+   "std_tok_s": 10.1,
+   "mean_total_s": 36.0,
+   "std_total_s": 4.7,
+   "accuracy": "57/65 (87.7%)",
+   "mean_ttft_s": 0.239,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5714,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "forecast_followup_call": 4,
+    "timer_capability_answer": 1,
+    "temperature_weather_call": 2,
+    "timer_start_call": 1
+   }
+  },
+  "U-nu1-blk3": {
+   "files": [
+    "ha_U-nu1-blk3-r1.json",
+    "ha_U-nu1-blk3-r2.json",
+    "ha_U-nu1-blk3-r3.json",
+    "ha_U-nu1-blk3-r4.json",
+    "ha_U-nu1-blk3-r5.json"
+   ],
+   "reps": 5,
+   "tok_s_vals": [
+    74.8,
+    92.5,
+    94.3,
+    94.8,
+    101.0
+   ],
+   "mean_tok_s": 91.5,
+   "std_tok_s": 9.9,
+   "mean_total_s": 34.1,
+   "std_total_s": 5.5,
+   "accuracy": "53/65 (81.5%)",
+   "mean_ttft_s": 0.239,
+   "mean_prompt_n": 241.8,
+   "peak_used_mb": 5698,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 5,
+    "forecast_followup_answer": 3,
+    "timer_start_call": 3
+   }
+  },
+  "U-base-batt-a": {
+   "files": [
+    "ha_U-base-batt-a-r1.json"
+   ],
+   "reps": 1,
+   "note": "early screening block (before the paired blocks)",
+   "tok_s_vals": [
+    75.7
+   ],
+   "mean_tok_s": 75.7,
+   "std_tok_s": 0,
+   "mean_total_s": 40.5,
+   "accuracy": "12/13 (92.3%)",
+   "mean_ttft_s": 0.377,
+   "peak_used_mb": 5759,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "forecast_followup_call": 1
+   }
+  },
+  "U-nu1-batt-a": {
+   "files": [
+    "ha_U-nu1-batt-a-r1.json",
+    "ha_U-nu1-batt-a-r2.json",
+    "ha_U-nu1-batt-a-r3.json"
+   ],
+   "reps": 3,
+   "note": "early screening block (before the paired blocks)",
+   "tok_s_vals": [
+    76.1,
+    84.8,
+    95.8
+   ],
+   "mean_tok_s": 85.6,
+   "std_tok_s": 9.9,
+   "mean_total_s": 36.7,
+   "accuracy": "33/39 (84.6%)",
+   "mean_ttft_s": 0.261,
+   "peak_used_mb": 5751,
+   "server_vmswap_kb": 0,
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   }
+  }
+ },
+ "rollups": {
+  "base": {
+   "blocks": 3,
+   "reps": 15,
+   "tok": 89.9,
+   "sd": 10.0,
+   "total": 35.1,
+   "ttft": 0.242,
+   "pooled": "170/195=87.2%"
+  },
+  "nu1": {
+   "blocks": 3,
+   "reps": 15,
+   "tok": 90.7,
+   "sd": 9.4,
+   "total": 35.0,
+   "ttft": 0.239,
+   "pooled": "168/195=86.2%"
+  },
+  "paired_block_deltas_tok_s": [
+   -3.0,
+   1.9,
+   3.5
+  ]
+ },
+ "probes": {
+  "warm_spec_probe": {
+   "note": "fast_bench.py, prompt \"Write a short paragraph about the history of home automation.\", temp 0, max_tokens 200, 2 warmups + 5 reps, port 8081, shipped spec flags incl n_match=8, smalltalk-llm stopped",
+   "baseline": {
+    "runs": [
+     [
+      175.18,
+      174.7,
+      174.63,
+      173.92,
+      174.53
+     ],
+     [
+      175.68,
+      174.91,
+      175.5,
+      175.37,
+      175.61
+     ]
+    ],
+    "tok_s": 174.6,
+    "stdev": 0.5,
+    "acceptance": 0.91824,
+    "accepted": 146,
+    "generated": 159,
+    "mean_len": 3.75
+   },
+   "nu1": {
+    "runs": [
+     [
+      184.62,
+      184.17,
+      185.31,
+      185.06,
+      184.81
+     ],
+     [
+      184.89,
+      184.79,
+      185.12,
+      185.03,
+      185.18
+     ]
+    ],
+    "tok_s": 184.8,
+    "stdev": 0.4,
+    "acceptance": 0.96732,
+    "accepted": 148,
+    "generated": 153,
+    "mean_len": 3.9
+   },
+   "conclusion": "probe gain +5.6% is an acceptance artifact (0.918 -> 0.967) from slightly different logits; the paired battery shows no gain"
+  },
+  "other_probes_spec": {
+   "nu1_contiguous_ksplit": {
+    "tok_s": 182.8,
+    "note": "contiguous unit ranges per warp to preserve accumulation order; slower than nu1"
+   },
+   "nu1_nstages3": {
+    "tok_s": 180.6,
+    "note": "nstages=3 + nunits_stage=1"
+   },
+   "nu1_launch_bounds_5": {
+    "tok_s": 183.8
+   },
+   "nu1_launch_bounds_6": {
+    "tok_s": 182.0
+   },
+   "nu1_no_ksplit": {
+    "tok_s": 184.5
+   },
+   "nu1_plus_q8_0": {
+    "tok_s": 183.7,
+    "note": "also nunits_stage=1 for Q8_0"
+   },
+   "q4_0_few_disabled_min_ncols_0": {
+    "tok_s": 150.1,
+    "note": "control: few-row MMQ off for Q4_0 (confirms the path is load-bearing)"
+   }
+  }
+ },
+ "kernel_microbenchmarks": {
+  "note": "bench_few.cpp: 16 distinct weight matrices (chain=16) so the working set exceeds L2, 8 rounds x 50 iterations, report min us/launch and weight-equivalent GB/s (Q4_0 = 18/32 bytes/value). On-device events.",
+  "baseline_q4_0_n4": {
+   "7680x2048": 77.8,
+   "6144x2048": 76.3,
+   "2048x7680": 77.0,
+   "2048x2048": 62.8,
+   "unit": "GB/s"
+  },
+  "nu1_q4_0_n4": {
+   "7680x2048": 71.4,
+   "6144x2048": 70.0,
+   "2048x7680": 70.9,
+   "2048x2048": 65.7,
+   "note": "~9% slower than base on the real target shapes"
+  },
+  "sensitivity_baseline_7680x2048": {
+   "base": 77.8,
+   "no_q4_0_loads": 78.4,
+   "no_mma": 79.0,
+   "pad_smem_stride": 73.9,
+   "cp_async_prefetch_128": 78.2,
+   "cp_async_prefetch_256": 77.8,
+   "q4_0_xor_decoder": 79.0,
+   "nwarps_2": 77.1,
+   "nstages_3": 65.5,
+   "no_ksplit": 78.1,
+   "launch_bounds_4": 78.5,
+   "unit": "GB/s"
+  },
+  "sensitivity_baseline_2048x7680": {
+   "base": 77.0,
+   "no_q4_0_loads": 77.8,
+   "no_mma": 78.2,
+   "pad_smem_stride": 73.0,
+   "cp_async_prefetch_128": 82.1,
+   "cp_async_prefetch_256": 79.2,
+   "q4_0_xor_decoder": 77.2,
+   "nwarps_2": 71.7,
+   "nstages_3": 69.6,
+   "no_ksplit": 73.8,
+   "launch_bounds_4": 74.2,
+   "unit": "GB/s"
+  },
+  "baseline_q8_0_n4_6144x2048": {
+   "few_row_min_ncols_5": 42.4,
+   "few_row_min_ncols_2": 43.7,
+   "unit": "GB/s"
+  },
+  "baseline_q6_k_n4_128000x2048": {
+   "few_row_nstages_3": 41.8,
+   "few_row_nstages_2": 43.3,
+   "mmq_path_min_ncols_0": 49.0,
+   "unit": "GB/s",
+   "ms_per_launch_base": 3.54,
+   "ms_per_launch_mmq": 3.01
+  },
+  "full_4_token_forward_fwd4": {
+   "note": "llama_decode of 4 tokens, all 4 outputs, 20 blocks x 100 batches, warm context, ms/decode min",
+   "base": 19.7,
+   "q4xor": 19.6,
+   "q6knofew": 19.7,
+   "q6knstages2": 19.7,
+   "q8mincols2": 20.5,
+   "q4nofew": 23.2
+  }
+ },
+ "equivalence": {
+  "kernel_correctness": "check_correct.cpp compares GPU few-row MMQ Q4_0 results against CPU F32 accumulation across shapes (512x2048 N=2..5, 7680x2048 N=4, 2048x7680 N=4, 128000x2048 N=4): deterministic run-to-run, max relative diff ~1-5% from FP16 src1 quantization; no NaNs (aside from deliberate FP16 overflow with the synthetic scale pattern), so the kernel math is unchanged by the candidate.",
+  "deterministic_replay": "U-det-base vs U-det-nu1 (14-case representative battery, temperature 0, seed 42, max_tokens 256): 3/14 byte-identical; differences are FP accumulation reassociation from the changed warp unit assignment (logits differ in the 3rd-4th decimal, enough to flip some greedy tokens). The nu1 candidate cannot claim byte-identical deterministic replay, which is another reason it is rejected."
+ },
+ "rejected": [
+  {
+   "name": "nunits_stage=1 for Q4_0 (U-nu1)",
+   "probe": "+5.6% (acceptance artifact)",
+   "battery": "+0.9% (89.9 -> 90.7 tok/s, paired deltas -3.0/+1.9/+3.5), flat total/accuracy",
+   "microbench": "-9% on real target shapes",
+   "reason": "no gate clearance; changes FP accumulation order (deterministic replay diverges 11/14 cases)"
+  },
+  {
+   "name": "nunits_stage=1 + nstages=3 for Q4_0",
+   "probe": 180.6,
+   "reason": "slower than nu1, no kernel gain"
+  },
+  {
+   "name": "nunits_stage=1 + contiguous ksplit (preserve accumulation order)",
+   "probe": 182.8,
+   "reason": "still no kernel gain; slower than nu1"
+  },
+  {
+   "name": "launch_bounds minBlocks 4/5/6 for the few-row kernel",
+   "microbench": "lb4: 78.5 GB/s at 7680x2048 but 74.2 at 2048x7680 (vs 77.0 base); lb5/lb6 worse on probe",
+   "reason": "mixed / no consistent gain"
+  },
+  {
+   "name": "nwarps=2 or 8",
+   "microbench": "nw2 77.1/71.7/66.7 vs base 77.8/77.0/62.8; nw8 much worse on probe",
+   "reason": "no consistent gain"
+  },
+  {
+   "name": "ksplit=false (row-split instead of k-split) at N<=4",
+   "microbench": "78.1/73.8/72.0 vs base 77.8/77.0/62.8; probe 184.5 (flat)",
+   "reason": "helps only 2048x2048, hurts 2048x7680; no battery gain"
+  },
+  {
+   "name": "shared memory stride padding (Q4_0 144 -> 160 B)",
+   "microbench": "73.9/73.0 vs 77.8/77.0",
+   "reason": "worse (more shared traffic, fewer blocks/SM)"
+  },
+  {
+   "name": "cp.async L2 prefetch 128/256 B for the Q4_0 ring",
+   "microbench": "pf128 78.2/82.1/63.5, pf256 77.8/79.2/63.1 vs base 77.8/77.0/62.8",
+   "reason": "within ~1-3%, inconsistent; prior campaign already rejected L2 prefetch on Orin"
+  },
+  {
+   "name": "Q4_0 XOR decoder (replace __vsub4 with XOR 0x08 per byte; exact same signed values)",
+   "microbench": "79.0/77.2/63.8 vs 77.8/77.0/62.8 (+1.5%); full fwd4 19.6 vs 19.7 ms",
+   "reason": "within noise on the full forward pass"
+  },
+  {
+   "name": "Q6_K lm_head on MMQ (min_ncols Q6_K = 0)",
+   "microbench": "3.54 -> 3.01 ms/launch (+17%)",
+   "full_fwd4": "19.7 -> 19.7 ms",
+   "reason": "does not translate to the real 4-token forward pass"
+  },
+  {
+   "name": "Q6_K nstages 2",
+   "microbench": "3.54 -> 3.43 ms/launch",
+   "full_fwd4": "19.7 -> 19.7 ms",
+   "reason": "no full-forward gain"
+  },
+  {
+   "name": "Q8_0 min_ncols 2 (use few-row MMQ for the 4-column drafter blocks)",
+   "microbench": "42.4 -> 43.7 GB/s",
+   "full_fwd4": "19.7 -> 20.5 ms",
+   "reason": "slower on the full forward"
+  },
+  {
+   "name": "Q4_0 few-row disabled (min_ncols 0) control",
+   "probe": 150.1,
+   "full_fwd4": 23.2,
+   "reason": "confirms the existing few-row Q4_0 patch is load-bearing (+18% verify pass)"
+  },
+  {
+   "name": "Upstream few-row MMQ changes after v1.2.0",
+   "reason": "the only upstream commits after v1.2.0 touching mmq-few.cu are MXFP4 support (#34768) and the DP4A MMA layout refactor (#35431); neither targets Q4_0 or Orin. No applicable upstream backport exists."
+  }
+ ],
+ "conclusion": "NO WINNER: the shipped Q4_0 few-row MMQ kernel is memory-bound at ~78 GB/s on Orin, near the ~87 GB/s read ceiling recorded in the prior campaign; all viable Q4_0 micro-variants were within noise or slower on the real target shapes, and the one probe-positive candidate (nunits_stage=1) is +0.9% on the paired battery. No patch, build script, docs default, or binary changed."
+}
