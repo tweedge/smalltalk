@@ -38,7 +38,7 @@ Restart the matching service after editing an env file.
 - `SPEC=auto`: `auto`, `on`, or `off` for speculative decoding.
 - `SPEC_TYPE=draft-dspark,ngram-mod`: comma-combined drafter and n-gram speculation.
 - `SPEC_N_MAX=3`: DSpark draft block length and `ngram-mod` block size. The real-battery sweep found draft length 3 best (~57 tok/s vs ~53 at 7, acceptance 0.37 vs 0.16, accuracy flat); the ngram block size is neutral.
-- `SPEC_NGRAM_MATCH=8`: `ngram-mod` lookup key length (`--spec-ngram-mod-n-match`; llama.cpp's default 24). A 24-token key rarely matches short HA turns at `n_max=3`; 8 raised the representative battery from 70.1 to 75.1 tok/s (acceptance 0.397 → 0.448, accuracy flat, memory unchanged).
+- `SPEC_NGRAM_MATCH=8`: `ngram-mod` lookup key length (`--spec-ngram-mod-n-match`; llama.cpp's default 24). A 24-token key rarely matches short HA turns at `n_max=3`; 8 raised the representative battery from 70.1 to 75.1 tok/s (acceptance 0.397 → 0.448, accuracy flat, memory unchanged). Note: the LFM3-1.7B GGUF embeds `general.sampling.penalty_repeat=1.1`/`top_k=50`/`temp=0.1`, which llama.cpp uses as request defaults when the request sends no sampling override (as HA does); `deps/patches/sampler-penalties-index.patch` makes the CPU penalties pass over that default cheap.
 - `SPEC_EXTRA`: extra flags passed only when speculation is enabled.
 - `N_BATCH=1024`, `UBATCH=256`: logical and physical batch sizes.
 - `KV_TYPE=q8_0`: KV-cache quantization.
