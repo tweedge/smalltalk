@@ -1,5 +1,5 @@
 {
- "_comment": "Manifest for the 2026-12-24 LLM output-head (tied token_embd) quantization sweep (experiment 06) on the representative and synthetic batteries. Ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, via bench/profile_battery.sh + bench/ha_benchmark.py with CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached — answer briefly in spoken form]\", shipped spec flags -md LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8, and binary /home/tweedge/hill/bin/llama-server-step-penalty (md5 52dc9c9ed40969619748623def30ba9a, v1.2.0 + 4 local patches, identical to /opt/smalltalk/llama.cpp/bin/llama-server). The shipped LFM3-1.7B QAD-Q4_0 GGUF has tied embeddings: token_embd.weight is Q6_K (215,040,000 B, 20.6% of the 1,041,368,320 tensor bytes) and output.weight is absent; all 153 other weight tensors are Q4_0 and 133 are F32 (norms/conv/rope). Candidates requantize ONLY token_embd.weight from Q6_K to Q4_0, Q4_1, Q4_K or Q5_K (and Q5_0/Q5_1 for perplexity only) with llama-quantize built from the pinned source (md5 1221e647b127c7765304dbff3b9a308c, sha256 1d86bb1fcad3e3990f83aef15f1e663a41622c6cf60683cec6511b020f977ccc), command: llama-quantize --allow-requantize --token-embedding-type <TYPE> --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out> Q4_0 6 (deterministic: 2 and 6 threads gave identical sha256). HEADLINE: NO CANDIDATE CLEARED THE GATE WITH QUALITY FLAT, so serve.sh, bootstrap.sh, docs/PERFORMANCE.md shipped defaults and the deployed model are unchanged; the shipped target remains upstream LFM3-1.7B-QAD-Q4_0.gguf (sha256 43a7d09a...). The tied Q6_K output head/input embedding is ~6.5% of per-token target traffic at most (215 MB -> 147 MB Q4_0/Q4_K of 1.041 GB total), and measured battery gains match that (paired 3x5 blocks: Q4_K +4.99% (89.86 -> 94.35 tok/s), Q4_0 +7.47% (88.13 -> 94.71), Q5_K +4.39% against a 2-block baseline (88.79 -> 92.69); vs all 40 baseline reps 88.94 +/- 7.70: Q4_K +6.1%, Q4_0 +6.5%, Q5_K +4.2%), while saving 71-165 MB peak RAM (VmSwap 0). Quality does not stay flat: tied-embedding requantization changes the logits of both the input embedding and the output head. On the 64-chunk Moby Dick KL check vs the shipped model: Q4_0 PPL +3.36% / KL 0.0543 / same-top-p 86.4%; Q4_1 PPL +3.0% / KL 0.0479; Q4_K PPL +0.18% (64 chunks) / +0.65% (256 chunks) / KL 0.0388 / same-top-p 88.7%; Q5_K PPL +0.31% / +0.40% / KL 0.0126 / same-top-p 93.3%. All candidates change every deterministic 14-case replay output (0/14 byte-identical for Q4_K/Q4_0/Q5_K, 1/14 for Q4_1) and deterministic scored cases drop 12/13 -> 10/13 (Q4_K), 11/13 (Q5_K), 12/13 (Q4_0/Q4_1 with a different failure). On the 30-scenario synthetic battery (3+5 rep blocks pooled): base 208/240 (86.7%), Q4_0 206/240 (85.8%; Q4_0 systematically fails leap_year brevity 8/8), Q4_K 204/240 (85.0%), Q5_K 215/240 (89.6%), Q4_1 76/90 (3 reps only). Representative-battery stochastic accuracy was flat within wobble (paired 15-rep blocks: base 87.2% vs Q4_K 88.2%, Q4_0 87.7%; Q5_K 87.7% vs 90.0% 2-block base). Verdict: Q4_0/Q4_1 rejected on quality (clear PPL/KL and synthetic quality regression); Q4_K rejected as borderline gate (+4.99% paired, +6.1% vs all baselines) with real distribution shift (KL 0.039, 11% top-1 flips, synthetic -1.7 pts, deterministic 10/13); Q5_K is the quality-safest candidate (KL 0.013, synthetic +2.9 pts) but below the >=5% speed gate (+4.2-4.4%). Shipping any candidate would also need bootstrap-time quantization (llama-quantize target build + pinned output hash), which is not justified for a below-gate or quality-compromising change. Q5_K is the recommended follow-up only if the gate is relaxed or a quality-margin decision is made.",
+ "_comment": "Manifest for the 2026-12-24 LLM output-head (tied token_embd) quantization sweep (experiment 06) on the representative and synthetic batteries. Ran on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped, via bench/profile_battery.sh + bench/ha_benchmark.py with CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160, --reasoning-budget-message \"[budget reached — answer briefly in spoken form]\", shipped spec flags -md LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8, and binary /home/tweedge/hill/bin/llama-server-step-penalty (md5 52dc9c9ed40969619748623def30ba9a, v1.2.0 + 4 local patches, identical to /opt/smalltalk/llama.cpp/bin/llama-server). The shipped LFM3-1.7B QAD-Q4_0 GGUF has tied embeddings: token_embd.weight is Q6_K (215,040,000 B, 20.6% of the 1,041,368,320 tensor bytes) and output.weight is absent; all 153 other weight tensors are Q4_0 and 133 are F32 (norms/conv/rope). Candidates requantize ONLY token_embd.weight from Q6_K to Q4_0, Q4_1, Q4_K or Q5_K (and Q5_0/Q5_1 for perplexity only) with llama-quantize built from the pinned source (md5 1221e647b127c7765304dbff3b9a308c, sha256 1d86bb1fcad3e3990f83aef15f1e663a41622c6cf60683cec6511b020f977ccc), command: llama-quantize --allow-requantize --token-embedding-type <TYPE> --max-buffer-size 64 /home/tweedge/models/LFM3-1.7B-QAD-Q4_0.gguf <out> Q4_0 6 (deterministic: 2 and 6 threads gave identical sha256). HEADLINE: under the updated >=+2.5% gate with agent blind-judge quality evidence, Q5_K tied embedding ships (serve.sh points at derived LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, bootstrap derives and hash-verifies it, deps builds llama-quantize); see the decision/final_paired_confirmation/judge/stress blocks and ha_V-report.md. The tied Q6_K output head/input embedding is ~6.5% of per-token target traffic at most (215 MB -> 147 MB Q4_0/Q4_K of 1.041 GB total), and measured battery gains match that (paired 3x5 blocks: Q4_K +4.99% (89.86 -> 94.35 tok/s), Q4_0 +7.47% (88.13 -> 94.71), Q5_K +4.39% against a 2-block baseline (88.79 -> 92.69); vs all 40 baseline reps 88.94 +/- 7.70: Q4_K +6.1%, Q4_0 +6.5%, Q5_K +4.2%), while saving 71-165 MB peak RAM (VmSwap 0). Quality does not stay flat: tied-embedding requantization changes the logits of both the input embedding and the output head. On the 64-chunk Moby Dick KL check vs the shipped model: Q4_0 PPL +3.36% / KL 0.0543 / same-top-p 86.4%; Q4_1 PPL +3.0% / KL 0.0479; Q4_K PPL +0.18% (64 chunks) / +0.65% (256 chunks) / KL 0.0388 / same-top-p 88.7%; Q5_K PPL +0.31% / +0.40% / KL 0.0126 / same-top-p 93.3%. All candidates change every deterministic 14-case replay output (0/14 byte-identical for Q4_K/Q4_0/Q5_K, 1/14 for Q4_1) and deterministic scored cases drop 12/13 -> 10/13 (Q4_K), 11/13 (Q5_K), 12/13 (Q4_0/Q4_1 with a different failure). On the 30-scenario synthetic battery (3+5 rep blocks pooled): base 208/240 (86.7%), Q4_0 206/240 (85.8%; Q4_0 systematically fails leap_year brevity 8/8), Q4_K 204/240 (85.0%), Q5_K 215/240 (89.6%), Q4_1 76/90 (3 reps only). Representative-battery stochastic accuracy was flat within wobble (paired 15-rep blocks: base 87.2% vs Q4_K 88.2%, Q4_0 87.7%; Q5_K 87.7% vs 90.0% 2-block base). Verdict: Q4_0/Q4_1 rejected on quality (clear PPL/KL and synthetic quality regression); Q4_K rejected as borderline gate (+4.99% paired, +6.1% vs all baselines) with real distribution shift (KL 0.039, 11% top-1 flips, synthetic -1.7 pts, deterministic 10/13); Q5_K is the quality-safest candidate (KL 0.013, synthetic +2.9 pts) but below the >=5% speed gate (+4.2-4.4%). Q5_K cleared the updated >=+2.5% gate with quality preserved (agent blind judge 6W/1L/81T; fresh 2x capture 27/28 real, 55/60 synthetic; KL 0.0126) and was subsequently shipped: llama-quantize is built by deps/build-llamacpp.sh, bootstrap.sh derives and SHA-256-verifies the derived GGUF, and serve.sh serves it under alias LFM3-1.7B-QAD-Q4_0; deployed and stress-tested on jetson-voice.lan (see deployment/stress blocks).",
  "battery": "bench/ha_real_battery.json + bench/ha_battery.json (synthetic)",
  "model": "LFM3-1.7B QAD-Q4_0 (sha256 43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452, 1,049,615,680 B) with token_embd.weight requantized to Q4_0 / Q4_1 / Q4_K / Q5_K",
  "draft": "LFM3-1.7B-DSpark-Q8_0.gguf (sha256 ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e, unchanged)",
@@ -94,7 +94,7 @@
     "note": "perplexity only, no battery"
    }
   },
-  "bootstrap_complexity": "Shipping any candidate needs bootstrap-time quantization: build llama-quantize from pinned llama.cpp (new build target) + fetch upstream QAD (pinned, already fetched) + quantize + verify candidate SHA-256 + point serve.sh MODEL_PATH at the derived GGUF. llama.cpp v1.2.0 has no load-time option to requantize token_embd (--token-embedding-type is llama-quantize only; -ot/--override-tensor only selects buffer types). Not implemented because no candidate passed both gates.",
+  "bootstrap_complexity": "Shipping any candidate needs bootstrap-time quantization: build llama-quantize from pinned llama.cpp (new build target) + fetch upstream QAD (pinned, already fetched) + quantize + verify candidate SHA-256 + point serve.sh MODEL_PATH at the derived GGUF. llama.cpp v1.2.0 has no load-time option to requantize token_embd (--token-embedding-type is llama-quantize only; -ot/--override-tensor only selects buffer types). Implemented for Q5_K: llama-quantize build target in deps/build-llamacpp.sh, derive_model step with pinned SHA-256 and .part atomic install in bootstrap.sh, MODEL_PATH default in serve.sh.",
   "shipped_derived": {
    "file": "LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
    "size_bytes": 1014805248,
@@ -2158,7 +2158,7 @@
    "reason": "between Q4_K and Q5_K in size (~180-197 MB token_embd) and quality; not battery-measured (Q4_K/Q5_K bracket them); no reason to prefer over Q5_K"
   }
  ],
- "conclusion": "NO WINNER: no tied-embedding quant clears the speed gate with quality flat. All candidates change the model distribution (tied input embedding + output head); Q4_0/Q4_1 are a clear quality regression, Q4_K is +5.0% paired but KL 0.039 with synthetic/deterministic wobble, Q5_K is the least-distorting (KL 0.013) but +4.2-4.4% below the gate. No change to bootstrap.sh, serve.sh, deps/, or deployed models; only docs + archived results.",
+ "conclusion": "Q5_K SHIPS under the updated >=+2.5% gate with quality preserved (post-deploy paired 2x5 blocks 86.41 ± 8.37 -> 91.06 ± 7.87 tok/s = +5.38%; agent blind judge 6W/1L/81T; fresh capture 27/28 real, 55/60 synthetic; KL 0.0126). Q4_0/Q4_1 are rejected for quality regression (KL 0.0543/0.0479, judge 5W/8L) and Q4_K for a borderline speed gain with real distribution shift (KL 0.0388, judge 1W/6L). bootstrap.sh/deps/serve.sh/deployed model now ship the derived Q5_K GGUF; details in decision/deployment/stress.",
  "decision": {
   "gate": "updated >= +2.5% consistent paired representative-battery speed uplift AND quality preserved (accuracy is priority; byte-identical output not required; agent blind judge + rule-based + KL evidence).",
   "shipped": "Q5_K tied embedding (LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf, sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9).",
@@ -2176,10 +2176,16 @@
    ],
    "reps": 10,
    "tok_s_vals": [
-    89.22,
-    91.02,
-    86.41,
-    83.6
+    75.6,
+    86.1,
+    89.1,
+    91.4,
+    103.9,
+    75.6,
+    86.1,
+    91.5,
+    82.2,
+    82.6
    ],
    "block_means": [
     89.22,
@@ -2202,8 +2208,16 @@
    ],
    "reps": 10,
    "tok_s_vals": [
-    91.02,
-    91.1
+    77.4,
+    88.4,
+    97.0,
+    92.5,
+    99.8,
+    78.7,
+    88.0,
+    94.5,
+    98.0,
+    96.3
    ],
    "block_means": [
     91.02,
