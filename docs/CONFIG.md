@@ -30,15 +30,15 @@ Restart the matching service after editing an env file.
 
 - `PORT=8080`, `HOST=0.0.0.0`: OpenAI-compatible HTTP listen address.
 - `MODEL_PATH=/var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf`: target model (derived at bootstrap from the pinned upstream `LFM3-1.7B-QAD-Q4_0.gguf` by requantizing only its tied `token_embd.weight` from Q6_K to Q5_K; all other tensors are byte-identical).
-- `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DSpark-Q8_0.gguf`: matched DSpark drafter; must stay paired with the target model.
+- `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DFlash2-Q4_0.gguf`: LiquidAI's official matched DFlash2 drafter (232 MB); must stay paired with the target model family.
 - `ALIAS=LFM3-1.7B-QAD-Q4_0`: model id returned by `/v1/models` and accepted by requests. It stays `LFM3-1.7B-QAD-Q4_0` even though the target file is the derived `-embQ5_K` GGUF, so Home Assistant and existing clients do not change.
 - `CTX=16384`: context ceiling in tokens.
 - `REASONING_BUDGET=160`: cap on LFM3's thinking pass. `0` or `off` disables thinking; the shipped value keeps the wrap-up inside a voice-length answer.
 - `REASONING_BUDGET_MESSAGE`: wrap-up text injected when the reasoning budget force-closes thinking. Required; do not remove.
 - `SPEC=auto`: `auto`, `on`, or `off` for speculative decoding.
-- `SPEC_TYPE=draft-dspark,ngram-mod`: comma-combined drafter and n-gram speculation.
-- `SPEC_N_MAX=3`: DSpark draft block length and `ngram-mod` block size. The real-battery sweep found draft length 3 best (~57 tok/s vs ~53 at 7, acceptance 0.37 vs 0.16, accuracy flat); the ngram block size is neutral.
-- `SPEC_NGRAM_MATCH=8`: `ngram-mod` lookup key length (`--spec-ngram-mod-n-match`; llama.cpp's default 24). A 24-token key rarely matches short HA turns at `n_max=3`; 8 raised the representative battery from 70.1 to 75.1 tok/s (acceptance 0.397 → 0.448, accuracy flat, memory unchanged). Note: the LFM3-1.7B GGUF embeds `general.sampling.penalty_repeat=1.1`/`top_k=50`/`temp=0.1`, which llama.cpp uses as request defaults when the request sends no sampling override (as HA does); `deps/patches/sampler-penalties-index.patch` makes the CPU penalties pass over that default cheap.
+- `SPEC_TYPE=draft-dflash2,ngram-mod`: comma-combined DFlash2 block drafter and n-gram speculation.
+- `SPEC_N_MAX=7`: DFlash2 draft block length and `ngram-mod` block size. With `draft-dflash2` the representative battery measured 6/7 as the optimum (n_max 6/7 ~109-120 tok/s vs n_max 8 ~93, n_max 9/11 slower); n_max also sets the LFM3 recurrent rollback snapshot window (`n_rs_seq = n_max`), so 7-token drafts run without checkpoint replay. The earlier DSpark `n_max=3` optimum (mean len ~2.2) does not apply to DFlash2 (mean len ~3.35 at n_max 7).
+- `SPEC_NGRAM_MATCH=8`: `ngram-mod` lookup key length (`--spec-ngram-mod-n-match`; llama.cpp's default 24). A 24-token key rarely matches short HA turns; 7-8 is the measured flat optimum on both DSpark and DFlash2 (3-6 and 10+ regress; 8 raised the old DSpark battery from 70.1 to 75.1 tok/s). Note: the LFM3-1.7B GGUF embeds `general.sampling.penalty_repeat=1.1`/`top_k=50`/`temp=0.1`, which llama.cpp uses as request defaults when the request sends no sampling override (as HA does); `deps/patches/sampler-penalties-index.patch` makes the CPU penalties pass over that default cheap.
 - `SPEC_EXTRA`: extra flags passed only when speculation is enabled.
 - `N_BATCH=1024`, `UBATCH=256`: logical and physical batch sizes.
 - `KV_TYPE=q8_0`: KV-cache quantization.

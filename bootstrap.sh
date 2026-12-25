@@ -5,7 +5,7 @@
 #
 #   1-stt-wyoming-whisper-tiny      Wyoming STT  tcp/10300  (whisper.cpp tiny.en)
 #   2-llm-llama.cpp-smalltalk-managed
-#                                   OpenAI API   tcp/8080  (LFM3-1.7B + DSpark)
+#                                   OpenAI API   tcp/8080  (LFM3-1.7B + DFlash2)
 #   3-tts-wyoming-kokoro-82m        Wyoming TTS  tcp/10210
 #
 # Everything is built locally at pinned versions and installed natively (no
@@ -15,9 +15,9 @@
 # nothing is pinned).
 #
 # There is one shipped LLM configuration (LFM3-1.7B QAD-Q4_0 with a derived
-# Q5_K tied embedding/output head + its DSpark-Q8_0 drafter, draft-dspark +
-# ngram-mod speculation). No profile switch: a single option is simpler to run
-# and maintain, and it is the best fit measured today.
+# Q5_K tied embedding/output head + LiquidAI's official LFM3-1.7B DFlash2-Q4_0
+# drafter, draft-dflash2 + ngram-mod speculation). No profile switch: a single
+# option is simpler to run and maintain, and it is the best fit measured today.
 #
 # Usage:  sudo ./bootstrap.sh [--skip-build] [--no-reboot] [--force-jobs]
 #   --skip-build   reuse wheels/binaries already in /opt/smalltalk/cache
@@ -207,7 +207,7 @@ derive_model() {
 }
 
 # effective model: there is exactly one shipped configuration.
-log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DSpark-Q8_0 drafter"
+log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0 drafter"
 # LFM3-1.7B is Liquid's tri-hybrid text model (24 layers: 13 gated short
 # convs, 5 sliding-window + 6 global attention), 256K-context capable and
 # reasoning-on by default. QAD-Q4_0 is LiquidAI's official quant-aware 4-bit
@@ -215,19 +215,20 @@ log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DSpark-Q8_0 drafter"
 # STT+TTS resident. The shipped target requantizes only the tied
 # token_embd.weight (Q6_K -> Q5_K): the smallest output-head change that cleared
 # the speed bar without shifting the model distribution like Q4_0/Q4_K did (see
-# docs/PERFORMANCE.md and bench/results/ha_V-report.md). The drafter is the
-# community DSpark-Q8_0 for LFM3 (rasyosef/LFM3-1.7B-DSpark-GGUF) — LiquidAI
-# publishes no LFM3 drafter, and this is the matched pair that loads and
-# measures a warm-path win on this box.
+# docs/PERFORMANCE.md and bench/results/ha_V-report.md). The drafter is
+# LiquidAI's official DFlash2-Q4_0 GGUF for LFM3 (LiquidAI/LFM3-1.7B-DFlash2-
+# GGUF), the matched pair that loads on v1.2.0 and measured ~+20% on the
+# representative battery over the earlier community DSpark-Q8_0 drafter
+# (draft-dflash2,ngram-mod, SPEC_N_MAX=7; see bench/results/ha_W-report.md).
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452"
 derive_model "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf" \
       "8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9" "Q5_K"
-fetch "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main/LFM3-1.7B-DSpark-Q8_0.gguf" \
-      "${MODEL_DIR}/LFM3-1.7B-DSpark-Q8_0.gguf" \
-      "ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e"
+fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-DFlash2-GGUF/resolve/main/LFM3-1.7B-DFlash2-Q4_0.gguf" \
+      "${MODEL_DIR}/LFM3-1.7B-DFlash2-Q4_0.gguf" \
+      "21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707"
 fetch "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx" \
       "${TTS_DIR}/kokoro-v1.0.fp16.onnx" \
       "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204"
@@ -293,8 +294,8 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^LOG_REQUESTS=" "$LLM_ENV"; then
 fi
 write_env "$LLM_ENV" \
     "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
-    "# One fixed model: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DSpark-Q8_0," \
-    "# draft-dspark+ngram-mod." \
+    "# One fixed model: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0," \
+    "# draft-dflash2+ngram-mod." \
     "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=q8_0" \
     "SPEC=auto" "CACHE_REUSE=256" "PRIO=2" \
     "LOG_REQUESTS=off" \
