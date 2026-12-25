@@ -59,6 +59,13 @@ git submodule update --init --recursive
 #      general.sampling.penalty_repeat=1.1, so this runs on every sample;
 #      ~2.4 ms -> 0.005 ms per 128k sample, worth ~20% representative-battery
 #      decode on the shipped config.
+#   5. Backport of upstream PR #35740 (DFlash2 inject/draft graph arenas and a
+#      second graph_result slot that keeps the draft context's graphs reusable
+#      across the alternating inject and draft passes). On v1.2.0 the DFlash2
+#      draft context rebuilt its graph every pass and never reused its CUDA
+#      graphs because inject (embd_row batch) and draft (token batch) shared
+#      one graph_result slot; worth ~+4-9% representative-battery decode on
+#      the shipped DFlash2 config.
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)"
 PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
@@ -75,6 +82,10 @@ fi
 PATCH_FILE="${PATCH_DIR}/sampler-penalties-index.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_CPU_PENALTY_INDEX" src/llama-sampler.cpp; then
     git apply "$PATCH_FILE" || { echo "ERROR: sampler penalties index patch failed to apply" >&2; exit 1; }
+fi
+PATCH_FILE="${PATCH_DIR}/dflash2-arena-reuse.patch"
+if [ -f "$PATCH_FILE" ] && ! grep -q "sched_no_out" src/llama-context.cpp; then
+    git apply "$PATCH_FILE" || { echo "ERROR: dflash2 arena reuse patch failed to apply" >&2; exit 1; }
 fi
 
 cmake -S . -B build \

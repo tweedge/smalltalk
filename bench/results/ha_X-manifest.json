@@ -1,0 +1,354 @@
+{
+ "_comment": "Manifest for experiment 08 (2026-12-25): remaining non-spec/verify bandwidth gap on the shipped config (LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf + official DFlash2-Q4_0 drafter, draft-dflash2,ngram-mod, n_max 7, ngram n_max 7, n_match 8, CTX 16384 q8_0 KV, --cache-reuse 256, --reasoning-budget 160 + wrap-up message), representative battery bench/ha_real_battery.json via bench/profile_battery.sh + bench/ha_benchmark.py on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped. Baseline binary = llama.cpp v1.2.0 + 4 local patches (/home/tweedge/hill/bin/llama-server-step-penalty, md5 52dc9c9ed40969619748623def30ba9a, identical to /opt/smalltalk/llama.cpp/bin/llama-server before this experiment). Candidate = same + backport of upstream PR #35740 (deps/patches/dflash2-arena-reuse.patch; /home/tweedge/hill/bin/llama-server-X-arena-final, md5 6eb19256a0e46ab92caf245094d63870). Other tested candidates: dflash2 view/repeat removal (upstream #35371, md5 09d0a8ab962b53bbcb29e486ab58db7b) neutral on top of arena (-1.25% paired); Q4_0 tall path in mmq-few (md5 b5980bcfb29405b18da75c0163ab2f1a) -4.5% probe; Q5_K lm_head standard-MMQ routing neutral/slower on microbench; Q5_K high-bit decode removed ~4% microbench only. HEADLINE: upstream #35740 arena backport ships: paired 6x5-rep blocks 113.29 +/- 11.07 -> 120.54 +/- 12.82 tok/s (+6.4% pooled; s9 pair vs exact deployed binary +8.94%, s6 pair +3.96%; every candidate block mean >= paired baseline except one tie), total 29.45 -> 27.85 s, warm spec probe 249.2 -> 264.6 tok/s (+6.2%), spec-off probe unchanged 68.82 tok/s, deterministic replay 14/14 identical, deterministic battery accuracy within wobble, blind judge 3W/7L/78T, peak 5641-5650 MB, VmSwap 0, full-stack 90 s stress 0 errors, MemAvailable min 1.52 GB.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9, unchanged)",
+ "drafter": "LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707, 231,948,000 B; unchanged)",
+ "binary_baseline": "llama.cpp v1.2.0 (7b923e60af) + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0 + sampler-penalties-index; md5 52dc9c9ed40969619748623def30ba9a",
+ "binary_candidate": "same + dflash2-arena-reuse.patch (upstream PR #35740 backport); md5 6eb19256a0e46ab92caf245094d63870",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py; probe = /home/tweedge/hill/fast_bench.py prompt 'Write a short paragraph about the history of home automation.' temp 0, max_tokens 200, 2 warmups + 5 reps on port 8081",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+  "--prio 2"
+ ],
+ "final_paired": {
+  "note": "Two interleaved paired 5-rep-block runs (order ABBAAB each, fresh server per block, same model and shipped DFlash2 flags on both sides; A=shipped baseline binary, B=arena backport). s6 pair ran base=/home/tweedge/hill/bin/llama-server-X-base, cand=/home/tweedge/hill/bin/llama-server-X-arena; s9 pair ran base=llama-server-step-penalty (exact deployed prior binary), cand=llama-server-X-arena-final. Both candidate binaries are the same source/patch (md5 6eb19256...). Order s6: A1 B2 B3 A4 A5 B6; s9: A1 B2 B3 A4 A5 B6.",
+  "baseline": {
+   "labels": [
+    "X-s6-A1",
+    "X-s6-A4",
+    "X-s6-A5",
+    "X-s9-A1",
+    "X-s9-A4",
+    "X-s9-A5"
+   ],
+   "labels_s6": [
+    "X-s6-A1",
+    "X-s6-A4",
+    "X-s6-A5"
+   ],
+   "labels_s9": [
+    "X-s9-A1",
+    "X-s9-A4",
+    "X-s9-A5"
+   ],
+   "blocks": 6,
+   "reps": 30,
+   "block_means_s6": [
+    114.16,
+    116.42,
+    116.14
+   ],
+   "block_means_s9": [
+    103.72,
+    112.16,
+    117.14
+   ],
+   "block_means_all": [
+    114.16,
+    116.42,
+    116.14,
+    103.72,
+    112.16,
+    117.14
+   ],
+   "mean_block_mean_tok_s": 113.29,
+   "pooled_rep_tok_s": 113.29,
+   "std_rep_tok_s": 13.09,
+   "mean_total_s": 29.45,
+   "ttft_s": 0.235,
+   "accuracy": "350/390 (89.7%); s6 174/195 (89.2%), s9 176/195 (90.3%)",
+   "acceptance_rate": 0.3005,
+   "acceptance_accepted": 55521,
+   "acceptance_generated": 184745,
+   "mean_len": 3.368,
+   "peak_used_mb": [
+    5641,
+    5645,
+    5643,
+    5648,
+    5641,
+    5643
+   ],
+   "server_vmswap_kb": 0,
+   "server_vmswap_kb_note": "0 in all blocks except transient 80 kB (X-s6-A4) and 16 kB (X-s9-A5) readings at sample time; stress run showed 0 throughout"
+  },
+  "candidate": {
+   "labels": [
+    "X-s6-B2",
+    "X-s6-B3",
+    "X-s6-B6",
+    "X-s9-B2",
+    "X-s9-B3",
+    "X-s9-B6"
+   ],
+   "labels_s6": [
+    "X-s6-B2",
+    "X-s6-B3",
+    "X-s6-B6"
+   ],
+   "labels_s9": [
+    "X-s9-B2",
+    "X-s9-B3",
+    "X-s9-B6"
+   ],
+   "blocks": 6,
+   "reps": 30,
+   "block_means_s6": [
+    122.18,
+    116.92,
+    121.34
+   ],
+   "block_means_s9": [
+    114.76,
+    122.88,
+    125.16
+   ],
+   "block_means_all": [
+    122.18,
+    116.92,
+    121.34,
+    114.76,
+    122.88,
+    125.16
+   ],
+   "mean_block_mean_tok_s": 120.54,
+   "pooled_rep_tok_s": 120.54,
+   "std_rep_tok_s": 13.23,
+   "mean_total_s": 27.85,
+   "ttft_s": 0.235,
+   "accuracy": "345/390 (88.5%); s6 173/195 (88.7%), s9 172/195 (88.2%)",
+   "acceptance_rate": 0.2998,
+   "acceptance_accepted": 55273,
+   "acceptance_generated": 184374,
+   "mean_len": 3.383,
+   "peak_used_mb": [
+    5641,
+    5644,
+    5646,
+    5642,
+    5642,
+    5650
+   ],
+   "server_vmswap_kb": 0,
+   "server_vmswap_kb_note": "0 in all blocks except transient 292 kB reading at X-s6-B3; stress run showed 0 throughout"
+  },
+  "delta_block_mean_pct": 6.4,
+  "delta_s6_pct": 3.96,
+  "delta_s9_pct": 8.94
+ },
+ "other_pairs": {
+  "X-s3 (arena only, 4 blocks x 5 reps)": {
+   "baseline_blocks": [
+    114.57,
+    114.57
+   ],
+   "candidate_blocks": [
+    117.21,
+    117.21
+   ],
+   "note": "X-s3 B1/A2/B4/A3 order; s3 pooled arena 117.21 vs base 114.57 (+2.3%); seed run"
+  },
+  "X-s5 (arena+view, 6 blocks x 5 reps)": {
+   "baseline_block_means": [
+    122.16,
+    100.32,
+    108.84
+   ],
+   "candidate_block_means": [
+    118.22,
+    124.86,
+    124.24
+   ],
+   "delta_pct": 10.87,
+   "note": "exploratory, arena+view; view later shown neutral on top of arena (X-s8 -1.25%)"
+  },
+  "X-s2 (arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    116.56,
+    104.34
+   ],
+   "candidate_block_means": [
+    126.54,
+    124.08
+   ],
+   "delta_pct": 13.5,
+   "note": "exploratory"
+  },
+  "X-s7 (arena+view, 8 blocks x 5 reps)": {
+   "baseline_block_means": [
+    116.32,
+    112.5,
+    105.88,
+    113.84
+   ],
+   "candidate_block_means": [
+    121.22,
+    121.58,
+    113.64,
+    112.08
+   ],
+   "delta_pct": 4.45,
+   "note": "exploratory"
+  },
+  "X-s4 (arena vs arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    112.3,
+    128.36
+   ],
+   "candidate_block_means": [
+    113.58,
+    122.78
+   ],
+   "delta_pct": -2.1,
+   "note": "view neutral on top of arena"
+  },
+  "X-s8 (arena vs arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    124.1,
+    114.54
+   ],
+   "candidate_block_means": [
+    112.24,
+    123.42
+   ],
+   "delta_pct": -1.25,
+   "note": "view neutral on top of arena; rejected"
+  },
+  "X-s1 (arena vs base, 3 reps each, single blocks)": {
+   "note": "screening; base 106.6 vs arena 108.0"
+  }
+ },
+ "probes": {
+  "spec_paired": {
+   "base_runs": [
+    246.88,
+    251.48
+   ],
+   "cand_runs": [
+    268.34,
+    261.32
+   ],
+   "base_mean": 249.18,
+   "cand_mean": 264.83,
+   "delta_pct": 6.28,
+   "note": "pp-base1/cand1/cand2/base2, 5 reps each, max_tokens 200; probe outputs in bench/results/ha_X-probe-results.txt"
+  },
+  "spec_arena_single": {
+   "run": 262.25,
+   "stdev": 2.01,
+   "vals": [
+    265.52,
+    260.54,
+    261.52,
+    260.93,
+    262.73
+   ]
+  },
+  "nospec": {
+   "run": 68.82,
+   "stdev": 0.23,
+   "vals": [
+    68.59,
+    68.8,
+    68.86,
+    68.67,
+    69.18
+   ],
+   "note": "unchanged vs shipped 68.67-68.83"
+  }
+ },
+ "profile": {
+  "note": "Temporary env-gated timers (not committed) on the shipped 4-patch binary, one representative-battery rep (pb1) via /home/tweedge/hill/bin/llama-server-step-prof-pen (md5 314c9581...; T_PROF=1) and a separate XPROF build that timed graph build/launch/sync per context.",
+  "per_verify_step_ms": {
+   "server.pre_decode (draft pass)": 9.08,
+   "  server.draft": 8.77,
+   "server.tgt_launch": 3.43,
+   "server.tgt_sync": 18.24,
+   "server.spec_process (draft inject)": 2.69,
+   "server.post_total": 2.22,
+   "  sampl.total": 1.73,
+   "  sampl.set_logits": 0.84,
+   "  sampl.top_k": 0.77,
+   "  server.spec_sample_accept": 1.75,
+   "  sampler clone": 0.33
+  },
+  "steps_in_rep": 955,
+  "graph_rebuild_bug": "draft context alternated inject (embd_row batch) and draft (token batch) graphs in one graph_result slot: draft graph rebuilt and CUDA graphs never reused (0 reused in a 60-token run before fix; 98 reused after; draft build ~257 us per draft call, draft launch 1.31 ms, draft sync 5.86 ms per call). Target graph was reused fine. Fixing the draft context's graph reuse is what the arena backport does.",
+  "no_spec_profile_ms_per_token": {
+   "target sync": 13.64,
+   "target launch": 0.46,
+   "post_total": 0.65,
+   "sampl.total": 0.62,
+   "top_k": 0.27,
+   "set_logits": 0.31,
+   "total per token": 14.5
+  }
+ },
+ "quality": {
+  "deterministic_replay": "14/14 identical content, reasoning, and calls (temperature 0, seed 42) base vs arena backport",
+  "captures": "2 runs real (14 cases) + 2 runs syn (30 scenarios) base and candidate; deterministic battery rule pass base 13/14, 13/14; cand 12/14, 12/14 (real, same recurring sampling wobble); syn base 26/30, 27/30; cand 26/30, 26/30",
+  "judge": "agent blind judge 88 randomized A/B pairs (seed 20261225; 53/88 byte-identical in content+calls): 3W/7L/78T (candidate W/L/T). Losses are single-sample sampling wobble: bullet-list answers on meaning_of_life (rule violation) and wrong-tool search_wikipedia on forecast_followup vs base GetLiveContext; wins are tool-call correctness (temperature_weather_call, light_off_named) and a cleaner story. Full verdicts in bench/results/ha_X-judge-results.json and captures in bench/results/ha_X-judge/.",
+  "deterministic_captures": "bench/results/ha_X-judge/base-det.json, cand-det.json (14/14 identical)",
+  "kernel_equivalence": "no arithmetic change (scheduler/arena bookkeeping only); deterministic output identical 14/14"
+ },
+ "stress": {
+  "dir": "bench/results/ha_X-stress",
+  "result": "90 s concurrent STT+LLM+TTS at concurrency 2 each: STT 195 req/0 err, LLM 46 req/0 err, TTS 28 req/0 err; MemAvailable min 1,516,136 kB (~1.52 GB); all three VmSwap 0 throughout; MainPIDs unchanged (llm 798579, stt 755, tts 609135); no OOM/restart events in window; all three active + HEALTHY after"
+ },
+ "deploy": {
+  "binary_before": "/opt/smalltalk/llama.cpp/bin/llama-server md5 52dc9c9ed40969619748623def30ba9a (backup at /opt/smalltalk/llama.cpp/bin/llama-server.bak-exp07)",
+  "binary_after": "/opt/smalltalk/llama.cpp/bin/llama-server md5 6eb19256a0e46ab92caf245094d63870 (root:root 0755)",
+  "service": "smalltalk-llm restart -> self-test PASSED, all three active + HEALTHY, /health ok"
+ },
+ "all_labels": [
+  "X-s2-A1",
+  "X-s2-A2",
+  "X-s2-B1",
+  "X-s2-B2",
+  "X-s3-A2",
+  "X-s3-A3",
+  "X-s3-B1",
+  "X-s3-B4",
+  "X-s4-A1",
+  "X-s4-A4",
+  "X-s4-B2",
+  "X-s4-B3",
+  "X-s5-A1",
+  "X-s5-A4",
+  "X-s5-A5",
+  "X-s5-B2",
+  "X-s5-B3",
+  "X-s5-B6",
+  "X-s6-A1",
+  "X-s6-A4",
+  "X-s6-A5",
+  "X-s6-B2",
+  "X-s6-B3",
+  "X-s6-B6",
+  "X-s7-A1",
+  "X-s7-A4",
+  "X-s7-A5",
+  "X-s7-A8",
+  "X-s7-B2",
+  "X-s7-B3",
+  "X-s7-B6",
+  "X-s7-B7",
+  "X-s8-A1",
+  "X-s8-A4",
+  "X-s8-B2",
+  "X-s8-B3",
+  "X-s9-A1",
+  "X-s9-A4",
+  "X-s9-A5",
+  "X-s9-B2",
+  "X-s9-B3",
+  "X-s9-B6"
+ ]
+}
