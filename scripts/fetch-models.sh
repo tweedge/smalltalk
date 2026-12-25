@@ -2,20 +2,22 @@
 # Fetch extra GGUF weights from Hugging Face for bench sweeps.
 # (bootstrap.sh already fetches and hash-verifies the upstream LFM3-1.7B
 # QAD-Q4_0 file, derives the shipped LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf from it
-# with llama-quantize, and fetches the DSpark-Q8_0 drafter; this is for
-# additional quant variants used by bench/sweep_frontier.sh.)
+# with llama-quantize, and fetches the shipped DFlash2-Q4_0 drafter; this is
+# for additional quant variants used by bench/sweep_frontier.sh.)
 #
 # Usage:
-#   ./scripts/fetch-models.sh LFM3-1.7B-Q6_K.gguf LFM3-1.7B-DSpark-Q8_0.gguf
+#   ./scripts/fetch-models.sh LFM3-1.7B-Q6_K.gguf LFM3-1.7B-DFlash2-Q8_0.gguf
 #
 # Files resolve against these repos (first hit wins):
 #   LiquidAI/LFM3-1.7B-GGUF
+#   LiquidAI/LFM3-1.7B-DFlash2-GGUF
 #   rasyosef/LFM3-1.7B-DSpark-GGUF
 set -euo pipefail
 
 MODELS_DIR="${MODELS_DIR:-/var/lib/smalltalk/models}"
 REPOS=(
     "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main"
+    "https://huggingface.co/LiquidAI/LFM3-1.7B-DFlash2-GGUF/resolve/main"
     "https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF/resolve/main"
 )
 
@@ -39,7 +41,7 @@ download() {
 }
 
 if [ $# -eq 0 ]; then
-    set -- LFM3-1.7B-QAD-Q4_0.gguf LFM3-1.7B-DSpark-Q8_0.gguf
+    set -- LFM3-1.7B-QAD-Q4_0.gguf LFM3-1.7B-DFlash2-Q4_0.gguf
 fi
 for f in "$@"; do download "$f"; done
 echo "done -> $MODELS_DIR"

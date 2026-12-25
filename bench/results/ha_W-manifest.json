@@ -1,0 +1,3357 @@
+{
+ "_comment": "Manifest for the 2026-12-25 acceptance/drafter-quality sweep (experiment 07) on the representative battery (bench/ha_real_battery.json, 14 cases incl multi-turn) with the shipped Q5_K-embedding LFM3-1.7B QAD-Q4_0 target, llama.cpp v1.2.0 + 4 local patches (binary /home/tweedge/hill/bin/llama-server-step-penalty md5 52dc9c9ed40969619748623def30ba9a, identical to /opt/smalltalk/llama.cpp/bin/llama-server), CTX 16384, q8_0 KV, --cache-reuse 256, --reasoning-budget 160 + wrap-up message, via bench/profile_battery.sh + bench/ha_benchmark.py on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped. All labels are W-*; labels share fixed flags unless extra_args overrides/extends: baseline drafter = LFM3-1.7B-DSpark-Q8_0.gguf with --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8 (shipped before this experiment); candidate winner = LiquidAI official LFM3-1.7B-DFlash2-Q4_0.gguf with --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8. HEADLINE: DFlash2-Q4_0 ships, paired 4x5-rep blocks 93.35 +/- 9.55 -> 111.73 +/- 12.81 tok/s (+19.7%, block means 95.86/93.88/90.46/93.20 -> 110.26/116.80/113.28/106.60), total 33.91 -> 30.11 s, acceptance 0.44 -> 0.30 with mean len 2.42 -> 3.35, TTFT 0.240 -> 0.234 s, accuracy 88.1% -> 89.6% (within wobble), warm deterministic probe 180.10 -> 258.42 tok/s (+43.5%; spec-off unchanged 68.67 vs 68.83), peak 5781-5788 -> 5794-5875 MB, VmSwap 0, agent blind judge 2W/3L/83T, fresh rule capture real 27/28 vs 26/28 and synthetic 53/60 vs 53/60. SPEC_N_MAX=7 is also n_rs_seq (LFM3 recurrent rollback window) so 7-token drafts run with zero checkpoint replays. DFlash2-Q8_0 (369 MB) and DFlash2-Q4_K_M (206 MB) measured ~+3% (noise, +137 MB) and ~-5% vs Q4_0; n_max 8/9/11 and ngram n_max 4-6 regress; DSpark-lite32K +3%, Paretrix-Balanced DSpark load failure, p-min/probabilistic/KV-quant/ubatch flat or worse. Rejected configs are archived in full in full_labels.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9, unchanged)",
+ "drafter_baseline": "LFM3-1.7B-DSpark-Q8_0.gguf (sha256 ef29c215c1f4beb260206e8da18ac43797c1a45f34231ece79683ecf7865218e, 344,551,712 B)",
+ "drafter_candidate": "LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707, 231,948,000 B; LiquidAI/LFM3-1.7B-DFlash2-GGUF)",
+ "binary": "/home/tweedge/hill/bin/llama-server-step-penalty md5 52dc9c9ed40969619748623def30ba9a (unchanged)",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py; probe = /home/tweedge/hill/fast_bench.py prompt 'Write a short paragraph about the history of home automation.' temp 0, max_tokens 200, 2 warmups + 5 reps on port 8081",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "--prio 2"
+ ],
+ "final_paired": {
+  "note": "Interleaved 4x5-rep blocks (base, cand, cand, base | base, cand, cand, base), fresh server per block, all on the Q5_K target with shipped pre-experiment flags (base: DSpark-Q8_0 draft-dspark,ngram-mod n_max 3 ngram-max 3 n_match 8) vs candidate (draft-dflash2,ngram-mod n_max 7 ngram-max 7 n_match 8). First pair W-pair-base1/cand1/cand2/base2, second pair W-pair-base3/cand3/cand4/base4.",
+  "baseline": {
+   "labels": [
+    "W-pair-base1",
+    "W-pair-base2",
+    "W-pair-base3",
+    "W-pair-base4"
+   ],
+   "reps": 20,
+   "block_means": [
+    95.86,
+    93.88,
+    90.46,
+    93.2
+   ],
+   "mean_tok_s": 93.35,
+   "std_tok_s": 9.55,
+   "mean_total_s": 33.91,
+   "accuracy": "229/260 (88.1%)",
+   "ttft_s": 0.24,
+   "acceptance_rate": 0.4384,
+   "acceptance_accepted": 30637,
+   "acceptance_generated": 69878,
+   "mean_len": 2.417,
+   "peak_used_mb": [
+    5788,
+    5787,
+    5781,
+    5787
+   ],
+   "server_vmswap_kb": 0
+  },
+  "candidate": {
+   "labels": [
+    "W-pair-cand1",
+    "W-pair-cand2",
+    "W-pair-cand3",
+    "W-pair-cand4"
+   ],
+   "reps": 20,
+   "block_means": [
+    110.26,
+    116.8,
+    113.28,
+    106.6
+   ],
+   "mean_tok_s": 111.73,
+   "std_tok_s": 12.81,
+   "mean_total_s": 30.11,
+   "accuracy": "233/260 (89.6%)",
+   "ttft_s": 0.234,
+   "acceptance_rate": 0.2962,
+   "acceptance_accepted": 37033,
+   "acceptance_generated": 125023,
+   "mean_len": 3.35,
+   "peak_used_mb": [
+    5798,
+    5875,
+    5794,
+    5797
+   ],
+   "server_vmswap_kb": 0
+  },
+  "pooled_delta_pct": 19.69,
+  "pooled_delta_note": "unpaired pooled reps +19.7%; pair-wise block means: base 95.86/93.20/90.46/93.88 vs cand 110.26/113.28/116.80/106.60; all four candidate blocks above all four baseline blocks. Paired by block (first cand vs first base, etc.): +15.0%, +25.2%, +20.6%, +14.4%."
+ },
+ "finalist_pairs": {
+  "note": "Additional paired confirmation: official DFlash2-Q4_0 vs DFlash2-Q8_0 (2x5-rep blocks each, same flags), and W-p1-* Q4_0 DFlash2 vs DSpark baseline (5-rep blocks).",
+  "df2_q4_0": {
+   "labels": [
+    "W-q40pair-1",
+    "W-q40pair-2"
+   ],
+   "reps": 10,
+   "block_means": [
+    119.2,
+    120.58
+   ],
+   "mean_tok_s": 119.89,
+   "std_tok_s": 17.01,
+   "mean_total_s": 28.98,
+   "accuracy": "114/130 (87.7%)",
+   "ttft_s": 0.235,
+   "acceptance_rate": 0.312,
+   "mean_len": 3.516,
+   "peak_used_mb": [
+    5788,
+    5798
+   ],
+   "server_vmswap_kb": 0
+  },
+  "df2_q8_0": {
+   "labels": [
+    "W-q8pair-1",
+    "W-q8pair-2"
+   ],
+   "reps": 10,
+   "block_means": [
+    115.9,
+    117.44
+   ],
+   "mean_tok_s": 116.67,
+   "std_tok_s": 17.36,
+   "mean_total_s": 29.49,
+   "accuracy": "115/130 (88.5%)",
+   "ttft_s": 0.235,
+   "acceptance_rate": 0.3153,
+   "mean_len": 3.527,
+   "peak_used_mb": [
+    5932,
+    5926
+   ],
+   "server_vmswap_kb": 0
+  },
+  "p1_dspark_baseline": {
+   "labels": [
+    "W-p1-base1",
+    "W-p1-base2"
+   ],
+   "reps": 10,
+   "block_means": [
+    92.46,
+    91.24
+   ],
+   "mean_tok_s": 91.85,
+   "std_tok_s": 8.55,
+   "mean_total_s": 34.72,
+   "accuracy": "114/130 (87.7%)",
+   "ttft_s": 0.241,
+   "acceptance_rate": 0.4319,
+   "mean_len": 2.385
+  },
+  "p1_dflash2_q4_0": {
+   "labels": [
+    "W-p1-q40nm8",
+    "W-p1-q40nm7"
+   ],
+   "reps": 10,
+   "block_means": [
+    108.68,
+    108.22
+   ],
+   "mean_tok_s": 108.45,
+   "std_tok_s": 13.28,
+   "mean_total_s": 30.51,
+   "accuracy": "119/130 (91.5%)",
+   "ttft_s": 0.234,
+   "note": "W-p1-q40nm8 (nm8) and W-p1-q40nm7 (nm7) pooled: tok/s above is labels [q40nm8,q40nm7] mean of the two 5-rep blocks; acceptance figures approximate from server logs",
+   "acceptance_rate": 0.2843,
+   "mean_len": 3.276
+  }
+ },
+ "probes": {
+  "note": "Warm deterministic probe (fast_bench.py, temp 0, max_tokens 200, 2 warmups + 5 reps, port 8081, smalltalk-llm stopped), Q5_K target. Baseline spec = draft-dspark,ngram-mod n_max 3 n_match 8; candidate spec = draft-dflash2,ngram-mod n_max 7 n_match 8; nospec = no spec flags.",
+  "dspark_spec_tok_s": "180.10 +/- 0.41 (vals 180.02,180.53,179.52,179.98,180.45)",
+  "dflash2_spec_tok_s": "258.42 +/- 1.37 (vals 259.60,256.21,259.38,258.83,258.09)",
+  "nospec_tok_s": "68.67 +/- 0.21 (DSpark server) / 68.83 +/- 0.24 (DFlash2 server)",
+  "spec_gain_pct": 43.5
+ },
+ "screening_summary": {
+  "note": "All screening blocks (2-3 reps, fresh server) are archived in full_labels. Key results on the Q5_K target: baseline DSpark 3-rep blocks ~84-89 tok/s; DFlash2-Q4_0 n_max 7 ngram 7 n_match 8 ~101-114 tok/s across 8 independent 2-3-rep screening blocks; DFlash2-Q8_0 ~102-108 tok/s and ~117 paired (heavier, no reliable win); DFlash2-Q4_K_M ~99-108 and paired ~99 (slower); DSpark-Q4_0 ~83-89 (no win); DSpark-lite32K ~83; Paretrix DSpark failed to load (missing file); n_max 6 ~96-110, 8 ~91-93, 9 ~95-98, 11 ~93-94; ngram n_max 4/5/6 ~102-103 vs 7 ~107-110; n_match 6 ~101, 7 ~107-115, 9 ~108, 10 ~108, 12 ~99, 16 ~104; ngram n_min 0/4/5/6 ~107-109 (flat); p-min 0.05 ~107, 0.1 ~99, 0.2 ~105; probabilistic ~107; draft KV q8_0 ~112 (3 reps), q4_0 ~100 (2); spec-draft-n-ubatch 8 ~100, 16 ~105; ngram-mod alone ~72-75; DSpark alone ~75; DFlash2 alone ~92; spec knobs on the DSpark baseline (DSpark n_max 4 ~82-88, n_match 7/10 ~84, DSpark-Q4_0 ~89) all below DFlash2."
+ },
+ "quality_judge": {
+  "results_file": "bench/results/ha_W-judge-results.json",
+  "captures": "bench/results/ha_W-judge/{base,dflash2}-{real,syn}-r{1,2}.json and {base,dflash2}-det.json (14-case deterministic temperature 0 seed 42 replay), blind sheets blind_real.md/blind_syn.md/blind_key.json",
+  "rubric": [
+   "correctness",
+   "tool selection/arguments",
+   "instruction/voice-format adherence",
+   "coherence/completeness",
+   "appropriate refusal"
+  ],
+  "verdicts": {
+   "W": 2,
+   "L": 3,
+   "T": 83,
+   "identical_pairs": 24,
+   "differing_pairs": 64
+  },
+  "rule_based_fresh_2x": {
+   "real_base": "26/28",
+   "real_dflash2": "27/28",
+   "syn_base": "53/60",
+   "syn_dflash2": "53/60"
+  },
+  "deterministic_replay": "base 11/13 scored, dflash2 11/13 scored, 5/14 byte-identical (drafter changes proposals; target verifier preserves the distribution)",
+  "verdict": "Quality preserved: no meaningful regression, equal-to-better rule accuracy (real 27/28 vs 26/28; synthetic 53/60 both); blind judge 2W/3L/83T with no systematic shift; losses are single-sample empty-response artifacts on ambiguous/negative prompts that also occur with the baseline."
+ },
+ "decision": {
+  "gate": "updated >= +2.5% consistent reproducible paired speed uplift, quality preserved (agent blind judge + rule-based), all three services fit and pass stress.",
+  "shipped": "LiquidAI official LFM3-1.7B-DFlash2-Q4_0.gguf drafter (sha256 21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707) with --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8; SPEC_N_MAX=7, SPEC_NGRAM_MATCH=8; DRAFT_PATH=LFM3-1.7B-DFlash2-Q4_0.gguf; bootstrap fetches it from LiquidAI/LFM3-1.7B-DFlash2-GGUF with the pinned SHA-256. Serve.sh, bootstrap.sh, scripts/fetch-models.sh, docs and AGENTS updated; target model unchanged (Q5_K embedding).",
+  "why": "+19.7% on paired 4x5-rep representative-battery blocks (93.35 +/- 9.55 -> 111.73 +/- 12.81 tok/s; all 4 candidate blocks above all 4 baseline blocks), +43.5% warm deterministic probe, accuracy within wobble (88.1% -> 89.6%), quality preserved (blind judge 2W/3L/83T), peak ~5.8 GB VmSwap 0, acceptance rises in effective tokens per verify step 2.42 -> 3.35 mean length with 7-token drafts (n_rs_seq=7, zero checkpoint replays). Rejected: DFlash2-Q8_0 (~+3% noise, +137 MB), Q4_K_M (~-5%), DSpark-Q4_0 (no win), DSpark-lite32K (+3%), n_max 6 (within noise of 7), 8/9/11 (~-15%), ngram n_max 4-6, n_match 6/9/10/12/16, ngram n_min 0/4/5/6, p-min 0.05-0.2, probabilistic drafting, draft KV q8_0/q4_0, draft ubatch 8/16, ngram-mod alone, DSpark alone, DFlash2 alone.",
+  "deployment": "jetson-voice.lan: serve.sh updated, LFM3-1.7B-DFlash2-Q4_0.gguf installed in /var/lib/smalltalk/models/ (smalltalk:smalltalk 0644, sha256 verified), smalltalk-llm restarted self-test PASSED, all 3 services active+HEALTHY, full-stack stress run recorded in bench/results/ha_W-stress/."
+ },
+ "full_labels": {
+  "W-base-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.7,
+    89.5
+   ],
+   "mean_tok_s": 84.6,
+   "std_tok_s": 6.93,
+   "mean_total_s": 35.55,
+   "mean_ttft_s": 0.292,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5755,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-base-s1-r1.json",
+    "ha_W-base-s1-r2.json"
+   ],
+   "mem_file": "mem_W-base-s1.json"
+  },
+  "W-base-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    80.5,
+    96.1
+   ],
+   "mean_tok_s": 88.3,
+   "std_tok_s": 11.03,
+   "mean_total_s": 35.95,
+   "mean_ttft_s": 0.296,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5739,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-base-s2-r1.json",
+    "ha_W-base-s2-r2.json"
+   ],
+   "mem_file": "mem_W-base-s2.json"
+  },
+  "W-base-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.3,
+    90.3
+   ],
+   "mean_tok_s": 83.8,
+   "std_tok_s": 9.19,
+   "mean_total_s": 39.4,
+   "mean_ttft_s": 0.293,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5737,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-base-s3-r1.json",
+    "ha_W-base-s3-r2.json"
+   ],
+   "mem_file": "mem_W-base-s3.json"
+  },
+  "W-base-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    78.5,
+    92.2
+   ],
+   "mean_tok_s": 85.35,
+   "std_tok_s": 9.69,
+   "mean_total_s": 36.3,
+   "mean_ttft_s": 0.292,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5743,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-base-s4-r1.json",
+    "ha_W-base-s4-r2.json"
+   ],
+   "mem_file": "mem_W-base-s4.json"
+  },
+  "W-base-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    78.5,
+    95.6,
+    93.5
+   ],
+   "mean_tok_s": 89.2,
+   "std_tok_s": 9.33,
+   "mean_total_s": 36.53,
+   "mean_ttft_s": 0.265,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5751,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-base-t1-r1.json",
+    "ha_W-base-t1-r2.json",
+    "ha_W-base-t1-r3.json"
+   ],
+   "mem_file": "mem_W-base-t1.json"
+  },
+  "W-d4-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 4 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    76.6,
+    91.8
+   ],
+   "mean_tok_s": 84.2,
+   "std_tok_s": 10.75,
+   "mean_total_s": 38.65,
+   "mean_ttft_s": 0.291,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5752,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-d4-s1-r1.json",
+    "ha_W-d4-s1-r2.json"
+   ],
+   "mem_file": "mem_W-d4-s1.json"
+  },
+  "W-d4ng4-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 4 --spec-draft-n-min 0 --spec-ngram-mod-n-max 4 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.2,
+    97.8
+   ],
+   "mean_tok_s": 88.5,
+   "std_tok_s": 13.15,
+   "mean_total_s": 37.55,
+   "mean_ttft_s": 0.291,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5729,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-d4ng4-s1-r1.json",
+    "ha_W-d4ng4-s1-r2.json"
+   ],
+   "mem_file": "mem_W-d4ng4-s1.json"
+  },
+  "W-df2q40-ngn5-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.6,
+    107.4,
+    104.3
+   ],
+   "mean_tok_s": 101.43,
+   "std_tok_s": 7.81,
+   "mean_total_s": 32.4,
+   "mean_ttft_s": 0.259,
+   "accuracy": "32/39 (82.1%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 2,
+    "meaning_of_life_call": 1
+   },
+   "peak_used_mb": 5848,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-ngn5-t2-r1.json",
+    "ha_W-df2q40-ngn5-t2-r2.json",
+    "ha_W-df2q40-ngn5-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-ngn5-t2.json"
+  },
+  "W-df2q40-nm10-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 10",
+   "tok_s_vals": [
+    95.3,
+    99.4,
+    129.4
+   ],
+   "mean_tok_s": 108.03,
+   "std_tok_s": 18.62,
+   "mean_total_s": 30.9,
+   "mean_ttft_s": 0.26,
+   "accuracy": "32/39 (82.1%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3,
+    "timer_start_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5831,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-nm10-t2-r1.json",
+    "ha_W-df2q40-nm10-t2-r2.json",
+    "ha_W-df2q40-nm10-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-nm10-t2.json"
+  },
+  "W-df2q40-nm7-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    93.1,
+    112.0,
+    116.7
+   ],
+   "mean_tok_s": 107.27,
+   "std_tok_s": 12.49,
+   "mean_total_s": 31.07,
+   "mean_ttft_s": 0.259,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5840,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-nm7-t2-r1.json",
+    "ha_W-df2q40-nm7-t2-r2.json",
+    "ha_W-df2q40-nm7-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-nm7-t2.json"
+  },
+  "W-df2q40-nmax11-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 11 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    80.6,
+    94.3,
+    106.0
+   ],
+   "mean_tok_s": 93.63,
+   "std_tok_s": 12.71,
+   "mean_total_s": 34.43,
+   "mean_ttft_s": 0.259,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5767,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-nmax11-t2-r1.json",
+    "ha_W-df2q40-nmax11-t2-r2.json",
+    "ha_W-df2q40-nmax11-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-nmax11-t2.json"
+  },
+  "W-df2q40-nmax9-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    84.5,
+    100.2,
+    109.1
+   ],
+   "mean_tok_s": 97.93,
+   "std_tok_s": 12.46,
+   "mean_total_s": 33.93,
+   "mean_ttft_s": 0.26,
+   "accuracy": "32/39 (82.1%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5757,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-nmax9-t2-r1.json",
+    "ha_W-df2q40-nmax9-t2-r2.json",
+    "ha_W-df2q40-nmax9-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-nmax9-t2.json"
+  },
+  "W-df2q40-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.2,
+    100.6,
+    96.4
+   ],
+   "mean_tok_s": 96.4,
+   "std_tok_s": 4.2,
+   "mean_total_s": 34.03,
+   "mean_ttft_s": 0.26,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5754,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40-t1-r1.json",
+    "ha_W-df2q40-t1-r2.json",
+    "ha_W-df2q40-t1-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40-t1.json"
+  },
+  "W-df2q40n6-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    89.9,
+    94.7
+   ],
+   "mean_tok_s": 92.3,
+   "std_tok_s": 3.39,
+   "mean_total_s": 34.4,
+   "mean_ttft_s": 0.288,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5831,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n6-s4-r1.json",
+    "ha_W-df2q40n6-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n6-s4.json"
+  },
+  "W-df2q40n7-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    91.2,
+    104.3
+   ],
+   "mean_tok_s": 97.75,
+   "std_tok_s": 9.26,
+   "mean_total_s": 34.35,
+   "mean_ttft_s": 0.285,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5751,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7-s4-r1.json",
+    "ha_W-df2q40n7-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7-s4.json"
+  },
+  "W-df2q40n7ng-nm10-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 10",
+   "tok_s_vals": [
+    92.1,
+    95.6
+   ],
+   "mean_tok_s": 93.85,
+   "std_tok_s": 2.47,
+   "mean_total_s": 35.25,
+   "mean_ttft_s": 0.287,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5840,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7ng-nm10-s4-r1.json",
+    "ha_W-df2q40n7ng-nm10-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7ng-nm10-s4.json"
+  },
+  "W-df2q40n7ng-nm7-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    91.0,
+    102.1
+   ],
+   "mean_tok_s": 96.55,
+   "std_tok_s": 7.85,
+   "mean_total_s": 33.9,
+   "mean_ttft_s": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5836,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7ng-nm7-s4-r1.json",
+    "ha_W-df2q40n7ng-nm7-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7ng-nm7-s4.json"
+  },
+  "W-df2q40n7ng5-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    90.1,
+    104.1
+   ],
+   "mean_tok_s": 97.1,
+   "std_tok_s": 9.9,
+   "mean_total_s": 34.0,
+   "mean_ttft_s": 0.287,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "timer_start_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5836,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7ng5-s4-r1.json",
+    "ha_W-df2q40n7ng5-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7ng5-s4.json"
+  },
+  "W-df2q40n7ng7-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.2,
+    108.0
+   ],
+   "mean_tok_s": 101.6,
+   "std_tok_s": 9.05,
+   "mean_total_s": 31.75,
+   "mean_ttft_s": 0.29,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5823,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7ng7-s4-r1.json",
+    "ha_W-df2q40n7ng7-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7ng7-s4.json"
+  },
+  "W-df2q40n7only-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    89.0,
+    91.2
+   ],
+   "mean_tok_s": 90.1,
+   "std_tok_s": 1.56,
+   "mean_total_s": 37.35,
+   "mean_ttft_s": 0.286,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5818,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40n7only-s4-r1.json",
+    "ha_W-df2q40n7only-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q40n7only-s4.json"
+  },
+  "W-df2q40ng7-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.5,
+    114.7,
+    122.8
+   ],
+   "mean_tok_s": 111.0,
+   "std_tok_s": 14.02,
+   "mean_total_s": 30.57,
+   "mean_ttft_s": 0.259,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5845,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q40ng7-t1-r1.json",
+    "ha_W-df2q40ng7-t1-r2.json",
+    "ha_W-df2q40ng7-t1-r3.json"
+   ],
+   "mem_file": "mem_W-df2q40ng7-t1.json"
+  },
+  "W-df2q4_0n7ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    89.9,
+    104.2
+   ],
+   "mean_tok_s": 97.05,
+   "std_tok_s": 10.11,
+   "mean_total_s": 33.95,
+   "mean_ttft_s": 0.287,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5757,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4_0n7ng-s3-r1.json",
+    "ha_W-df2q4_0n7ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4_0n7ng-s3.json"
+  },
+  "W-df2q4k-nmax9-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    83.8,
+    91.7,
+    109.1
+   ],
+   "mean_tok_s": 94.87,
+   "std_tok_s": 12.94,
+   "mean_total_s": 34.93,
+   "mean_ttft_s": 0.259,
+   "accuracy": "32/39 (82.1%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5800,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4k-nmax9-t2-r1.json",
+    "ha_W-df2q4k-nmax9-t2-r2.json",
+    "ha_W-df2q4k-nmax9-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q4k-nmax9-t2.json"
+  },
+  "W-df2q4k-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2 --spec-draft-n-max 15 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    84.9,
+    82.1
+   ],
+   "mean_tok_s": 83.5,
+   "std_tok_s": 1.98,
+   "mean_total_s": 38.75,
+   "mean_ttft_s": 0.289,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5769,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4k-s1-r1.json",
+    "ha_W-df2q4k-s1-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4k-s1.json"
+  },
+  "W-df2q4k-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.7,
+    108.5,
+    121.5
+   ],
+   "mean_tok_s": 108.57,
+   "std_tok_s": 12.9,
+   "mean_total_s": 32.07,
+   "mean_ttft_s": 0.259,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5812,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4k-t1-r1.json",
+    "ha_W-df2q4k-t1-r2.json",
+    "ha_W-df2q4k-t1-r3.json"
+   ],
+   "mem_file": "mem_W-df2q4k-t1.json"
+  },
+  "W-df2q4kn6ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    90.7,
+    96.1
+   ],
+   "mean_tok_s": 93.4,
+   "std_tok_s": 3.82,
+   "mean_total_s": 34.65,
+   "mean_ttft_s": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5813,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn6ng-s3-r1.json",
+    "ha_W-df2q4kn6ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn6ng-s3.json"
+  },
+  "W-df2q4kn7-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    88.1,
+    90.4
+   ],
+   "mean_tok_s": 89.25,
+   "std_tok_s": 1.63,
+   "mean_total_s": 36.75,
+   "mean_ttft_s": 0.287,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 2,
+    "timer_start_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5746,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7-s2-r1.json",
+    "ha_W-df2q4kn7-s2-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7-s2.json"
+  },
+  "W-df2q4kn7ng-nm10-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 10",
+   "tok_s_vals": [
+    83.8,
+    98.6
+   ],
+   "mean_tok_s": 91.2,
+   "std_tok_s": 10.47,
+   "mean_total_s": 36.15,
+   "mean_ttft_s": 0.288,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5819,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7ng-nm10-s3-r1.json",
+    "ha_W-df2q4kn7ng-nm10-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7ng-nm10-s3.json"
+  },
+  "W-df2q4kn7ng-nm7-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    91.7,
+    96.2
+   ],
+   "mean_tok_s": 93.95,
+   "std_tok_s": 3.18,
+   "mean_total_s": 33.35,
+   "mean_ttft_s": 0.284,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5815,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7ng-nm7-s3-r1.json",
+    "ha_W-df2q4kn7ng-nm7-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7ng-nm7-s3.json"
+  },
+  "W-df2q4kn7ng-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    90.7,
+    95.6
+   ],
+   "mean_tok_s": 93.15,
+   "std_tok_s": 3.46,
+   "mean_total_s": 34.95,
+   "mean_ttft_s": 0.287,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5822,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7ng-s2-r1.json",
+    "ha_W-df2q4kn7ng-s2-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7ng-s2.json"
+  },
+  "W-df2q4kn7ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    90.9,
+    93.5
+   ],
+   "mean_tok_s": 92.2,
+   "std_tok_s": 1.84,
+   "mean_total_s": 34.05,
+   "mean_ttft_s": 0.288,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5742,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7ng-s3-r1.json",
+    "ha_W-df2q4kn7ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7ng-s3.json"
+  },
+  "W-df2q4kn7ng5-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    93.3,
+    112.2
+   ],
+   "mean_tok_s": 102.75,
+   "std_tok_s": 13.36,
+   "mean_total_s": 32.8,
+   "mean_ttft_s": 0.286,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5811,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn7ng5-s4-r1.json",
+    "ha_W-df2q4kn7ng5-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn7ng5-s4.json"
+  },
+  "W-df2q4kn8ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    80.5,
+    85.0
+   ],
+   "mean_tok_s": 82.75,
+   "std_tok_s": 3.18,
+   "mean_total_s": 39.8,
+   "mean_ttft_s": 0.287,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "timer_capability_answer": 1
+   },
+   "peak_used_mb": 5821,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q4kn8ng-s3-r1.json",
+    "ha_W-df2q4kn8ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q4kn8ng-s3.json"
+  },
+  "W-df2q8-nm7-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    92.2,
+    110.6,
+    111.8
+   ],
+   "mean_tok_s": 104.87,
+   "std_tok_s": 10.99,
+   "mean_total_s": 31.83,
+   "mean_ttft_s": 0.257,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5894,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8-nm7-t2-r1.json",
+    "ha_W-df2q8-nm7-t2-r2.json",
+    "ha_W-df2q8-nm7-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q8-nm7-t2.json"
+  },
+  "W-df2q8-nmax9-t2": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    80.6,
+    98.1,
+    106.9
+   ],
+   "mean_tok_s": 95.2,
+   "std_tok_s": 13.39,
+   "mean_total_s": 35.03,
+   "mean_ttft_s": 0.258,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5893,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8-nmax9-t2-r1.json",
+    "ha_W-df2q8-nmax9-t2-r2.json",
+    "ha_W-df2q8-nmax9-t2-r3.json"
+   ],
+   "mem_file": "mem_W-df2q8-nmax9-t2.json"
+  },
+  "W-df2q8-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 15 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    80.4,
+    78.9
+   ],
+   "mean_tok_s": 79.65,
+   "std_tok_s": 1.06,
+   "mean_total_s": 39.4,
+   "mean_ttft_s": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5877,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8-s1-r1.json",
+    "ha_W-df2q8-s1-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8-s1.json"
+  },
+  "W-df2q8-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    96.0,
+    108.6,
+    94.8
+   ],
+   "mean_tok_s": 99.8,
+   "std_tok_s": 7.64,
+   "mean_total_s": 32.53,
+   "mean_ttft_s": 0.258,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5887,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8-t1-r1.json",
+    "ha_W-df2q8-t1-r2.json",
+    "ha_W-df2q8-t1-r3.json"
+   ],
+   "mem_file": "mem_W-df2q8-t1.json"
+  },
+  "W-df2q8n11-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 11 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    79.7,
+    81.4
+   ],
+   "mean_tok_s": 80.55,
+   "std_tok_s": 1.2,
+   "mean_total_s": 39.0,
+   "mean_ttft_s": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5878,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n11-s2-r1.json",
+    "ha_W-df2q8n11-s2-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n11-s2.json"
+  },
+  "W-df2q8n5ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 5 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    88.9,
+    94.9
+   ],
+   "mean_tok_s": 91.9,
+   "std_tok_s": 4.24,
+   "mean_total_s": 36.15,
+   "mean_ttft_s": 0.284,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5891,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n5ng-s3-r1.json",
+    "ha_W-df2q8n5ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n5ng-s3.json"
+  },
+  "W-df2q8n7-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    87.0,
+    86.0
+   ],
+   "mean_tok_s": 86.5,
+   "std_tok_s": 0.71,
+   "mean_total_s": 36.9,
+   "mean_ttft_s": 0.288,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5874,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n7-s2-r1.json",
+    "ha_W-df2q8n7-s2-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n7-s2.json"
+  },
+  "W-df2q8n7ng-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.0,
+    104.7
+   ],
+   "mean_tok_s": 98.35,
+   "std_tok_s": 8.98,
+   "mean_total_s": 33.5,
+   "mean_ttft_s": 0.288,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5888,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n7ng-s2-r1.json",
+    "ha_W-df2q8n7ng-s2-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n7ng-s2.json"
+  },
+  "W-df2q8n7ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    91.7,
+    100.4
+   ],
+   "mean_tok_s": 96.05,
+   "std_tok_s": 6.15,
+   "mean_total_s": 33.75,
+   "mean_ttft_s": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5881,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n7ng-s3-r1.json",
+    "ha_W-df2q8n7ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n7ng-s3.json"
+  },
+  "W-df2q8n7ng5-s4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.2,
+    102.2
+   ],
+   "mean_tok_s": 97.2,
+   "std_tok_s": 7.07,
+   "mean_total_s": 33.7,
+   "mean_ttft_s": 0.288,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5892,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n7ng5-s4-r1.json",
+    "ha_W-df2q8n7ng5-s4-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n7ng5-s4.json"
+  },
+  "W-df2q8n9ng-s3": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.6,
+    89.5
+   ],
+   "mean_tok_s": 83.55,
+   "std_tok_s": 8.41,
+   "mean_total_s": 38.95,
+   "mean_ttft_s": 0.285,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5951,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8n9ng-s3-r1.json",
+    "ha_W-df2q8n9ng-s3-r2.json"
+   ],
+   "mem_file": "mem_W-df2q8n9ng-s3.json"
+  },
+  "W-df2q8ng5-t1": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    90.3,
+    103.5,
+    123.6
+   ],
+   "mean_tok_s": 105.8,
+   "std_tok_s": 16.77,
+   "mean_total_s": 31.9,
+   "mean_ttft_s": 0.26,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 1,
+    "timer_start_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5894,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-df2q8ng5-t1-r1.json",
+    "ha_W-df2q8ng5-t1-r2.json",
+    "ha_W-df2q8ng5-t1-r3.json"
+   ],
+   "mem_file": "mem_W-df2q8ng5-t1.json"
+  },
+  "W-lite-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-lite32K-Paretrix-Balanced.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    78.1,
+    88.7
+   ],
+   "mean_tok_s": 83.4,
+   "std_tok_s": 7.5,
+   "mean_total_s": 38.9,
+   "mean_ttft_s": 0.294,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5615,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-lite-s1-r1.json",
+    "ha_W-lite-s1-r2.json"
+   ],
+   "mem_file": "mem_W-lite-s1.json"
+  },
+  "W-nm10-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 10",
+   "tok_s_vals": [
+    76.1,
+    91.3
+   ],
+   "mean_tok_s": 83.7,
+   "std_tok_s": 10.75,
+   "mean_total_s": 37.3,
+   "mean_ttft_s": 0.294,
+   "accuracy": "26/26 (100.0%)",
+   "fails": {},
+   "peak_used_mb": 5758,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-nm10-s1-r1.json",
+    "ha_W-nm10-s1-r2.json"
+   ],
+   "mem_file": "mem_W-nm10-s1.json"
+  },
+  "W-nm7-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    78.8,
+    88.3
+   ],
+   "mean_tok_s": 83.55,
+   "std_tok_s": 6.72,
+   "mean_total_s": 38.5,
+   "mean_ttft_s": 0.295,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5736,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-nm7-s1-r1.json",
+    "ha_W-nm7-s1-r2.json"
+   ],
+   "mem_file": "mem_W-nm7-s1.json"
+  },
+  "W-p1-base1": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.4,
+    93.0,
+    89.3,
+    101.5,
+    99.1
+   ],
+   "mean_tok_s": 92.46,
+   "std_tok_s": 8.76,
+   "mean_total_s": 34.1,
+   "mean_ttft_s": 0.239,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 3
+   },
+   "peak_used_mb": 5752,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-p1-base1-r1.json",
+    "ha_W-p1-base1-r2.json",
+    "ha_W-p1-base1-r3.json",
+    "ha_W-p1-base1-r4.json",
+    "ha_W-p1-base1-r5.json"
+   ],
+   "mem_file": "mem_W-p1-base1.json"
+  },
+  "W-p1-base2": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.5,
+    89.4,
+    97.9,
+    97.1,
+    94.3
+   ],
+   "mean_tok_s": 91.24,
+   "std_tok_s": 8.37,
+   "mean_total_s": 35.34,
+   "mean_ttft_s": 0.243,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 3,
+    "timer_status_answer": 1
+   },
+   "peak_used_mb": 5754,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-p1-base2-r1.json",
+    "ha_W-p1-base2-r2.json",
+    "ha_W-p1-base2-r3.json",
+    "ha_W-p1-base2-r4.json",
+    "ha_W-p1-base2-r5.json"
+   ],
+   "mem_file": "mem_W-p1-base2.json"
+  },
+  "W-p1-q40nm7": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    95.6,
+    97.3,
+    108.2,
+    127.2,
+    112.8
+   ],
+   "mean_tok_s": 108.22,
+   "std_tok_s": 12.84,
+   "mean_total_s": 30.42,
+   "mean_ttft_s": 0.234,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5851,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-p1-q40nm7-r1.json",
+    "ha_W-p1-q40nm7-r2.json",
+    "ha_W-p1-q40nm7-r3.json",
+    "ha_W-p1-q40nm7-r4.json",
+    "ha_W-p1-q40nm7-r5.json"
+   ],
+   "mem_file": "mem_W-p1-q40nm7.json"
+  },
+  "W-p1-q40nm8": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.2,
+    96.2,
+    107.6,
+    117.2,
+    127.2
+   ],
+   "mean_tok_s": 108.68,
+   "std_tok_s": 13.73,
+   "mean_total_s": 30.6,
+   "mean_ttft_s": 0.235,
+   "accuracy": "62/65 (95.4%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5771,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-p1-q40nm8-r1.json",
+    "ha_W-p1-q40nm8-r2.json",
+    "ha_W-p1-q40nm8-r3.json",
+    "ha_W-p1-q40nm8-r4.json",
+    "ha_W-p1-q40nm8-r5.json"
+   ],
+   "mem_file": "mem_W-p1-q40nm8.json"
+  },
+  "W-pair-base1": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.5,
+    92.2,
+    97.1,
+    110.3,
+    100.2
+   ],
+   "mean_tok_s": 95.86,
+   "std_tok_s": 11.29,
+   "mean_total_s": 32.88,
+   "mean_ttft_s": 0.24,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "forecast_followup_call": 5,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5788,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-base1-r1.json",
+    "ha_W-pair-base1-r2.json",
+    "ha_W-pair-base1-r3.json",
+    "ha_W-pair-base1-r4.json",
+    "ha_W-pair-base1-r5.json"
+   ],
+   "mem_file": "mem_W-pair-base1.json"
+  },
+  "W-pair-base2": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.3,
+    91.3,
+    94.8,
+    105.1,
+    98.9
+   ],
+   "mean_tok_s": 93.88,
+   "std_tok_s": 9.63,
+   "mean_total_s": 34.44,
+   "mean_ttft_s": 0.242,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5787,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-base2-r1.json",
+    "ha_W-pair-base2-r2.json",
+    "ha_W-pair-base2-r3.json",
+    "ha_W-pair-base2-r4.json",
+    "ha_W-pair-base2-r5.json"
+   ],
+   "mem_file": "mem_W-pair-base2.json"
+  },
+  "W-pair-base3": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.0,
+    86.2,
+    88.2,
+    96.2,
+    102.7
+   ],
+   "mean_tok_s": 90.46,
+   "std_tok_s": 9.18,
+   "mean_total_s": 34.42,
+   "mean_ttft_s": 0.238,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "timer_start_call": 1,
+    "temperature_weather_call": 3,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 1,
+    "timer_capability_answer": 1
+   },
+   "peak_used_mb": 5781,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-base3-r1.json",
+    "ha_W-pair-base3-r2.json",
+    "ha_W-pair-base3-r3.json",
+    "ha_W-pair-base3-r4.json",
+    "ha_W-pair-base3-r5.json"
+   ],
+   "mem_file": "mem_W-pair-base3.json"
+  },
+  "W-pair-base4": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.0,
+    87.5,
+    106.8,
+    96.2,
+    96.5
+   ],
+   "mean_tok_s": 93.2,
+   "std_tok_s": 10.48,
+   "mean_total_s": 33.9,
+   "mean_ttft_s": 0.241,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 5,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5787,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-base4-r1.json",
+    "ha_W-pair-base4-r2.json",
+    "ha_W-pair-base4-r3.json",
+    "ha_W-pair-base4-r4.json",
+    "ha_W-pair-base4-r5.json"
+   ],
+   "mem_file": "mem_W-pair-base4.json"
+  },
+  "W-pair-cand1": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    97.1,
+    113.4,
+    120.2,
+    104.7,
+    115.9
+   ],
+   "mean_tok_s": 110.26,
+   "std_tok_s": 9.28,
+   "mean_total_s": 30.48,
+   "mean_ttft_s": 0.234,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3
+   },
+   "peak_used_mb": 5798,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-cand1-r1.json",
+    "ha_W-pair-cand1-r2.json",
+    "ha_W-pair-cand1-r3.json",
+    "ha_W-pair-cand1-r4.json",
+    "ha_W-pair-cand1-r5.json"
+   ],
+   "mem_file": "mem_W-pair-cand1.json"
+  },
+  "W-pair-cand2": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    94.3,
+    113.9,
+    120.1,
+    124.5,
+    131.2
+   ],
+   "mean_tok_s": 116.8,
+   "std_tok_s": 14.07,
+   "mean_total_s": 29.4,
+   "mean_ttft_s": 0.234,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 3
+   },
+   "peak_used_mb": 5875,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-cand2-r1.json",
+    "ha_W-pair-cand2-r2.json",
+    "ha_W-pair-cand2-r3.json",
+    "ha_W-pair-cand2-r4.json",
+    "ha_W-pair-cand2-r5.json"
+   ],
+   "mem_file": "mem_W-pair-cand2.json"
+  },
+  "W-pair-cand3": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    97.6,
+    113.9,
+    115.6,
+    139.6,
+    99.7
+   ],
+   "mean_tok_s": 113.28,
+   "std_tok_s": 16.8,
+   "mean_total_s": 29.56,
+   "mean_ttft_s": 0.234,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "temperature_weather_call": 3,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5794,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-cand3-r1.json",
+    "ha_W-pair-cand3-r2.json",
+    "ha_W-pair-cand3-r3.json",
+    "ha_W-pair-cand3-r4.json",
+    "ha_W-pair-cand3-r5.json"
+   ],
+   "mem_file": "mem_W-pair-cand3.json"
+  },
+  "W-pair-cand4": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    89.9,
+    108.2,
+    117.1,
+    118.0,
+    99.8
+   ],
+   "mean_tok_s": 106.6,
+   "std_tok_s": 11.92,
+   "mean_total_s": 31.0,
+   "mean_ttft_s": 0.235,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5797,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-pair-cand4-r1.json",
+    "ha_W-pair-cand4-r2.json",
+    "ha_W-pair-cand4-r3.json",
+    "ha_W-pair-cand4-r4.json",
+    "ha_W-pair-cand4-r5.json"
+   ],
+   "mem_file": "mem_W-pair-cand4.json"
+  },
+  "W-paretrix-s2": {
+   "reps": 0,
+   "note": "no reps (failed load)",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Paretrix-Balanced.gguf ... (failed to load: file absent)"
+  },
+  "W-q40pair-1": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    93.8,
+    113.1,
+    117.9,
+    126.6,
+    144.6
+   ],
+   "mean_tok_s": 119.2,
+   "std_tok_s": 18.6,
+   "mean_total_s": 29.28,
+   "mean_ttft_s": 0.234,
+   "accuracy": "54/65 (83.1%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 2,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5788,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q40pair-1-r1.json",
+    "ha_W-q40pair-1-r2.json",
+    "ha_W-q40pair-1-r3.json",
+    "ha_W-q40pair-1-r4.json",
+    "ha_W-q40pair-1-r5.json"
+   ],
+   "mem_file": "mem_W-q40pair-1.json"
+  },
+  "W-q40pair-2": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.4,
+    113.9,
+    120.8,
+    132.1,
+    140.7
+   ],
+   "mean_tok_s": 120.58,
+   "std_tok_s": 17.44,
+   "mean_total_s": 28.68,
+   "mean_ttft_s": 0.235,
+   "accuracy": "60/65 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5798,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q40pair-2-r1.json",
+    "ha_W-q40pair-2-r2.json",
+    "ha_W-q40pair-2-r3.json",
+    "ha_W-q40pair-2-r4.json",
+    "ha_W-q40pair-2-r5.json"
+   ],
+   "mem_file": "mem_W-q40pair-2.json"
+  },
+  "W-q4d4-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q4_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 4 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    78.4,
+    86.3
+   ],
+   "mean_tok_s": 82.35,
+   "std_tok_s": 5.59,
+   "mean_total_s": 38.4,
+   "mean_ttft_s": 0.293,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5688,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q4d4-s2-r1.json",
+    "ha_W-q4d4-s2-r2.json"
+   ],
+   "mem_file": "mem_W-q4d4-s2.json"
+  },
+  "W-q4draft-s1": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q4_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    79.5,
+    98.7
+   ],
+   "mean_tok_s": 89.1,
+   "std_tok_s": 13.58,
+   "mean_total_s": 36.9,
+   "mean_ttft_s": 0.294,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2
+   },
+   "peak_used_mb": 5633,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q4draft-s1-r1.json",
+    "ha_W-q4draft-s1-r2.json"
+   ],
+   "mem_file": "mem_W-q4draft-s1.json"
+  },
+  "W-q4fromq8-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q4_0-fromq8.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    81.5,
+    94.8
+   ],
+   "mean_tok_s": 88.15,
+   "std_tok_s": 9.4,
+   "mean_total_s": 36.4,
+   "mean_ttft_s": 0.293,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5678,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q4fromq8-s2-r1.json",
+    "ha_W-q4fromq8-s2-r2.json"
+   ],
+   "mem_file": "mem_W-q4fromq8-s2.json"
+  },
+  "W-q4nm10-s2": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q4_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 10",
+   "tok_s_vals": [
+    79.3,
+    90.4
+   ],
+   "mean_tok_s": 84.85,
+   "std_tok_s": 7.85,
+   "mean_total_s": 36.4,
+   "mean_ttft_s": 0.292,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5648,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q4nm10-s2-r1.json",
+    "ha_W-q4nm10-s2-r2.json"
+   ],
+   "mem_file": "mem_W-q4nm10-s2.json"
+  },
+  "W-q8pair-1": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    91.2,
+    110.6,
+    115.2,
+    128.8,
+    133.7
+   ],
+   "mean_tok_s": 115.9,
+   "std_tok_s": 16.75,
+   "mean_total_s": 29.4,
+   "mean_ttft_s": 0.235,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "temperature_weather_call": 5,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5932,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q8pair-1-r1.json",
+    "ha_W-q8pair-1-r2.json",
+    "ha_W-q8pair-1-r3.json",
+    "ha_W-q8pair-1-r4.json",
+    "ha_W-q8pair-1-r5.json"
+   ],
+   "mem_file": "mem_W-q8pair-1.json"
+  },
+  "W-q8pair-2": {
+   "reps": 5,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    91.1,
+    106.8,
+    130.1,
+    142.3,
+    116.9
+   ],
+   "mean_tok_s": 117.44,
+   "std_tok_s": 19.91,
+   "mean_total_s": 29.58,
+   "mean_ttft_s": 0.235,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "timer_start_call": 1,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5926,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-q8pair-2-r1.json",
+    "ha_W-q8pair-2-r2.json",
+    "ha_W-q8pair-2-r3.json",
+    "ha_W-q8pair-2-r4.json",
+    "ha_W-q8pair-2-r5.json"
+   ],
+   "mem_file": "mem_W-q8pair-2.json"
+  },
+  "W-s10-base": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.1,
+    89.8,
+    96.7
+   ],
+   "mean_tok_s": 87.87,
+   "std_tok_s": 9.94,
+   "mean_total_s": 35.53,
+   "mean_ttft_s": 0.264,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5759,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-base-r1.json",
+    "ha_W-s10-base-r2.json",
+    "ha_W-s10-base-r3.json"
+   ],
+   "mem_file": "mem_W-s10-base.json"
+  },
+  "W-s10-q40n6": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    94.1,
+    105.6,
+    129.5
+   ],
+   "mean_tok_s": 109.73,
+   "std_tok_s": 18.06,
+   "mean_total_s": 30.7,
+   "mean_ttft_s": 0.258,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5766,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q40n6-r1.json",
+    "ha_W-s10-q40n6-r2.json",
+    "ha_W-s10-q40n6-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q40n6.json"
+  },
+  "W-s10-q40n7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    93.2,
+    113.5,
+    120.8
+   ],
+   "mean_tok_s": 109.17,
+   "std_tok_s": 14.3,
+   "mean_total_s": 29.73,
+   "mean_ttft_s": 0.259,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5764,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q40n7-r1.json",
+    "ha_W-s10-q40n7-r2.json",
+    "ha_W-s10-q40n7-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q40n7.json"
+  },
+  "W-s10-q40n7ng4": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 4 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    94.1,
+    107.4,
+    105.3
+   ],
+   "mean_tok_s": 102.27,
+   "std_tok_s": 7.15,
+   "mean_total_s": 32.63,
+   "mean_ttft_s": 0.258,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5871,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q40n7ng4-r1.json",
+    "ha_W-s10-q40n7ng4-r2.json",
+    "ha_W-s10-q40n7ng4-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q40n7ng4.json"
+  },
+  "W-s10-q40n7ng5": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    89.7,
+    103.5,
+    115.0
+   ],
+   "mean_tok_s": 102.73,
+   "std_tok_s": 12.67,
+   "mean_total_s": 32.23,
+   "mean_ttft_s": 0.257,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5874,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q40n7ng5-r1.json",
+    "ha_W-s10-q40n7ng5-r2.json",
+    "ha_W-s10-q40n7ng5-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q40n7ng5.json"
+  },
+  "W-s10-q40n8": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 8 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    84.2,
+    104.0,
+    91.0
+   ],
+   "mean_tok_s": 93.07,
+   "std_tok_s": 10.06,
+   "mean_total_s": 35.13,
+   "mean_ttft_s": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5851,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q40n8-r1.json",
+    "ha_W-s10-q40n8-r2.json",
+    "ha_W-s10-q40n8-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q40n8.json"
+  },
+  "W-s10-q4kn7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    93.8,
+    108.7,
+    111.1
+   ],
+   "mean_tok_s": 104.53,
+   "std_tok_s": 9.37,
+   "mean_total_s": 31.57,
+   "mean_ttft_s": 0.26,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5848,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q4kn7-r1.json",
+    "ha_W-s10-q4kn7-r2.json",
+    "ha_W-s10-q4kn7-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q4kn7.json"
+  },
+  "W-s10-q8n7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    95.3,
+    107.9,
+    121.2
+   ],
+   "mean_tok_s": 108.13,
+   "std_tok_s": 12.95,
+   "mean_total_s": 31.27,
+   "mean_ttft_s": 0.258,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5931,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s10-q8n7-r1.json",
+    "ha_W-s10-q8n7-r2.json",
+    "ha_W-s10-q8n7-r3.json"
+   ],
+   "mem_file": "mem_W-s10-q8n7.json"
+  },
+  "W-s11-base": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.9,
+    87.1
+   ],
+   "mean_tok_s": 82.5,
+   "std_tok_s": 6.51,
+   "mean_total_s": 37.55,
+   "mean_ttft_s": 0.292,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5782,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-base-r1.json",
+    "ha_W-s11-base-r2.json"
+   ],
+   "mem_file": "mem_W-s11-base.json"
+  },
+  "W-s11-ctrl": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    98.4,
+    103.2,
+    123.6
+   ],
+   "mean_tok_s": 108.4,
+   "std_tok_s": 13.38,
+   "mean_total_s": 31.4,
+   "mean_ttft_s": 0.259,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5791,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-ctrl-r1.json",
+    "ha_W-s11-ctrl-r2.json",
+    "ha_W-s11-ctrl-r3.json"
+   ],
+   "mem_file": "mem_W-s11-ctrl.json"
+  },
+  "W-s11-kvq4": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 -ctkd q4_0 -ctvd q4_0",
+   "tok_s_vals": [
+    89.7,
+    109.4
+   ],
+   "mean_tok_s": 99.55,
+   "std_tok_s": 13.93,
+   "mean_total_s": 33.25,
+   "mean_ttft_s": 0.288,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5763,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-kvq4-r1.json",
+    "ha_W-s11-kvq4-r2.json"
+   ],
+   "mem_file": "mem_W-s11-kvq4.json"
+  },
+  "W-s11-kvq8": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 -ctkd q8_0 -ctvd q8_0",
+   "tok_s_vals": [
+    95.8,
+    122.7,
+    116.2
+   ],
+   "mean_tok_s": 111.57,
+   "std_tok_s": 14.04,
+   "mean_total_s": 29.43,
+   "mean_ttft_s": 0.259,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5805,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-kvq8-r1.json",
+    "ha_W-s11-kvq8-r2.json",
+    "ha_W-s11-kvq8-r3.json"
+   ],
+   "mem_file": "mem_W-s11-kvq8.json"
+  },
+  "W-s11-pmin05": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.05",
+   "tok_s_vals": [
+    96.0,
+    121.7
+   ],
+   "mean_tok_s": 108.85,
+   "std_tok_s": 18.17,
+   "mean_total_s": 31.0,
+   "mean_ttft_s": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5854,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-pmin05-r1.json",
+    "ha_W-s11-pmin05-r2.json"
+   ],
+   "mem_file": "mem_W-s11-pmin05.json"
+  },
+  "W-s11-pmin10": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.1",
+   "tok_s_vals": [
+    89.3,
+    109.2
+   ],
+   "mean_tok_s": 99.25,
+   "std_tok_s": 14.07,
+   "mean_total_s": 32.9,
+   "mean_ttft_s": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5865,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-pmin10-r1.json",
+    "ha_W-s11-pmin10-r2.json"
+   ],
+   "mem_file": "mem_W-s11-pmin10.json"
+  },
+  "W-s11-prob": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-sampling probabilistic",
+   "tok_s_vals": [
+    99.9,
+    114.9
+   ],
+   "mean_tok_s": 107.4,
+   "std_tok_s": 10.61,
+   "mean_total_s": 31.55,
+   "mean_ttft_s": 0.287,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5866,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-prob-r1.json",
+    "ha_W-s11-prob-r2.json"
+   ],
+   "mem_file": "mem_W-s11-prob.json"
+  },
+  "W-s11-probpm01": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-sampling probabilistic --spec-draft-p-min 0.1",
+   "tok_s_vals": [
+    94.4,
+    120.7
+   ],
+   "mean_tok_s": 107.55,
+   "std_tok_s": 18.6,
+   "mean_total_s": 32.45,
+   "mean_ttft_s": 0.286,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5881,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-probpm01-r1.json",
+    "ha_W-s11-probpm01-r2.json"
+   ],
+   "mem_file": "mem_W-s11-probpm01.json"
+  },
+  "W-s11-ub16": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-ubatch 16",
+   "tok_s_vals": [
+    91.9,
+    117.1
+   ],
+   "mean_tok_s": 104.5,
+   "std_tok_s": 17.82,
+   "mean_total_s": 32.3,
+   "mean_ttft_s": 0.292,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5791,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-ub16-r1.json",
+    "ha_W-s11-ub16-r2.json"
+   ],
+   "mem_file": "mem_W-s11-ub16.json"
+  },
+  "W-s11-ub8": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-ubatch 8",
+   "tok_s_vals": [
+    93.2,
+    109.3,
+    98.8
+   ],
+   "mean_tok_s": 100.43,
+   "std_tok_s": 8.17,
+   "mean_total_s": 32.13,
+   "mean_ttft_s": 0.271,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5780,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s11-ub8-r1.json",
+    "ha_W-s11-ub8-r2.json",
+    "ha_W-s11-ub8-r3.json"
+   ],
+   "mem_file": "mem_W-s11-ub8.json"
+  },
+  "W-s7-base": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    78.5,
+    89.4
+   ],
+   "mean_tok_s": 83.95,
+   "std_tok_s": 7.71,
+   "mean_total_s": 37.45,
+   "mean_ttft_s": 0.293,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5738,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-base-r1.json",
+    "ha_W-s7-base-r2.json"
+   ],
+   "mem_file": "mem_W-s7-base.json"
+  },
+  "W-s7-ctrl": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    93.2,
+    107.7,
+    121.7
+   ],
+   "mean_tok_s": 107.53,
+   "std_tok_s": 14.25,
+   "mean_total_s": 31.27,
+   "mean_ttft_s": 0.258,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5761,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ctrl-r1.json",
+    "ha_W-s7-ctrl-r2.json",
+    "ha_W-s7-ctrl-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ctrl.json"
+  },
+  "W-s7-ngmin0": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 0",
+   "tok_s_vals": [
+    92.5,
+    107.3,
+    125.5
+   ],
+   "mean_tok_s": 108.43,
+   "std_tok_s": 16.53,
+   "mean_total_s": 31.37,
+   "mean_ttft_s": 0.259,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "peak_used_mb": 5834,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngmin0-r1.json",
+    "ha_W-s7-ngmin0-r2.json",
+    "ha_W-s7-ngmin0-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ngmin0.json"
+  },
+  "W-s7-ngmin4": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 4",
+   "tok_s_vals": [
+    93.6,
+    110.2,
+    117.4
+   ],
+   "mean_tok_s": 107.07,
+   "std_tok_s": 12.21,
+   "mean_total_s": 31.13,
+   "mean_ttft_s": 0.257,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5834,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngmin4-r1.json",
+    "ha_W-s7-ngmin4-r2.json",
+    "ha_W-s7-ngmin4-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ngmin4.json"
+  },
+  "W-s7-ngmin5": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 5",
+   "tok_s_vals": [
+    91.2,
+    119.0,
+    112.6
+   ],
+   "mean_tok_s": 107.6,
+   "std_tok_s": 14.56,
+   "mean_total_s": 31.87,
+   "mean_ttft_s": 0.259,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5842,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngmin5-r1.json",
+    "ha_W-s7-ngmin5-r2.json",
+    "ha_W-s7-ngmin5-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ngmin5.json"
+  },
+  "W-s7-ngmin6": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 6",
+   "tok_s_vals": [
+    94.0,
+    115.4,
+    117.4
+   ],
+   "mean_tok_s": 108.93,
+   "std_tok_s": 12.97,
+   "mean_total_s": 30.5,
+   "mean_ttft_s": 0.259,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5844,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngmin6-r1.json",
+    "ha_W-s7-ngmin6-r2.json",
+    "ha_W-s7-ngmin6-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ngmin6.json"
+  },
+  "W-s7-ngnm6": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6",
+   "tok_s_vals": [
+    93.1,
+    109.4
+   ],
+   "mean_tok_s": 101.25,
+   "std_tok_s": 11.53,
+   "mean_total_s": 33.1,
+   "mean_ttft_s": 0.287,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5836,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngnm6-r1.json",
+    "ha_W-s7-ngnm6-r2.json"
+   ],
+   "mem_file": "mem_W-s7-ngnm6.json"
+  },
+  "W-s7-ngnm7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    95.1,
+    121.8,
+    127.9
+   ],
+   "mean_tok_s": 114.93,
+   "std_tok_s": 17.44,
+   "mean_total_s": 30.3,
+   "mean_ttft_s": 0.259,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5848,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-ngnm7-r1.json",
+    "ha_W-s7-ngnm7-r2.json",
+    "ha_W-s7-ngnm7-r3.json"
+   ],
+   "mem_file": "mem_W-s7-ngnm7.json"
+  },
+  "W-s7-nmax6": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    89.2,
+    102.2
+   ],
+   "mean_tok_s": 95.7,
+   "std_tok_s": 9.19,
+   "mean_total_s": 34.25,
+   "mean_ttft_s": 0.285,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5840,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-nmax6-r1.json",
+    "ha_W-s7-nmax6-r2.json"
+   ],
+   "mem_file": "mem_W-s7-nmax6.json"
+  },
+  "W-s7-nmax8": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 8 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    84.5,
+    96.8
+   ],
+   "mean_tok_s": 90.65,
+   "std_tok_s": 8.7,
+   "mean_total_s": 36.7,
+   "mean_ttft_s": 0.288,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5842,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-nmax8-r1.json",
+    "ha_W-s7-nmax8-r2.json"
+   ],
+   "mem_file": "mem_W-s7-nmax8.json"
+  },
+  "W-s7-pmin005": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.05",
+   "tok_s_vals": [
+    92.6,
+    122.0
+   ],
+   "mean_tok_s": 107.3,
+   "std_tok_s": 20.79,
+   "mean_total_s": 32.4,
+   "mean_ttft_s": 0.287,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5841,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-pmin005-r1.json",
+    "ha_W-s7-pmin005-r2.json"
+   ],
+   "mem_file": "mem_W-s7-pmin005.json"
+  },
+  "W-s7-pmin01": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.1",
+   "tok_s_vals": [
+    93.1,
+    106.7
+   ],
+   "mean_tok_s": 99.9,
+   "std_tok_s": 9.62,
+   "mean_total_s": 34.35,
+   "mean_ttft_s": 0.288,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "timer_start_call": 1,
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5847,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-pmin01-r1.json",
+    "ha_W-s7-pmin01-r2.json"
+   ],
+   "mem_file": "mem_W-s7-pmin01.json"
+  },
+  "W-s7-pmin02": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.2",
+   "tok_s_vals": [
+    96.9,
+    113.9
+   ],
+   "mean_tok_s": 105.4,
+   "std_tok_s": 12.02,
+   "mean_total_s": 32.25,
+   "mean_ttft_s": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5844,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-pmin02-r1.json",
+    "ha_W-s7-pmin02-r2.json"
+   ],
+   "mem_file": "mem_W-s7-pmin02.json"
+  },
+  "W-s7-q4kctrl": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.5,
+    98.3,
+    107.2
+   ],
+   "mean_tok_s": 99.33,
+   "std_tok_s": 7.4,
+   "mean_total_s": 31.97,
+   "mean_ttft_s": 0.258,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "temperature_weather_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5813,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-q4kctrl-r1.json",
+    "ha_W-s7-q4kctrl-r2.json",
+    "ha_W-s7-q4kctrl-r3.json"
+   ],
+   "mem_file": "mem_W-s7-q4kctrl.json"
+  },
+  "W-s7-q8ctrl": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.2,
+    112.7
+   ],
+   "mean_tok_s": 102.45,
+   "std_tok_s": 14.5,
+   "mean_total_s": 34.65,
+   "mean_ttft_s": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5899,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s7-q8ctrl-r1.json",
+    "ha_W-s7-q8ctrl-r2.json"
+   ],
+   "mem_file": "mem_W-s7-q8ctrl.json"
+  },
+  "W-s8-base": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark,ngram-mod --spec-draft-n-max 3 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    77.2,
+    87.1
+   ],
+   "mean_tok_s": 82.15,
+   "std_tok_s": 7.0,
+   "mean_total_s": 38.95,
+   "mean_ttft_s": 0.291,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5743,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-base-r1.json",
+    "ha_W-s8-base-r2.json"
+   ],
+   "mem_file": "mem_W-s8-base.json"
+  },
+  "W-s8-ctrl": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    92.5,
+    110.6,
+    99.3
+   ],
+   "mean_tok_s": 100.8,
+   "std_tok_s": 9.14,
+   "mean_total_s": 32.43,
+   "mean_ttft_s": 0.256,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5759,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-ctrl-r1.json",
+    "ha_W-s8-ctrl-r2.json",
+    "ha_W-s8-ctrl-r3.json"
+   ],
+   "mem_file": "mem_W-s8-ctrl.json"
+  },
+  "W-s8-ngmax5nm7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    90.8,
+    106.3,
+    111.7
+   ],
+   "mean_tok_s": 102.93,
+   "std_tok_s": 10.85,
+   "mean_total_s": 32.37,
+   "mean_ttft_s": 0.256,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5844,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-ngmax5nm7-r1.json",
+    "ha_W-s8-ngmax5nm7-r2.json",
+    "ha_W-s8-ngmax5nm7-r3.json"
+   ],
+   "mem_file": "mem_W-s8-ngmax5nm7.json"
+  },
+  "W-s8-ngmax6nm7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    92.7,
+    112.7,
+    112.4
+   ],
+   "mean_tok_s": 105.93,
+   "std_tok_s": 11.46,
+   "mean_total_s": 31.87,
+   "mean_ttft_s": 0.257,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5834,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-ngmax6nm7-r1.json",
+    "ha_W-s8-ngmax6nm7-r2.json",
+    "ha_W-s8-ngmax6nm7-r3.json"
+   ],
+   "mem_file": "mem_W-s8-ngmax6nm7.json"
+  },
+  "W-s8-ngmax8nm7": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 8 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    89.2,
+    89.2
+   ],
+   "mean_tok_s": 89.2,
+   "std_tok_s": 0.0,
+   "mean_total_s": 36.6,
+   "mean_ttft_s": 0.287,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5851,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-ngmax8nm7-r1.json",
+    "ha_W-s8-ngmax8nm7-r2.json"
+   ],
+   "mem_file": "mem_W-s8-ngmax8nm7.json"
+  },
+  "W-s8-ngmax9nm7": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 9 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    88.0,
+    90.1
+   ],
+   "mean_tok_s": 89.05,
+   "std_tok_s": 1.48,
+   "mean_total_s": 35.5,
+   "mean_ttft_s": 0.288,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5852,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-ngmax9nm7-r1.json",
+    "ha_W-s8-ngmax9nm7-r2.json"
+   ],
+   "mem_file": "mem_W-s8-ngmax9nm7.json"
+  },
+  "W-s8-nm12": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 12",
+   "tok_s_vals": [
+    92.3,
+    104.9
+   ],
+   "mean_tok_s": 98.6,
+   "std_tok_s": 8.91,
+   "mean_total_s": 34.65,
+   "mean_ttft_s": 0.285,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "timer_start_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5841,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-nm12-r1.json",
+    "ha_W-s8-nm12-r2.json"
+   ],
+   "mem_file": "mem_W-s8-nm12.json"
+  },
+  "W-s8-nm16": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 16",
+   "tok_s_vals": [
+    90.3,
+    117.2
+   ],
+   "mean_tok_s": 103.75,
+   "std_tok_s": 19.02,
+   "mean_total_s": 33.45,
+   "mean_ttft_s": 0.287,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "peak_used_mb": 5848,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-nm16-r1.json",
+    "ha_W-s8-nm16-r2.json"
+   ],
+   "mem_file": "mem_W-s8-nm16.json"
+  },
+  "W-s8-nm7": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    94.6,
+    120.5,
+    114.8
+   ],
+   "mean_tok_s": 109.97,
+   "std_tok_s": 13.61,
+   "mean_total_s": 30.4,
+   "mean_ttft_s": 0.258,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5849,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-nm7-r1.json",
+    "ha_W-s8-nm7-r2.json",
+    "ha_W-s8-nm7-r3.json"
+   ],
+   "mem_file": "mem_W-s8-nm7.json"
+  },
+  "W-s8-nm9": {
+   "reps": 3,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 9",
+   "tok_s_vals": [
+    92.9,
+    111.2,
+    119.5
+   ],
+   "mean_tok_s": 107.87,
+   "std_tok_s": 13.61,
+   "mean_total_s": 31.97,
+   "mean_ttft_s": 0.258,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "meaning_of_life_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5850,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s8-nm9-r1.json",
+    "ha_W-s8-nm9-r2.json",
+    "ha_W-s8-nm9-r3.json"
+   ],
+   "mem_file": "mem_W-s8-nm9.json"
+  },
+  "W-s9-df2ng_n7m7": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7 -lv 4",
+   "tok_s_vals": [
+    94.1,
+    116.2
+   ],
+   "mean_tok_s": 105.15,
+   "std_tok_s": 15.63,
+   "mean_total_s": 32.4,
+   "mean_ttft_s": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5851,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s9-df2ng_n7m7-r1.json",
+    "ha_W-s9-df2ng_n7m7-r2.json"
+   ],
+   "mem_file": "mem_W-s9-df2ng_n7m7.json"
+  },
+  "W-s9-df2only_n7": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    93.3,
+    90.5
+   ],
+   "mean_tok_s": 91.9,
+   "std_tok_s": 1.98,
+   "mean_total_s": 35.75,
+   "mean_ttft_s": 0.285,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "timer_start_call": 1
+   },
+   "peak_used_mb": 5759,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s9-df2only_n7-r1.json",
+    "ha_W-s9-df2only_n7-r2.json"
+   ],
+   "mem_file": "mem_W-s9-df2only_n7.json"
+  },
+  "W-s9-dsparkonly": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DSpark-Q8_0.gguf --spec-type draft-dspark --spec-draft-n-max 3 --spec-draft-n-min 0",
+   "tok_s_vals": [
+    74.4,
+    75.4
+   ],
+   "mean_tok_s": 74.9,
+   "std_tok_s": 0.71,
+   "mean_total_s": 42.5,
+   "mean_ttft_s": 0.29,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1,
+    "temperature_weather_call": 1
+   },
+   "peak_used_mb": 5726,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s9-dsparkonly-r1.json",
+    "ha_W-s9-dsparkonly-r2.json"
+   ],
+   "mem_file": "mem_W-s9-dsparkonly.json"
+  },
+  "W-s9-ngonly": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "--spec-type ngram-mod --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "tok_s_vals": [
+    64.4,
+    79.3
+   ],
+   "mean_tok_s": 71.85,
+   "std_tok_s": 10.54,
+   "mean_total_s": 43.6,
+   "mean_ttft_s": 0.273,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "peak_used_mb": 5167,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s9-ngonly-r1.json",
+    "ha_W-s9-ngonly-r2.json"
+   ],
+   "mem_file": "mem_W-s9-ngonly.json"
+  },
+  "W-s9-ngonly_nm7": {
+   "reps": 2,
+   "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf",
+   "extra_args": "--spec-type ngram-mod --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "tok_s_vals": [
+    66.5,
+    84.4
+   ],
+   "mean_tok_s": 75.45,
+   "std_tok_s": 12.66,
+   "mean_total_s": 42.65,
+   "mean_ttft_s": 0.275,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "forecast_followup_call": 1
+   },
+   "peak_used_mb": 5166,
+   "server_vmswap_kb": 0,
+   "files": [
+    "ha_W-s9-ngonly_nm7-r1.json",
+    "ha_W-s9-ngonly_nm7-r2.json"
+   ],
+   "mem_file": "mem_W-s9-ngonly_nm7.json"
+  }
+ }
+}

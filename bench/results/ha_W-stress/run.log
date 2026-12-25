@@ -1,0 +1,59 @@
+#!/bin/bash
+# Full-stack stress test with the deployed Q5_K-embedding target: STT + LLM + TTS
+# resident and loaded concurrently, recording MemAvailable, VmSwap, OOM/restart evidence.
+set -uo pipefail
+OUT=/home/tweedge/campaign/results/W-stress
+mkdir -p "$OUT"
+STT=/home/tweedge/bench-v120/selftest.py
+echo "== stress start $(date -u +%FT%TZ)"
+systemctl is-active smalltalk-llm smalltalk-stt smalltalk-tts
+curl -sf http://127.0.0.1:8080/v1/models | head -c 160; echo
+# services main pids + swap
+for u in smalltalk-llm smalltalk-stt smalltalk-tts; do
+  pid=$(systemctl show -p MainPID --value "$u")
+  echo "service $u MainPID=$pid"
+done
+# memory sampler
+(
+  while true; do
+    awk '/^MemAvailable:/{print systime(), "avail_kb", $2}' /proc/meminfo
+    for u in smalltalk-llm smalltalk-stt smalltalk-tts; do
+      pid=$(systemctl show -p MainPID --value "$u")
+      sw=$(awk '/VmSwap/{print $2}' /proc/$pid/status 2>/dev/null || echo 0)
+      echo "$(date +%s) swap_kb $u $sw"
+    done
+    sleep 1
+  done
+) > "$OUT/mem.log" 2>&1 &
+MON=$!
+# OOM/restart baseline
+BEFORE_RESTARTS=$(journalctl -u smalltalk-llm -u smalltalk-stt -u smalltalk-tts --no-pager --since "10 min ago" 2>/dev/null | grep -ciE "restart|oom|killed" || true)
+START=$(date +%s)
+# Run all three stress tools concurrently for 90 s at concurrency 2 each
+DUR=90
+python3 /opt/smalltalk/services/1-stt-wyoming-whisper-tiny/stress.py --host 127.0.0.1 --port 10300 --duration $DUR --concurrency 2 > "$OUT/stt.log" 2>&1 &
+P1=$!
+python3 /opt/smalltalk/services/2-llm-llama.cpp-smalltalk-managed/stress.py --base-url http://127.0.0.1:8080 --model LFM3-1.7B-QAD-Q4_0 --duration $DUR --concurrency 2 > "$OUT/llm.log" 2>&1 &
+P2=$!
+/opt/smalltalk/venv-tts/bin/python3 /opt/smalltalk/services/3-tts-wyoming-kokoro-82m/stress.py --host 127.0.0.1 --port 10210 --duration $DUR --concurrency 2 > "$OUT/tts.log" 2>&1 &
+P3=$!
+wait $P1; R1=$?
+wait $P2; R2=$?
+wait $P3; R3=$?
+kill $MON 2>/dev/null; wait $MON 2>/dev/null
+END=$(date +%s)
+echo "== stress results rc: stt=$R1 llm=$R2 tts=$R3 elapsed=$((END-START))s"
+tail -3 "$OUT/stt.log"; tail -4 "$OUT/llm.log"; tail -3 "$OUT/tts.log"
+echo "== memory min available:"
+awk '$2=="avail_kb"{if(min==""||$3<min)min=$3} END{print min}' "$OUT/mem.log"
+echo "== swap (per service, max kB seen):"
+awk '$2=="swap_kb"{if($4>m[$3])m[$3]=$4} END{for(k in m)print k,m[k]}' "$OUT/mem.log"
+systemctl is-active smalltalk-llm smalltalk-stt smalltalk-tts
+curl -sf http://127.0.0.1:8080/health; echo
+dmesg 2>/dev/null | tail -5 | grep -iE "oom|killed|thrash" || echo "no-recent-kernel-oom-messages"
+journalctl -u smalltalk-llm -u smalltalk-stt -u smalltalk-tts --no-pager --since "${START} seconds ago" 2>/dev/null | grep -ciE "oom-kill|out of memory|killed process|Main process exited|Scheduled restart|restart counter|Failed with result" || true
+for u in smalltalk-llm smalltalk-stt smalltalk-tts; do
+  pid=$(systemctl show -p MainPID --value "$u")
+  echo "$u MainPID=$pid"
+done
+echo "== stress done $(date -u +%FT%TZ)"

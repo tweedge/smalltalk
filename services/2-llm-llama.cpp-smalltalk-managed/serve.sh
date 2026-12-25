@@ -1,10 +1,10 @@
 #!/bin/bash
 # smalltalk LLM service (native): configure + launch llama-server, self-test, serve.
 # One shipped model: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding
-# (token_embd.weight re-quantized from Q6_K at bootstrap) + its DSpark-Q8_0
-# drafter, with draft-dspark,ngram-mod speculative decoding. There is no
-# profile switch; environment overrides remain a tuning knob but the stack
-# itself is fixed.
+# (token_embd.weight re-quantized from Q6_K at bootstrap) + LiquidAI's
+# DFlash2-Q4_0 drafter, with draft-dflash2,ngram-mod speculative decoding.
+# There is no profile switch; environment overrides remain a tuning knob but
+# the stack itself is fixed.
 set -uo pipefail
 
 log() { echo "[smalltalk-llm] $*"; }
@@ -43,23 +43,21 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # convolutions, 5 sliding-window + 6 global attention), reasoning-on by default.
 # QAD-Q4_0 is LiquidAI's official quant-aware 4-bit build and measured best on
 # the frozen battery among QAD-Q4_0/Q4_K_M/Q5_K_M/Q6_K/Q8_0; F16 does not fit
-# with STT+TTS resident. Speculation is draft-dspark + ngram-mod:
-#   * draft-dspark uses the community DSpark-Q8_0 drafter (rasyosef/LFM3-1.7B-
-#     DSpark-GGUF). On the quantized target its acceptance is ~2.1-2.9 tokens/
-#     step, so it is warm-path profit on novel prompts but flat on cold traffic.
+# with STT+TTS resident. Speculation is draft-dflash2 + ngram-mod:
+#   * draft-dflash2 uses LiquidAI's official LFM3-1.7B-DFlash2-Q4_0 drafter
+#     (LiquidAI/LFM3-1.7B-DFlash2-GGUF). It drafts a 16-token block at once and
+#     accepts ~3.3-3.5 tokens per verify step on the representative battery
+#     (~2.4 for the older community DSpark-Q8_0 drafter), and its n_max also
+#     widens the LFM3 recurrent rollback snapshot window (n_rs_seq = n_max).
 #   * ngram-mod carries HA's templated tool-JSON/phrasing where the drafter
-#     drifts, and is quality-neutral. Comma-combined they measured ~97 tok/s
-#     warm vs ~85 for ngram-mod alone (docs/PERFORMANCE.md).
-# SPEC_N_MAX=3 on the real HA battery: mean accepted length is ~2.2 tokens at
-# any block size, so longer draft blocks speculate mostly rejected tokens. On
-# the representative real-request battery n_max 3 measured ~57 tok/s vs ~53 for
-# 7 (acceptance 0.37 vs 0.16) with accuracy unchanged; the ngram block size is
-# neutral, draft length is the lever (docs/PERFORMANCE.md, bench/results/ha_L-*).
+#     drifts, and is quality-neutral.
+# SPEC_N_MAX=7: with draft-dflash2, n_max 7 is the measured optimum on the
+# representative battery (6/7 ~109-120 tok/s vs n_max 8 ~93; n_max 9/11 slower),
+# and the ngram block size 7 paired with it measured better than 4-6. The
+# ngram-mod n_min default (48) means only complete 7-token n-gram chains draft.
 # SPEC_NGRAM_MATCH=8: ngram-mod's default 24-token hash key rarely matches on
-# short HA turns when n_max is 3; an 8-token key raises the representative battery
-# 70.1 -> 75.1 tok/s (acceptance 0.397 -> 0.448, same accuracy, same memory;
-# bench/results/ha_Q-*). The default n_min (48) means only complete 3-token
-# n-gram chains draft; partial chains are dropped.
+# short HA turns; an 8-token key is the measured optimum on this battery
+# (7-8 flat, 3-6 and 10+ regress; bench/results/ha_Q-* and ha_W-*).
 # REASONING_BUDGET=160 keeps the thinking pass inside the battery's answer
 # budget — LFM3 always thinks first, and a budget at or above the caller's
 # max_tokens truncates the answer instead of landing the wrap-up. The LFM3
@@ -74,11 +72,11 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # LFM3-1.7B-QAD-Q4_0 so Home Assistant and clients are unaffected.
 M=/var/lib/smalltalk/models
 MODEL_PATH="${MODEL_PATH:-$M/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf}"
-DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DSpark-Q8_0.gguf}"
+DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DFlash2-Q4_0.gguf}"
 CTX="${CTX:-16384}"
 REASONING_BUDGET="${REASONING_BUDGET:-160}"
-SPEC_TYPE="${SPEC_TYPE:-draft-dspark,ngram-mod}"
-SPEC_N_MAX="${SPEC_N_MAX:-3}"
+SPEC_TYPE="${SPEC_TYPE:-draft-dflash2,ngram-mod}"
+SPEC_N_MAX="${SPEC_N_MAX:-7}"
 SPEC_NGRAM_MATCH="${SPEC_NGRAM_MATCH:-8}"
 SPEC_EXTRA="${SPEC_EXTRA:-}"
 ALIAS="${ALIAS:-LFM3-1.7B-QAD-Q4_0}"
@@ -129,13 +127,13 @@ CMD=("$LLAMA_BIN"
 )
 
 # Speculative decoding comes in two shapes:
-#   * draft-model modes (draft-dspark, draft-dflash, ...) need -md DRAFT_PATH
+#   * draft-model modes (draft-dflash2, draft-dflash, ...) need -md DRAFT_PATH
 #   * drafter-free modes (ngram-mod, ngram-cache) run without any draft file
-# The shipped configuration comma-combines both: draft-dspark (LFM3 DSpark
+# The shipped configuration comma-combines both: draft-dflash2 (LFM3 DFlash2
 # drafter) + ngram-mod. --spec-draft-n-max applies to the draft path; the
 # ngram block size is passed as --spec-ngram-mod-n-max from SPEC_N_MAX below.
-case "${SPEC_TYPE:-draft-dspark}" in
-    *draft-*) SPEC_NEEDS_DRAFT=1 ;;   # draft-dspark / draft-dflash / draft-...
+case "${SPEC_TYPE:-draft-dflash2}" in
+    *draft-*) SPEC_NEEDS_DRAFT=1 ;;   # draft-dflash2 / draft-dspark / draft-...
     *)        SPEC_NEEDS_DRAFT=0 ;;   # ngram-mod / ngram-cache (drafter-free)
 esac
 USE_SPEC=0
@@ -157,8 +155,8 @@ if [ "$USE_SPEC" = "1" ]; then
             log "ERROR: SPEC=$SPEC but draft not found: $DRAFT_PATH"; exit 1
         fi
         CMD+=(-md "$DRAFT_PATH"
-              --spec-type "${SPEC_TYPE:-draft-dspark}"
-              --spec-draft-n-max "${SPEC_N_MAX:-3}"
+              --spec-type "${SPEC_TYPE:-draft-dflash2}"
+              --spec-draft-n-max "${SPEC_N_MAX:-7}"
               --spec-draft-n-min 0)
         # comma-combined ngram-mod path shares SPEC_N_MAX as its block size
         case "${SPEC_TYPE:-}" in
@@ -187,7 +185,7 @@ if [ "$USE_SPEC" = "1" ]; then
         SPEC_EXTRA_ARR=($SPEC_EXTRA)
         CMD+=("${SPEC_EXTRA_ARR[@]}")
     fi
-    log "speculative decoding: ON (type: ${SPEC_TYPE:-draft-dspark}${DRAFT_PATH:+, draft: $DRAFT_PATH})"
+    log "speculative decoding: ON (type: ${SPEC_TYPE:-draft-dflash2}${DRAFT_PATH:+, draft: $DRAFT_PATH})"
 else
     log "speculative decoding: OFF"
 fi

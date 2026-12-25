@@ -41,9 +41,9 @@ quants)
     ;;
 spec)
     [ -n "$BEST" ] || { echo "set BEST=<quant tag>" >&2; exit 2; }
-    # Baseline ngram-mod stage from before the community DSpark drafter was
-    # added. The shipped stack uses draft-dspark,ngram-mod with SPEC_N_MAX=3;
-    # run bench/profile_battery.sh with those flags for the current config.
+    # Baseline ngram-mod stage from before a draft model was added. The
+    # shipped stack uses draft-dflash2,ngram-mod with SPEC_N_MAX=7; run
+    # bench/profile_battery.sh with those flags for the current config.
     run "lfm3-$BEST-ngram-n7" "$M/LFM3-1.7B-$BEST.gguf" \
         --spec-type ngram-mod --spec-ngram-mod-n-max 7
     ;;

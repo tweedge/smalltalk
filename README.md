@@ -5,7 +5,7 @@
 [![i do nerd stuff](https://chris.partridge.tech/images/badges/mastodon.svg)](https://cybersecurity.theater/@tweedge)
 [![come say hi](https://chris.partridge.tech/images/badges/bluesky.svg)](https://bsky.app/profile/tweedge.net)
 
-smalltalk is a local voice assistant stack for the **NVIDIA Jetson Orin Nano Super (8 GB)**: Whisper tiny/en for speech-to-text, [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) with [DSpark](https://huggingface.co/rasyosef/LFM3-1.7B-DSpark-GGUF) speculative decoding for the assistant, and Kokoro-82M for text-to-speech. All three build locally at pinned versions, run natively under systemd, and stay resident in RAM with zero swap. On this box, a page in swap is latency you can hear.
+smalltalk is a local voice assistant stack for the **NVIDIA Jetson Orin Nano Super (8 GB)**: Whisper tiny/en for speech-to-text, [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) with [DFlash2](https://huggingface.co/LiquidAI/LFM3-1.7B-DFlash2-GGUF) speculative decoding for the assistant, and Kokoro-82M for text-to-speech. All three build locally at pinned versions, run natively under systemd, and stay resident in RAM with zero swap. On this box, a page in swap is latency you can hear.
 
 It serves one caller: Home Assistant's Assist pipeline through [hass_local_openai_llm](https://github.com/skye-harris/hass_local_openai_llm) or a Home Assistant Voice device, where the gap between "user stops talking" and "assistant starts talking" is the whole experience.
 
@@ -43,7 +43,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
 
 Tuning lives in `/etc/smalltalk/llm.env`, `/etc/smalltalk/stt.env`, and `/etc/smalltalk/tts.env`. `bootstrap.sh` writes them once and preserves local edits on re-runs. The usual knobs are `KOKORO_VOICE` and `KOKORO_SPEED` in `tts.env`, and `REASONING_BUDGET` in `llm.env` (default 160 tokens). See [Configuration](docs/CONFIG.md) for every variable.
 
-The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding/output head, its community DSpark-Q8_0 drafter, `draft-dspark,ngram-mod` speculation (`SPEC_N_MAX=3`, `SPEC_NGRAM_MATCH=8`), and 16k context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
+The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding/output head, LiquidAI's official DFlash2-Q4_0 drafter, `draft-dflash2,ngram-mod` speculation (`SPEC_N_MAX=7`, `SPEC_NGRAM_MATCH=8`), and 16k context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
 
 ```bash
 journalctl -u smalltalk-llm -f       # logs

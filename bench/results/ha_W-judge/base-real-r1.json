@@ -1,0 +1,499 @@
+{
+ "base_url": "http://127.0.0.1:8081",
+ "model": "LFM3-1.7B-QAD-Q4_0",
+ "captured": "2026-12-24T19:26:14",
+ "real": [
+  {
+   "id": "meaning_of_life_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "The meaning of life is a profound question that has been explored by philosophers, scientists, and thinkers throughout history. There isn\u2019t one universally agreed-upon answer, but many perspectives suggest that it involves seeking happiness, connection, personal growth, contributing to something larger than oneself, or simply experiencing joy and fulfillment along the way.\n\nIf you\u2019d like, I can share some popular philosophical views or point you toward resources on the topic!",
+   "reasoning": "We need to answer \"What is the meaning of life?\" This is a general knowledge question not about the home. According to instructions: For general knowledge questions not about the home, Answer truthfully from internal knowledge.\n\nI should use search_wikipedia tool for this subject matter? The instruction says: \"You may utilise the Search Services tools to lookup up-to-date information from the internet.\" But it's a philosophical question; Wikipedia might have an article. However, the meaning of life is not typically covered in a concise way on Wikipedia. Still, I can answer from my internal knowledge. The instructions also say: \"If the request does not require specific tools to be used, just answer normally as a chat bot.\" So for general knowledge, I can answer directly without tools.\n\nThus, I'll provide[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "ttft_s": 0.17,
+   "total_s": 3.381,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 139,
+    "prompt_ms": 147.016,
+    "prompt_per_token_ms": 1.0576690647482014,
+    "prompt_per_second": 945.475322413887,
+    "predicted_n": 258,
+    "predicted_ms": 3210.751,
+    "predicted_per_token_ms": 12.493194552529184,
+    "predicted_per_second": 80.0435785895574,
+    "draft_n": 366,
+    "draft_n_accepted": 135
+   },
+   "usage": {
+    "completion_tokens": 258,
+    "prompt_tokens": 3650,
+    "total_tokens": 3908,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "meaning_of_life_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "The meaning of life isn\u2019t settled on by any one culture or philosopher\u2014it\u2019s a broad, ongoing question explored across philosophy, religion, science, and everyday thought. People propose many different answers (like finding purpose in relationships, creativity, or serving something larger), but there\u2019s no single objective consensus; some even note that pondering too much can lead to an existential crisis.",
+   "reasoning": "We need to answer the user's question: \"What is the meaning of life?\" We have Wikipedia summary. Provide a concise answer based on that. The instruction says answer in 1-3 plain spoken sentences, no markdown/bullets/headings/lists. So we can paraphrase.\n\nFrom the summary: There's no consensus; it's philosophical and cultural; many proposed answers from various backgrounds; excessive pondering may cause existential crisis. We'll give a brief overview.\n\nLet's craft 1-3 sentences.",
+   "calls": [],
+   "ttft_s": 0.229,
+   "total_s": 2.187,
+   "timings": {
+    "cache_n": 3646,
+    "prompt_n": 242,
+    "prompt_ms": 189.18,
+    "prompt_per_token_ms": 0.7817355371900827,
+    "prompt_per_second": 1279.204989956655,
+    "predicted_n": 183,
+    "predicted_ms": 1956.972,
+    "predicted_per_token_ms": 10.752593406593407,
+    "predicted_per_second": 93.00081963359722,
+    "draft_n": 225,
+    "draft_n_accepted": 107
+   },
+   "usage": {
+    "completion_tokens": 183,
+    "prompt_tokens": 3888,
+    "total_tokens": 4071,
+    "prompt_tokens_details": {
+     "cached_tokens": 3646
+    }
+   }
+  },
+  {
+   "id": "temperature_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "",
+   "reasoning": "We need to find the current outdoor temperature. The static context lists many sensors including \"Weather Station Outdoor Temperature\" under domain sensor, area likely weather or local station. We should use the tool `homeassistant__GetLiveContext` with appropriate filters to get live data for the weather station's outdoor temperature.\n\nLooking at the tools: `homeassistant__GetLiveContext` can filter by name, domain, area. For \"Weather Station Outdoor Temperature\", we might need to specify domain or name. The names list includes:\n- 'Local Weather Station' (domain: weather)\n- Weather Station Feels like Temperature etc.\nBut there is also \"Weather Station Outdoor Temperature\" as a sensor.\n\nWe can query by name \"Weather Station Outdoor Temperature\" and maybe domain \"weather\". Or just use area?[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [
+    {
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Weather Station Outdoor Temperature"
+     }
+    }
+   ],
+   "ttft_s": 0.19,
+   "total_s": 2.04,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 138,
+    "prompt_ms": 151.426,
+    "prompt_per_token_ms": 1.0972898550724637,
+    "prompt_per_second": 911.336230237872,
+    "predicted_n": 196,
+    "predicted_ms": 1849.476,
+    "predicted_per_token_ms": 9.484492307692308,
+    "predicted_per_second": 105.43526923301519,
+    "draft_n": 225,
+    "draft_n_accepted": 120
+   },
+   "usage": {
+    "completion_tokens": 196,
+    "prompt_tokens": 3649,
+    "total_tokens": 3845,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "temperature_retry_timing",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "The outdoor temperature reading isn't available right now from the local weather station. Would you like me to check again later or help with something else?",
+   "reasoning": "We need to get the current outdoor temperature. The tool `homeassistant__GetLiveContext` returned a result but it seems incomplete or maybe we need to query differently. It says \"Live Context: An overview of the areas and the devices...\" That looks like generic context, not actual live value. Perhaps I should use another tool? There's also 'Weather Station Outdoor Temperature' domain sensor. The `homeassistant__GetLiveContext` with name filter might return state. But the result shows \"state: unavailable\". Maybe need to specify area or something else.\n\nLet me try again with more specific filters, maybe just \"Weather Station\" or \"Outdoor Temperature\". Or use the tool `search_wikipedia`? No, that's for general knowledge. For live weather, we should use the[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "ttft_s": 0.153,
+   "total_s": 2.721,
+   "timings": {
+    "cache_n": 3645,
+    "prompt_n": 102,
+    "prompt_ms": 113.126,
+    "prompt_per_token_ms": 1.109078431372549,
+    "prompt_per_second": 901.6494881813198,
+    "predicted_n": 202,
+    "predicted_ms": 2567.807,
+    "predicted_per_token_ms": 12.775159203980099,
+    "predicted_per_second": 78.27691099837332,
+    "draft_n": 291,
+    "draft_n_accepted": 105
+   },
+   "usage": {
+    "completion_tokens": 202,
+    "prompt_tokens": 3747,
+    "total_tokens": 3949,
+    "prompt_tokens_details": {
+     "cached_tokens": 3645
+    }
+   }
+  },
+  {
+   "id": "temperature_weather_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "",
+   "reasoning": "We need to get the current outdoor temperature. The tool call returned \"Live Context\" but it doesn't show the actual value, just attributes like domain, state (unavailable). Maybe we need to query differently? The static context lists many weather station sensors including Outdoor Temperature. Perhaps we need to use a different name or filter by area? Let's try homeassistant__GetLiveContext with domain \"weather\" and maybe name \"Weather Station Outdoor Temperature\"? Already did that. It says state: unavailable. That might mean the sensor isn't currently providing data? Or maybe we need to call another tool like `homeassistant__GetLiveContext` with area or something else.\n\nLet me re-read static context:\n\n- names: 'Local Weather Station' domain weather\n- names: Weather Station Fe[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [
+    {
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Weather Station Outdoor Temperature"
+     }
+    }
+   ],
+   "ttft_s": 0.157,
+   "total_s": 2.696,
+   "timings": {
+    "cache_n": 3743,
+    "prompt_n": 102,
+    "prompt_ms": 115.764,
+    "prompt_per_token_ms": 1.1349411764705881,
+    "prompt_per_second": 881.1029335544729,
+    "predicted_n": 196,
+    "predicted_ms": 2537.994,
+    "predicted_per_token_ms": 13.015353846153847,
+    "predicted_per_second": 76.8323329369573,
+    "draft_n": 285,
+    "draft_n_accepted": 101
+   },
+   "usage": {
+    "completion_tokens": 196,
+    "prompt_tokens": 3845,
+    "total_tokens": 4041,
+    "prompt_tokens_details": {
+     "cached_tokens": 3743
+    }
+   }
+  },
+  {
+   "id": "temperature_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "The current outdoor temperature is **45\u202f\u00b0F** (and the sky is cloudy).",
+   "reasoning": "We need to find the outdoor temperature. The user asked \"What's the temperature outside?\" We have a result from `homeassistant__GetLiveContext` with domain weather, name 'Local Weather Station', state cloudy, attributes temperature 45 (presumably \u00b0F), humidity 61. That seems like the local weather station includes outdoor? It says \"Weather Station Outdoor Temperature\" earlier but its state was unavailable. The more recent call for domain weather returned 'Local Weather Station' with temperature 45\u00b0F. Likely that's the outdoor temperature.\n\nThus answer: It's currently 45\u00b0F outside (cloudy).",
+   "calls": [],
+   "ttft_s": 0.157,
+   "total_s": 1.992,
+   "timings": {
+    "cache_n": 3841,
+    "prompt_n": 106,
+    "prompt_ms": 114.713,
+    "prompt_per_token_ms": 1.082198113207547,
+    "prompt_per_second": 924.045225911623,
+    "predicted_n": 146,
+    "predicted_ms": 1834.277,
+    "predicted_per_token_ms": 12.650186206896551,
+    "predicted_per_second": 79.0502197868697,
+    "draft_n": 204,
+    "draft_n_accepted": 77
+   },
+   "usage": {
+    "completion_tokens": 146,
+    "prompt_tokens": 3947,
+    "total_tokens": 4093,
+    "prompt_tokens_details": {
+     "cached_tokens": 3841
+    }
+   }
+  },
+  {
+   "id": "forecast_followup_call",
+   "kind": "real",
+   "pass": false,
+   "fail": "tool search_wikipedia not in ['homeassistant__GetLiveContext']",
+   "content": "",
+   "reasoning": "We need to interpret the user's question: \"Is there a forecast with that?\" They previously asked about outdoor temperature (45\u00b0F, cloudy). Now they ask if there is a forecast with that. Likely they want weather forecast information (e.g., next day's temperature, etc.). We have tools for live context and maybe need to get forecast data. The available tools include search_wikipedia, unit_convert, calculate, homeassistant__GetLiveContext, various intent tools, assist_satellite__broadcast, calendar_day_info, etc. There is no explicit \"forecast\" tool listed. However, we might be able to use `search_wikipedia` for weather forecast? But that's not specific to local NWS forecast. The static context mentions many sensors including \"[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [
+    {
+     "name": "search_wikipedia",
+     "args": {
+      "query": "National Weather Service forecast outdoor temperature"
+     }
+    }
+   ],
+   "ttft_s": 0.408,
+   "total_s": 2.757,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 482,
+    "prompt_ms": 363.533,
+    "prompt_per_token_ms": 0.7542178423236515,
+    "prompt_per_second": 1325.876880503283,
+    "predicted_n": 195,
+    "predicted_ms": 2348.488,
+    "predicted_per_token_ms": 12.10560824742268,
+    "predicted_per_second": 82.60634076052338,
+    "draft_n": 264,
+    "draft_n_accepted": 106
+   },
+   "usage": {
+    "completion_tokens": 195,
+    "prompt_tokens": 3993,
+    "total_tokens": 4188,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "forecast_followup_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "I don\u2019t have a specific forecast value available right now\u2014the live context only shows the current temperature (45\u202f\u00b0F, cloudy). If you\u2019d like, I can look up a general weather forecast for your area from Wikipedia or check another source. Just let me know!",
+   "reasoning": "We need to find forecast. The tools available? There's no explicit forecast tool, but maybe search_wikipedia or other? The user asks \"Is there a forecast with that?\" referring to the temperature outside (45\u00b0F). We might need to check if there is a forecast device/attribute. The live context only shows current weather, not forecast. Could use search_wikipedia for \"weather forecast\" but that's general knowledge, not specific local forecast. However, we have tools like assist_satellite__broadcast etc., but no direct forecast tool. Perhaps the NWS station provides forecast via attributes? Not in current result.\n\nWe could try to get more info by calling homeassistant__GetLiveContext with name \"Weather Station Feels like Temperature\" or similar? But likely not needed[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "ttft_s": 0.161,
+   "total_s": 3.102,
+   "timings": {
+    "cache_n": 3989,
+    "prompt_n": 106,
+    "prompt_ms": 115.677,
+    "prompt_per_token_ms": 1.0912924528301888,
+    "prompt_per_second": 916.3446493252765,
+    "predicted_n": 228,
+    "predicted_ms": 2939.915,
+    "predicted_per_token_ms": 12.951167400881056,
+    "predicted_per_second": 77.2131167057551,
+    "draft_n": 333,
+    "draft_n_accepted": 116
+   },
+   "usage": {
+    "completion_tokens": 228,
+    "prompt_tokens": 4095,
+    "total_tokens": 4323,
+    "prompt_tokens_details": {
+     "cached_tokens": 3989
+    }
+   }
+  },
+  {
+   "id": "timer_capability_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "Yes, I can set and manage timers on your Home Assistant system. Just tell me the name (and optionally area/start time) and how long to run it\u2014for example, \"Start a 'Breakfast' timer for 30 minutes\" or \"Increase the 'DoOrNotDoIt' timer by 15 minutes.\"",
+   "reasoning": "We need to answer whether I can set timers. The user asks \"Do you have the ability to set timers?\" This is a general capability question about Home Assistant timer functions. Looking at the tools, there are many intent tools for timers: `intent__HassStartTimer`, `intent__HassIncreaseTimer`, etc., and also `intent__schedule_command`. So yes, I can set timers via these tools.\n\nI should respond in 1-3 plain spoken sentences. No markdown/bullets/headings/lists. Just a natural answer.\n\nThus: \"Yes, I can set timers for you using Home Assistant's timer commands. For example, I can start a timer named 'X' after Y hours, minutes, or seconds.\" Possibly[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "ttft_s": 0.191,
+   "total_s": 2.152,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 142,
+    "prompt_ms": 153.031,
+    "prompt_per_token_ms": 1.0776830985915493,
+    "prompt_per_second": 927.9165659245513,
+    "predicted_n": 242,
+    "predicted_ms": 1959.895,
+    "predicted_per_token_ms": 8.13234439834025,
+    "predicted_per_second": 122.96577112549396,
+    "draft_n": 243,
+    "draft_n_accepted": 160
+   },
+   "usage": {
+    "completion_tokens": 242,
+    "prompt_tokens": 3653,
+    "total_tokens": 3895,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "timer_start_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "",
+   "reasoning": "We need to set a timer. The user asks: \"Can you set a timer for 15 minutes to reply to emails?\" We need to use the intent tools for Home Assistant timers. The tool `intent__HassStartTimer` is used to start a new timer. Parameters include hours, minutes, seconds, name, area. For a simple 15-minute timer, we can set name \"reply to emails\" and maybe no specific area or time? The user didn't specify when it should start; likely now for 15 minutes. So we need to call `intent__HassStartTimer` with hours=0, minutes=15, name=\"reply to emails\". Possibly also domain? But the tool signature: intent__HassStartTimer has parameters:[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [
+    {
+     "name": "intent__HassStartTimer",
+     "args": {
+      "hours": 0,
+      "minutes": 15,
+      "name": "Reply to emails"
+     }
+    }
+   ],
+   "ttft_s": 0.248,
+   "total_s": 2.623,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 218,
+    "prompt_ms": 208.246,
+    "prompt_per_token_ms": 0.955256880733945,
+    "prompt_per_second": 1046.8388348395647,
+    "predicted_n": 209,
+    "predicted_ms": 2374.096,
+    "predicted_per_token_ms": 11.413923076923076,
+    "predicted_per_second": 87.61229537474475,
+    "draft_n": 270,
+    "draft_n_accepted": 118
+   },
+   "usage": {
+    "completion_tokens": 209,
+    "prompt_tokens": 3729,
+    "total_tokens": 3938,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "timer_status_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "",
+   "reasoning": "We need to find out how much time is left on the \"Reply to emails\" timer. The user previously asked to set a timer for 15 minutes to reply to emails, and I said I'd start it. Now they ask \"How long is left on the timer?\"\n\nI need to use the tool `intent__HassTimerStatus` to get the status of timers. The parameters include name, area, start_hours, etc. Since the timer was just started with name \"Reply to emails\" and presumably no specific area or start time given (just 15 minutes). I should check the status for that timer.\n\nI'll call `intent__HassTimerStatus` with name \"Reply to emails\". Possibly also need to specify if there's an area? The[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [
+    {
+     "name": "intent__HassTimerStatus",
+     "args": {
+      "name": "Reply to emails"
+     }
+    }
+   ],
+   "ttft_s": 0.26,
+   "total_s": 2.228,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 260,
+    "prompt_ms": 220.048,
+    "prompt_per_token_ms": 0.8463384615384616,
+    "prompt_per_second": 1181.5603868246928,
+    "predicted_n": 195,
+    "predicted_ms": 1966.197,
+    "predicted_per_token_ms": 10.135036082474226,
+    "predicted_per_second": 98.66763096475076,
+    "draft_n": 228,
+    "draft_n_accepted": 119
+   },
+   "usage": {
+    "completion_tokens": 195,
+    "prompt_tokens": 3771,
+    "total_tokens": 3966,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "timer_status_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "I don\u2019t have the current remaining time for that timer right now. Let me check it for you\u2014one moment.",
+   "reasoning": "The user asks: \"How long is left on the timer?\" I need to get the status of the timer named \"Reply to emails\". The tool `intent__HassTimerStatus` requires parameters like start_hours, etc., or name/area. I passed only name. Let me check the function signature:\n\n`intent__HassTimerStatus({start_hours?, start_minutes?, start_seconds?, name?, area?})`. So providing just name should work.\n\nBut the tool response returned seems odd: it shows `{\"speech\": {}, \"response_type\": \"action_done\", ...}` and data with success/failed arrays empty. That might be a placeholder or maybe I need to interpret. It didn't give the remaining time. Perhaps I need to call again? Or[budget reached \u2014 answer briefly in spoken form]",
+   "calls": [],
+   "ttft_s": 0.141,
+   "total_s": 2.403,
+   "timings": {
+    "cache_n": 3767,
+    "prompt_n": 79,
+    "prompt_ms": 99.294,
+    "prompt_per_token_ms": 1.256886075949367,
+    "prompt_per_second": 795.6170564183134,
+    "predicted_n": 197,
+    "predicted_ms": 2260.842,
+    "predicted_per_token_ms": 11.534908163265307,
+    "predicted_per_second": 86.6933646844848,
+    "draft_n": 258,
+    "draft_n_accepted": 110
+   },
+   "usage": {
+    "completion_tokens": 197,
+    "prompt_tokens": 3846,
+    "total_tokens": 4043,
+    "prompt_tokens_details": {
+     "cached_tokens": 3767
+    }
+   }
+  },
+  {
+   "id": "wikipedia_jimmy_call",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "",
+   "reasoning": "We need to answer the user's question about who Jimmy Donaldson is by looking it up on Wikipedia. The tool `search_wikipedia` can be used with query \"Jimmy Donaldson\". Let's do that.",
+   "calls": [
+    {
+     "name": "search_wikipedia",
+     "args": {
+      "query": "Jimmy Donaldson"
+     }
+    }
+   ],
+   "ttft_s": 0.194,
+   "total_s": 0.591,
+   "timings": {
+    "cache_n": 3511,
+    "prompt_n": 146,
+    "prompt_ms": 156.737,
+    "prompt_per_token_ms": 1.073541095890411,
+    "prompt_per_second": 931.4967110509964,
+    "predicted_n": 66,
+    "predicted_ms": 395.677,
+    "predicted_per_token_ms": 6.087338461538462,
+    "predicted_per_second": 164.27540645526526,
+    "draft_n": 54,
+    "draft_n_accepted": 47
+   },
+   "usage": {
+    "completion_tokens": 66,
+    "prompt_tokens": 3657,
+    "total_tokens": 3723,
+    "prompt_tokens_details": {
+     "cached_tokens": 3511
+    }
+   }
+  },
+  {
+   "id": "wikipedia_jimmy_answer",
+   "kind": "real",
+   "pass": true,
+   "fail": "",
+   "content": "Jimmy Donaldson\u2014full name James\u202fStephen \u201cJimmy\u201d Donaldson\u2014is better known as **MrBeast**. He\u2019s an American YouTuber, internet personality, entrepreneur and philanthropist who founded the conglomerate Beast Industries and creates high\u2011energy videos that often involve large challenges and charitable giving. His main channel has over 529\u202fmillion subscribers, making it one of the most\u2011followed on YouTube.",
+   "reasoning": "The user asked \"Who is Jimmy Donaldson? Can you look that up on Wikipedia?\" The tool returned a result: MrBeast (James Stephen \"Jimmy\" Donaldson). So I should answer with that info, in 1-3 plain spoken sentences. No markdown. Provide the summary.\n\nThus: Jimmy Donaldson is James Stephen \"Jimmy\" Donaldson, known as MrBeast, an American YouTuber, internet personality, entrepreneur, philanthropist, founder of Beast Industries, etc. I'll answer concisely.",
+   "calls": [],
+   "ttft_s": 0.198,
+   "total_s": 1.818,
+   "timings": {
+    "cache_n": 3653,
+    "prompt_n": 177,
+    "prompt_ms": 158.512,
+    "prompt_per_token_ms": 0.89554802259887,
+    "prompt_per_second": 1116.6347027354395,
+    "predicted_n": 200,
+    "predicted_ms": 1618.785,
+    "predicted_per_token_ms": 8.13459798994975,
+    "predicted_per_second": 122.93170495155316,
+    "draft_n": 195,
+    "draft_n_accepted": 134
+   },
+   "usage": {
+    "completion_tokens": 200,
+    "prompt_tokens": 3830,
+    "total_tokens": 4030,
+    "prompt_tokens_details": {
+     "cached_tokens": 3653
+    }
+   }
+  }
+ ]
+}
