@@ -1,0 +1,251 @@
+{
+  "label": "Y-pair-base3-r1",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-25T06:53:54",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.276,
+      "latency_s": 4.766,
+      "reasoning_chars": 825,
+      "content": "That's one of the biggest questions humans ask, and there isn't a single definitive answer. Different people find meaning through relationships, personal growth, helping others, pursuing passions, or ",
+      "calls": [],
+      "tok_s": 90.37483868091296,
+      "prompt_n": 3649,
+      "predicted_n": 226,
+      "pass": true
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.477,
+      "latency_s": 3.091,
+      "reasoning_chars": 624,
+      "content": "According to the Wikipedia entry on \u201cMeaning of life,\u201d there\u2019s no single agreed\u2011upon answer\u2014people and cultures explore the question from many angles (philosophy, science, theology). It\u2019s generally de",
+      "calls": [],
+      "tok_s": 87.24898219087552,
+      "prompt_n": 242,
+      "predicted_n": 229,
+      "pass": true
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.518,
+      "latency_s": 2.564,
+      "reasoning_chars": 846,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": [
+              "weather"
+            ]
+          }
+        }
+      ],
+      "tok_s": 94.40828992834754,
+      "prompt_n": 259,
+      "predicted_n": 194,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 1.107,
+      "latency_s": 3.789,
+      "reasoning_chars": 857,
+      "content": "I\u2019m unable to retrieve the current outdoor temperature right now. Could you check a weather app or let me know if you\u2019d like me to try again later?",
+      "calls": [],
+      "tok_s": 76.09373554592032,
+      "prompt_n": 102,
+      "predicted_n": 205,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 1.042,
+      "latency_s": 3.076,
+      "reasoning_chars": 877,
+      "content": "I\u2019m unable to retrieve the current outdoor temperature right now because the sensor\u2019s live status isn\u2019t available. Please check again later or let me know if you\u2019d like help with something else.",
+      "calls": [],
+      "tok_s": 103.28180391015074,
+      "prompt_n": 102,
+      "predicted_n": 211,
+      "pass": false,
+      "fail": "no tool call"
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 1.056,
+      "latency_s": 2.992,
+      "reasoning_chars": 868,
+      "content": "The current outdoor temperature is **45\u00b0F** (cloudy).",
+      "calls": [],
+      "tok_s": 95.56723025503535,
+      "prompt_n": 106,
+      "predicted_n": 186,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 1.078,
+      "latency_s": 3.975,
+      "reasoning_chars": 808,
+      "content": "I don\u2019t have a direct forecast tool available right now, so I can only report the current outdoor temperature (45\u202f\u00b0F) from the National Weather Service station. If you\u2019d like, I can check today\u2019s weat",
+      "calls": [],
+      "tok_s": 78.3906909155204,
+      "prompt_n": 603,
+      "predicted_n": 228,
+      "pass": false,
+      "fail": "no tool call"
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.835,
+      "latency_s": 2.934,
+      "reasoning_chars": 833,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "National Weather Service local station forecast"
+          }
+        }
+      ],
+      "tok_s": 92.48925289183858,
+      "prompt_n": 106,
+      "predicted_n": 195,
+      "pass": false,
+      "fail": "continuing call search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.657,
+      "latency_s": 2.866,
+      "reasoning_chars": 696,
+      "content": "Yes, I can set and control timers on your home assistant. I can start new timers, adjust their length, pause or resume them, and check their current status. Just let me know what you'd like to schedul",
+      "calls": [],
+      "tok_s": 101.47331093370396,
+      "prompt_n": 263,
+      "predicted_n": 225,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.813,
+      "latency_s": 2.733,
+      "reasoning_chars": 687,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassStartTimer",
+          "args": {
+            "minutes": 15,
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 104.69971496674611,
+      "prompt_n": 336,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.3,
+      "latency_s": 2.037,
+      "reasoning_chars": 678,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 111.74973589044379,
+      "prompt_n": 302,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.138,
+      "latency_s": 2.576,
+      "reasoning_chars": 738,
+      "content": "I don\u2019t have the exact remaining time right now, but I can check it again or help you adjust the timer if needed. Would you like me to look up the current status for \"Reply to emails\"?",
+      "calls": [],
+      "tok_s": 87.76642647101043,
+      "prompt_n": 79,
+      "predicted_n": 215,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.433,
+      "latency_s": 0.874,
+      "reasoning_chars": 188,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 149.96693910660608,
+      "prompt_n": 146,
+      "predicted_n": 67,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.415,
+      "latency_s": 1.84,
+      "reasoning_chars": 503,
+      "content": "Jimmy Donaldson\u2014better known as **MrBeast**\u2014is an American YouTuber, internet personality, entrepreneur, and philanthropist. He founded Beast Industries and runs a main YouTube channel with over 529\u202fm",
+      "calls": [],
+      "tok_s": 127.06444624471911,
+      "prompt_n": 177,
+      "predicted_n": 182,
+      "pass": true
+    }
+  ],
+  "case_acc": 76.9,
+  "scored_cases": 13,
+  "total_s": 40.1,
+  "tok_s_mean": 100.0,
+  "ttft_s_mean": 0.796
+}
