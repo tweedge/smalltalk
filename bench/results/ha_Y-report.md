@@ -34,11 +34,11 @@ One deterministic run of the 14-case representative battery at temperature 0 per
 
 | knob | screened values | tok/s (baseline 102.2-102.7) | conclusion |
 |---|---|---|---|
-| `--spec-draft-n-max` | 6, 8 | 94.75, 88.59 | worse; 7 stays optimum |
+| `--spec-draft-n-max` | 6, 8 (at n_match 5) | 94.75, 88.59 | worse; the clean 2-rep battery blocks (`Y-s1-n6/n8` at n_match 8) were 98.45 / 93.30 vs 105.65-106.10 baseline; 7 stays optimum |
 | `--spec-ngram-mod-n-match` | 3, 4, 5, 6, 7, 9, 10, 11, 12 | 99.85, 104.10, 105.67/105.84/105.85, 104.21, 103.31, 102.04, 101.24, 100.67, 99.42 | 4-7 appear better on the fixed-prompt screen; did not reproduce on the battery (below) |
 | `--spec-ngram-mod-n-max` | 3, 5, 6, 8, 10 (n_max 7) | 98.51, 98.90, 99.40, 94.23, 95.07 | flat/worse; shared 7 stays |
-| decoupled ngram n_max + n_match | 5/5, 6/5, 8/5, 5/6, 6/7 | 100.21, 100.72, 94.29, 100.72 (s2), 99.90 | flat/worse |
-| `--spec-ngram-mod-n-min` | 0, 4, 5, 6, 16, 64 | 102.27-102.47 | flat; default 48 stays |
+| decoupled ngram n_max + n_match | 5/5, 6/5, 8/5, 6/7 | 100.21, 100.72, 94.29, 99.90 | flat/worse |
+| `--spec-ngram-mod-n-min` | 0, 4, 16, 64 (at n_match 8); 4, 5, 6 (only measured at n_match 5/6) | 102.27-102.47; at nm5 105.41-105.74 vs 105.85, at nm6 104.02-104.22 vs 104.21 | flat; default 48 stays |
 | `--spec-draft-n-min` | 1, 3, 5 | 102.02-102.24 | flat |
 | `--spec-draft-p-min` | 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.7, 0.9 | 102.43, 102.34, 102.41, 102.22, 102.00, 98.56, 91.71, 82.04, 75.61, 65.98 | flat ≤0.15, collapses above; off stays |
 | `--spec-draft-sampling probabilistic` | — | 102.09 | flat (temp 0.1 default, greedy drafting) |
@@ -47,7 +47,7 @@ One deterministic run of the 14-case representative battery at temperature 0 per
 | `--spec-draft-n-ubatch` | 16, 32, 128 | 102.12, 101.91, 102.28 | flat/worse |
 | `-ctkd/-ctvd` draft KV | q8_0, q4_0 | 99.73, 97.56 | q8_0 within noise, q4_0 worse; f16 stays |
 | drafter types alone | `draft-dflash2` only; `ngram-mod` only | 99.12; 64.36 | combo is required |
-| extra ngram drafters | `ngram-map-k` 5/7 (n_match 5/6), `ngram-simple` 5/7, `ngram-map-k4v` 5/7 alone; `ngram-mod`(nm5)+`ngram-map-k` | 99.47, 99.08, 99.00, 99.43; 105.35 | alone worse; stacked = nm5 alone (105.85) within noise |
+| extra ngram drafters | `ngram-map-k` size-n/size-m 5/7 and 6/7, `ngram-simple` 5/7, `ngram-map-k4v` 5/7 alone; `ngram-mod`(nm5)+`ngram-map-k`(6/7) | 99.47, 99.08, 99.00, 99.43; 105.35 | alone worse; stacked = nm5 alone (105.85) within noise |
 | `--override-kv dflash.selector_top_k` | 8, 12, 24, 32 | 101.98, 102.08, 101.75, 102.10 | flat; 48 fails to load (hidden size too small for lattice) |
 | DFlash2-Q8_0 drafter | — | 101.49 | flat, +137 MB; Q4_0 stays |
 
@@ -89,9 +89,9 @@ Paired full-response captures on the same 5-patch binary for the finalist `n_mat
 
 ## Rejected candidates and notes
 
-- **DFlash2 `--spec-draft-n-max` 5/6/8/9/10/11/12:** all <= baseline (2-rep blocks 92-98 tok/s vs 105.7-106.1). `n_max` 8+ acceptance falls to 0.18-0.24 and ms/tok rises; 7 stays the optimum on the 5-patch binary and still sets `n_rs_seq=7` (0 checkpoint restores in every run). `n_max` 6/8 greedy screens 94.75 / 88.59 confirm.
-- **ngram `n_match` 3-12:** 4-6 regress on real batter blocks (-10.8%/-11.7% paired; 4: 101.27 on 3-rep screen); 9-12 flat-to-worse; 7 +0.16% within noise. `SPEC_NGRAM_MATCH=8` stays.
-- **ngram `n_max` 3-10, decoupled ngram/draft sizes, ngram `n_min` 0-64, draft `n_min` 1/3/5:** flat or worse; shared `SPEC_N_MAX=7` and ngram `n_min` default 48 stay.
+- **DFlash2 `--spec-draft-n-max` 5/6/8/9/10/11/12:** all <= baseline (2-rep blocks 92-98 tok/s vs 105.7-106.1). `n_max` 8+ acceptance falls to 0.18-0.24 and ms/tok rises; 7 stays the optimum on the 5-patch binary and still sets `n_rs_seq=7` (0 checkpoint restores in every run). The `n_max` 6/8 greedy screens at n_match 5 (94.75 / 88.59) and the clean 2-rep battery blocks (`Y-s1-n6/n8`, 98.45 / 93.30 vs 105.65-106.10 baseline) confirm.
+- **ngram `n_match` 3-12:** 4-6 regress on real-battery blocks (-10.8%/-11.7% paired; 4: 101.27 on 3-rep screen); 9-12 flat-to-worse; 7 +0.16% within noise. `SPEC_NGRAM_MATCH=8` stays.
+- **ngram `n_max` 3-10, decoupled ngram/draft sizes, ngram `n_min` 0/4/16/64 (and 4/5/6 only at n_match 5/6), draft `n_min` 1/3/5:** flat or worse; shared `SPEC_N_MAX=7` and ngram `n_min` default 48 stay.
 - **`--spec-draft-p-min` 0.02-0.9:** flat through 0.15, then monotonically worse (0.3: -10%, 0.5: -20%, 0.9: -35%); off stays.
 - **`--spec-draft-p-split` 0.0/1.0:** flat — v1.2.0 parses it but does not use it in the DFlash2 draft path.
 - **probabilistic drafting, `--no-spec-draft-backend-sampling`, draft threads/prio/poll/n-ubatch, draft KV q8_0/q4_0:** flat or worse; the DFlash2 backend-sampling flag is a no-op for this head (selector lattice is read from h_nextn on the host).

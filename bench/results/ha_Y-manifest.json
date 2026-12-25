@@ -954,7 +954,7 @@
    310.27
   ],
   "nospec": 68.83,
-  "caveat": "The fixed probe prompt repeats its phrasing after warmup, so n_match 6 pays off only there (308-310 vs 263 tok/s); on the representative battery nmatch6 was flat (105.7-109.2 vs 121.7 pooled in the paired set). Battery is the scoreboard."
+  "caveat": "The fixed probe prompt repeats its phrasing after warmup, so n_match 6 pays off only there (308-310 vs 263 tok/s); on the representative battery n_match 6 was slower (105.7-109.2 vs 121.7 baseline, -11.7% paired). Battery is the scoreboard."
  },
  "quality_judge": {
   "captures": "base n_match=8 vs candidate n_match=7 on the same 5-patch binary; 1 real 14-case run + 1 synthetic 30-scenario run + 14-case deterministic replay (temperature 0, seed 42) per side, all on port 8081.",
@@ -975,15 +975,15 @@
  "rejected": [
   "--spec-draft-n-max 5/6/8/9/10/11/12: all <= baseline on the battery (n_max 7 stays optimum); n_max 8-12 acceptance drops to 0.18-0.24 and ms/tok rises.",
   "--spec-ngram-mod-n-match 4/5/6/9/10/11/12: 4-6 regress in paired blocks (108.6/107.5 vs 121.7); 9-12 flat-to-worse; n_match=7 is within noise (+0.16% paired). n_match 8 stays.",
-  "--spec-ngram-mod-n-max 3/5/6/8/10 and decoupled 5/6 with n_match 5/6/7: all <= baseline.",
-  "--spec-ngram-mod-n-min 0/4/5/6/16/64: flat.",
+  "--spec-ngram-mod-n-max 3/5/6/8/10 (n_match 8) and decoupled n_max 5/6/8 with n_match 5 plus n_max 6 with n_match 7: all <= baseline.",
+  "--spec-ngram-mod-n-min 0/4/16/64 (n_match 8) and 4/5/6 (measured at n_match 5/6): flat.",
   "--spec-draft-n-min 1/3/5: flat.",
   "--spec-draft-p-min 0.02/0.05/0.1/0.15/0.2/0.25/0.3/0.5/0.7/0.9: flat at <=0.15, regresses beyond (0.3 ~-10%, 0.5 ~-20%, 0.9 ~-35%).",
   "--spec-draft-sampling probabilistic: flat; --no-spec-draft-backend-sampling: flat; --spec-draft-p-split 0.0/1.0: flat (not wired into the draft path in v1.2.0); --spec-draft-threads 1/2/3, --spec-draft-prio 2, --spec-draft-poll 1, --spec-draft-n-ubatch 16/32/128: flat.",
   "-ctkd/-ctvd q8_0/q4_0 draft KV: flat q8_0, slower q4_0.",
   "ngram-mod/ngram-map-k/ngram-simple/ngram-map-k4v alone or stacked: worse than ngram-mod with DFlash2.",
   "draft-dflash2 alone: -3% (2.8-3.4%). ngram-mod alone: 64 tok/s.",
-  "--override-kv dflash.selector_top_k=8/12/24/32: flat (0/18/24/32 models same speed, acceptance); 48 fails to load (n_embd too small for lattice).",
+  "--override-kv dflash.selector_top_k=8/12/24/32: flat (101.75-102.10 tok/s, same acceptance); 48 fails to load (n_embd too small for lattice).",
   "DFlash2-Q8_0 drafter: flat/within noise (101.5 vs 102.3 greedy; 137 MB heavier)."
  ],
  "labels": {
