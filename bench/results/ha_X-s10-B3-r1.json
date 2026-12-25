@@ -1,0 +1,261 @@
+{
+  "label": "X-s10-B3-r1",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-25T04:22:46",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 2.298,
+      "latency_s": 6.508,
+      "reasoning_chars": 874,
+      "content": "The meaning of life is a profound question with many different answers across philosophy, religion, and personal experience. Some common perspectives include:\n\n- **Religious views**: Often tied to a h",
+      "calls": [],
+      "tok_s": 76.95695113661142,
+      "prompt_n": 3649,
+      "predicted_n": 325,
+      "pass": true
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.227,
+      "latency_s": 3.568,
+      "reasoning_chars": 841,
+      "content": "According to Wikipedia, there\u2019s no single agreed\u2011upon answer\u2014the \u201cmeaning of life\u201d refers to the idea that human existence carries inherent significance or a philosophical point. Different cultures an",
+      "calls": [],
+      "tok_s": 79.32977417058476,
+      "prompt_n": 242,
+      "predicted_n": 266,
+      "pass": true
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.256,
+      "latency_s": 2.287,
+      "reasoning_chars": 831,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 94.52019187598951,
+      "prompt_n": 259,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 0.152,
+      "latency_s": 2.851,
+      "reasoning_chars": 842,
+      "content": "I\u2019m not seeing a live temperature reading for the outdoor weather station right now. Let me check again or you can ask me to refresh later.",
+      "calls": [],
+      "tok_s": 74.47997415063186,
+      "prompt_n": 102,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.153,
+      "latency_s": 2.142,
+      "reasoning_chars": 845,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "name": "Weather Station Outdoor Temperature"
+          }
+        }
+      ],
+      "tok_s": 98.07304077726153,
+      "prompt_n": 102,
+      "predicted_n": 196,
+      "pass": true
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.154,
+      "latency_s": 2.232,
+      "reasoning_chars": 831,
+      "content": "It\u2019s currently **45\u202f\u00b0F** outside (cloudy) according to the local weather station.",
+      "calls": [],
+      "tok_s": 92.411121678494,
+      "prompt_n": 106,
+      "predicted_n": 193,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 0.479,
+      "latency_s": 2.485,
+      "reasoning_chars": 811,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "National Weather Service forecast outdoor temperature 45\u00b0F"
+          }
+        }
+      ],
+      "tok_s": 98.27107752490573,
+      "prompt_n": 603,
+      "predicted_n": 198,
+      "pass": false,
+      "fail": "tool search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.15,
+      "latency_s": 2.753,
+      "reasoning_chars": 832,
+      "content": "I don\u2019t have a forecast reading available right now\u2014my home assistant only shows the current outdoor temperature (45\u202f\u00b0F, cloudy) from the local weather station. Would you like me to check anything els",
+      "calls": [],
+      "tok_s": 86.4778605146701,
+      "prompt_n": 106,
+      "predicted_n": 226,
+      "pass": true
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.263,
+      "latency_s": 2.791,
+      "reasoning_chars": 694,
+      "content": "Yes, I can set timers. I have tools to start, increase, pause, decrease, or check the status of timers\u2014just tell me the name (and optionally area/start time). For example, you could say 'Start a 30-mi",
+      "calls": [],
+      "tok_s": 98.53702202124363,
+      "prompt_n": 263,
+      "predicted_n": 250,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.318,
+      "latency_s": 1.971,
+      "reasoning_chars": 724,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassStartTimer",
+          "args": {
+            "minutes": 15,
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 121.61651951672862,
+      "prompt_n": 336,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.301,
+      "latency_s": 2.077,
+      "reasoning_chars": 696,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 109.29411214589976,
+      "prompt_n": 302,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.138,
+      "latency_s": 1.778,
+      "reasoning_chars": 733,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 118.29585671810707,
+      "prompt_n": 79,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.19,
+      "latency_s": 0.637,
+      "reasoning_chars": 182,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 145.825901821029,
+      "prompt_n": 146,
+      "predicted_n": 66,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.193,
+      "latency_s": 1.424,
+      "reasoning_chars": 212,
+      "content": "Jimmy Donaldson is better known as **MrBeast**. He's an American YouTuber, internet personality, entrepreneur, and philanthropist who founded Beast Industries and creates high-energy videos featuring ",
+      "calls": [],
+      "tok_s": 102.43702561901232,
+      "prompt_n": 177,
+      "predicted_n": 127,
+      "pass": true
+    }
+  ],
+  "case_acc": 92.3,
+  "scored_cases": 13,
+  "total_s": 35.5,
+  "tok_s_mean": 99.8,
+  "ttft_s_mean": 0.377
+}

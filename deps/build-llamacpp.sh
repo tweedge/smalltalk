@@ -60,12 +60,12 @@ git submodule update --init --recursive
 #      ~2.4 ms -> 0.005 ms per 128k sample, worth ~20% representative-battery
 #      decode on the shipped config.
 #   5. Backport of upstream PR #35740 (DFlash2 inject/draft graph arenas and a
-#      second graph_result slot that keeps the draft context's graphs reusable
-#      across the alternating inject and draft passes). On v1.2.0 the DFlash2
-#      draft context rebuilt its graph every pass and never reused its CUDA
-#      graphs because inject (embd_row batch) and draft (token batch) shared
-#      one graph_result slot; worth ~+4-9% representative-battery decode on
-#      the shipped DFlash2 config.
+#      lazily created child scheduler that keeps the draft context's graphs
+#      reusable across the alternating inject and draft passes). On v1.2.0 the
+#      DFlash2 draft context rebuilt its graph every pass and never reused its
+#      CUDA graphs because inject (embd_row batch) and draft (token batch) both
+#      map to gf_res_prev[0]; worth ~+6% paired representative-battery decode
+#      on the shipped DFlash2 config.
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)"
 PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then

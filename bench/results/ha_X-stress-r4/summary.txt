@@ -1,0 +1,17 @@
+== X-stress-r4: 90 s concurrent STT+LLM+TTS stress on the final deployed binary (md5 6ca36ae2aa79da857e2d0e3af77e3431), quiescent stack, window 2026-12-25T09:14:39Z..09:16:12Z ==
+-- service summary:
+[stress-stt] summary: 195 requests in 90.6s (2.15/s), 0 errors, p50=0.92s p95=1.15s
+[stress-llm] summary: 52 requests in 93.1s (0.56/s), 0 errors, p50=3.08s p95=5.95s, stream ttft p50=1.26s
+[stress-tts] summary: 28 requests in 93.2s (0.30/s), 243s audio, 0 errors, p50=4.18s p95=13.60s
+-- mem:
+avail samples 88 span 09:14:39 -> 09:16:12
+first_kb 1669960 min_kb 1583840 min_MB 1547 last_kb 1600216
+swap samples 264 max per unit {'smalltalk-llm': 0, 'smalltalk-stt': 0, 'smalltalk-tts': 0}
+-- pids before:
+service smalltalk-llm MainPID=875305
+service smalltalk-stt MainPID=755
+service smalltalk-tts MainPID=828002
+-- journal verification (absolute UTC window 2026-12-25T09:14:30Z..09:17:00Z):
+unit OOM/restart events: 0
+kernel OOM lines: 0
+-- health immediately after stress (captured at 09:16:12Z): active/active/active, /health ok, MainPIDs llm=875305 stt=755 tts=828002
