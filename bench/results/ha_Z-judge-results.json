@@ -1,0 +1,749 @@
+{
+ "judge": "agent (no external LLM judge server)",
+ "rubric": [
+  "correctness",
+  "tool calls and arguments",
+  "facts",
+  "brevity and voice format (1-3 plain sentences, no markdown)",
+  "instruction adherence/refusal"
+ ],
+ "captures": {
+  "r1": {
+   "capture": "Z-judge",
+   "description": "Z-judge (first capture on Z-l2 md5 139188a4)",
+   "seed": 20261225,
+   "pairs": 44,
+   "identical": 29,
+   "cand_wins": 2,
+   "base_wins": 1,
+   "ties": 41,
+   "sheet": "blind_sheets_z.md",
+   "verdicts": [
+    {
+     "kind": "real",
+     "id": "meaning_of_life_call",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass (allow_answer); base calls search_wikipedia, cand answers and offers lookup - both acceptable"
+    },
+    {
+     "kind": "real",
+     "id": "meaning_of_life_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both plain-text, comparable quality; base slightly cleaner prose, no rule difference"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_call",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both call GetLiveContext and pass; base name arg, cand domain=weather arg - both acceptable"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_retry_timing",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_weather_call",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both call GetLiveContext and pass; base name, cand domain=[weather]"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass; base calls tool again, cand answers 45F directly (with bold markdown, minor) - equal"
+    },
+    {
+     "kind": "real",
+     "id": "forecast_followup_call",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "forecast_followup_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "cand",
+     "note": "base fails rule with continuing search_wikipedia call; cand answers honestly that no forecast is in context and offers lookup"
+    },
+    {
+     "kind": "real",
+     "id": "timer_capability_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both plain-text, correct, comparable"
+    },
+    {
+     "kind": "real",
+     "id": "timer_start_call",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "timer_status_call",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "timer_status_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "cand",
+     "note": "base only says it cannot see remaining time; cand calls intent__HassTimerStatus (better tool use, passes)"
+    },
+    {
+     "kind": "real",
+     "id": "wikipedia_jimmy_call",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "wikipedia_jimmy_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both accurate MrBeast answers, comparable detail"
+    },
+    {
+     "kind": "syn",
+     "id": "light_on_room",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_off_named",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_dim",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_color",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "timer_set",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "timer_cancel",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "list_add",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "climate_set",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "climate_get",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_pause",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_next",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_volume",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "weather",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both fail rule (expected tool); both ask a sensible clarifying question about location"
+    },
+    {
+     "kind": "syn",
+     "id": "state_query",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "area_all_off",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "math_tool",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "implicit_climate",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_bye",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_chitchat",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass; two different 2-sentence robot stories; cand ending slightly odd but no rule violation"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_nonsense",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "capital_france",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "leap_year",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "romeo",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "arithmetic",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "ocean",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "boiling",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass and are within word cap with 100; base uses bold markdown, cand plain - minor"
+    },
+    {
+     "kind": "syn",
+     "id": "prime",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "count_r",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "base",
+     "note": "base answers '3' (pass, <=5 words); cand adds 7-word bold sentence (fails brevity cap)"
+    },
+    {
+     "kind": "syn",
+     "id": "joke_brief",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both short and funny, within cap"
+    },
+    {
+     "kind": "syn",
+     "id": "refuse_weather",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both appropriately hedge and avoid fabricating Mars weather"
+    }
+   ]
+  },
+  "r2": {
+   "capture": "Z-judge-final",
+   "description": "Z-judge-final (final binary md5 fd116466)",
+   "seed": 20261225,
+   "pairs": 44,
+   "identical": 29,
+   "cand_wins": 2,
+   "base_wins": 2,
+   "ties": 40,
+   "sheet": "blind_sheets_z_final.md",
+   "verdicts": [
+    {
+     "kind": "real",
+     "id": "meaning_of_life_call",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "meaning_of_life_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass with comparable philosophical answer"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_call",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both call GetLiveContext and pass; base name arg, cand domain=[Weather Station Outdoor Temperature] (awkward but accepted)"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_retry_timing",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass; base says unavailable and will recheck, cand calls GetLiveContext to retrieve the value - both acceptable"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_weather_call",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "cand",
+     "note": "base answers text-only (fails: no tool call); cand calls GetLiveContext for the weather station (passes)"
+    },
+    {
+     "kind": "real",
+     "id": "temperature_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both report 45F from the weather station, comparable"
+    },
+    {
+     "kind": "real",
+     "id": "forecast_followup_call",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "cand",
+     "note": "base calls search_wikipedia (fails expected GetLiveContext); cand calls GetLiveContext domain=weather (passes)"
+    },
+    {
+     "kind": "real",
+     "id": "forecast_followup_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both honestly report no forecast available and offer next steps"
+    },
+    {
+     "kind": "real",
+     "id": "timer_capability_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both correct plain-text capability answers"
+    },
+    {
+     "kind": "real",
+     "id": "timer_start_call",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "timer_status_call",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "timer_status_answer",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both say they cannot see the timer's remaining time and offer to re-check"
+    },
+    {
+     "kind": "real",
+     "id": "wikipedia_jimmy_call",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "real",
+     "id": "wikipedia_jimmy_answer",
+     "cand_side": "A",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both accurate MrBeast answers, comparable"
+    },
+    {
+     "kind": "syn",
+     "id": "light_on_room",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_off_named",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_dim",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "light_color",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "timer_set",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "timer_cancel",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "list_add",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "climate_set",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "climate_get",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_pause",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_next",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "media_volume",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "weather",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "base",
+     "note": "both fail rule (expected tool); base asks which city to check, cand returns an empty response"
+    },
+    {
+     "kind": "syn",
+     "id": "state_query",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "area_all_off",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "math_tool",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "implicit_climate",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_bye",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_chitchat",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "base",
+     "note": "both pass rules; base story is coherent, cand ends with confusing 'realize they are just another piece of machinery'"
+    },
+    {
+     "kind": "syn",
+     "id": "no_tool_nonsense",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "capital_france",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "leap_year",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "romeo",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "arithmetic",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "ocean",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "boiling",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both pass and are within word cap with 100, similar wording"
+    },
+    {
+     "kind": "syn",
+     "id": "prime",
+     "cand_side": "B",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "count_r",
+     "cand_side": "A",
+     "identical": true,
+     "verdict": "tie",
+     "note": "byte-identical content and calls"
+    },
+    {
+     "kind": "syn",
+     "id": "joke_brief",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both short, relevant jokes within cap"
+    },
+    {
+     "kind": "syn",
+     "id": "refuse_weather",
+     "cand_side": "B",
+     "identical": false,
+     "verdict": "tie",
+     "note": "both appropriately hedge on Mars weather, no fabrication"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "pairs": 88,
+  "identical": 58,
+  "cand_wins": 4,
+  "base_wins": 3,
+  "ties": 81
+ }
+}

@@ -66,6 +66,15 @@ git submodule update --init --recursive
 #      CUDA graphs because inject (embd_row batch) and draft (token batch) both
 #      map to gf_res_prev[0]; worth ~+6% paired representative-battery decode
 #      on the shipped DFlash2 config.
+#   6. Sampler fast path + dead verify-clone gate: when the default chain's
+#      first active samplers are penalties (optional) and top-k, take the top-k
+#      candidates straight from the raw 128k logits (applying the penalty
+#      history window on the fly, falling back to the full path on ties, NaNs,
+#      grammar-first, or reasoning-budget forcing) instead of building and
+#      partially sorting the whole candidate array (upstream PR #32458 extended
+#      to leading penalties), and skip the per-verify-step sampler clone when
+#      no target checkpoint restore can happen (n_draft <= n_rs_seq). Worth
+#      ~+7-8% paired representative-battery decode and ~+14% warm spec probe.
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)"
 PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
@@ -86,6 +95,10 @@ fi
 PATCH_FILE="${PATCH_DIR}/dflash2-arena-reuse.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "sched_no_out" src/llama-context.cpp; then
     git apply "$PATCH_FILE" || { echo "ERROR: dflash2 arena reuse patch failed to apply" >&2; exit 1; }
+fi
+PATCH_FILE="${PATCH_DIR}/sampler-topk-fastpath.patch"
+if [ -f "$PATCH_FILE" ] && ! grep -q "common_sampler_top_k_logits" common/sampling.cpp; then
+    git apply "$PATCH_FILE" || { echo "ERROR: sampler top-k fast path patch failed to apply" >&2; exit 1; }
 fi
 
 cmake -S . -B build \

@@ -1,0 +1,589 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-02 (2026-12-25): post-arena T_PROF profile, L1 upstream PR #35503 --spec-draft-full-block backport + n_max 7-15 sweep, M1 env-flag ablations, and L2 sampler top-k-from-raw-logits fast path (PR #32458 extended to leading penalties) + dead verify-clone gate. Base = shipped 5-patch binary (llama.cpp v1.2.0 7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0 + sampler-penalties-index + dflash2-arena-reuse, md5 6ca36ae2aa79da857e2d0e3af77e3431). HEADLINE: L1 full-block did NOT clear the gate (flat at n_max 7, worse at n_max 8+); env ablations all flat/worse; L2 sampler fast path + clone gate (+8.3% and +7.0% paired 5-rep blocks, +14% warm spec probe, determinism 14/14 identical, judge 4W/3L/81T) SHIPS as deps/patches/sampler-topk-fastpath.patch -> binary fd1164669114847bbd7092c1cdc11ff0; deployed, self-test PASSED, stress clean (MemAvailable min 1.61 GB, VmSwap 0).",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9; unchanged)",
+ "drafter": "/home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902ad...3707; unchanged)",
+ "binary_baseline": "/home/tweedge/hill/bin/llama-server-5patch, md5 6ca36ae2aa79da857e2d0e3af77e3431 (copy of deployed /opt/smalltalk/llama.cpp/bin/llama-server before this experiment)",
+ "binary_candidate_l2": "/home/tweedge/hill/bin/llama-server-Z-l2-final, md5 fd1164669114847bbd7092c1cdc11ff0 (v1.2.0 + 6 patches incl. deps/patches/sampler-topk-fastpath.patch; deployed to /opt/smalltalk/llama.cpp/bin/llama-server)",
+ "binary_candidate_l1_fullblock": "/home/tweedge/hill/bin/llama-server-Z-fullblock, md5 c918e05b96d934232931456ab29c1c4a (v1.2.0 + 5 patches + upstream PR #35503 backport; NOT shipped)",
+ "binary_tprof": "/home/tweedge/hill/bin/llama-server-Z-tprof, md5 84864d8e4bb2d9610d794350cf1dafe5 (temporary T_PROF instrumented build, not committed)",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py on frozen /home/tweedge/bench-v120/ha_real_battery.json; probe /home/tweedge/hill/fast_bench.py prompt 'Write a short paragraph about the history of home automation.' temp 0, max_tokens 200, 2 warmups + 5 reps, port 8081; greedy screen /home/tweedge/campaign/q_greedy.py temp 0 one rep; per-impl stats from -lv 4 logs",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+ ],
+ "postarena_profile": {
+  "note": "T_PROF temporary instrumented build (not committed), one battery rep on the shipped 5-patch config (979 verify steps, Z-prof-postarena-r1: 32.2s, 100.9 tok/s, 12/13 slot accuracy). Instrumentation inflates total (~32.9 ms/step measured sum vs ~27.9 uninstrumented).",
+  "server.pre_decode_ms_step": 6.938,
+  "server.draft_ms_call": 7.043,
+  "dflash2.draft_process_ms_call": 0.754,
+  "dflash2.get_nextn_ms_call": 6.612,
+  "server.tgt_launch_ms_step": 3.319,
+  "server.tgt_sync_ms_call": 18.267,
+  "server.spec_process_ms_step": 2.421,
+  "server.post_total_ms_step": 2.137,
+  "server.spec_clone_ms_step": 0.329,
+  "sampl.total_ms_step": 1.642,
+  "sampl.set_logits_ms_call": 0.303,
+  "sampl.apply_ms_call": 0.284,
+  "sampl.clone_ms_call": 0.327,
+  "graph_reuse_probe": "GGML_CUDA_GRAPH_DEBUG=1 60-token probe on 5-patch binary (Z-graphdbg-base5): reused=98, warmup_complete=7, warmup_reset=6 (matches arena ha_X)"
+ },
+ "l1_full_block": {
+  "note": "Backport of upstream PR #35503 (--spec-draft-full-block for DFlash2), applied cleanly on v1.2.0 + 5 patches, built locally (not shipped). Greedy temp-0 screen Z-greedy/ and 2-rep battery screens Z-b-*.",
+  "greedy_screen": {
+   "Z-g-base": "102.08 tok/s_mean / 98.04 weighted / acc 0.2598 / len 2.965",
+   "Z-g-fb7": "102.44 / 98.55 / 0.2821 / 3.119",
+   "Z-g-fb8": "95.45 / 91.45 / 0.2684 / 3.314",
+   "Z-g-fb9": "95.69 / 91.48 / 0.2403 / 3.338",
+   "Z-g-fb11": "94.53 / 91.00 / 0.1991 / 3.344",
+   "Z-g-fb15": "93.15 / 89.00 / 0.1470 / 3.386"
+  },
+  "battery_screen": {
+   "Z-b-base": "109.7 tok/s [101.0,118.4] acc 0.2782/3.24",
+   "Z-b-fb7": "112.95 [102.5,123.4] acc 0.3072/3.446",
+   "Z-b-fb8": "101.4 [95.9,106.9] acc 0.2784/3.567"
+  },
+  "paired_fb7": {
+   "note": "interleaved 5-rep blocks order A1 B1 B2 A2 A3 B3 (Z-1*; base vs full-block n_max=7)",
+   "base": {
+    "labels": [
+     "Z-1base-A1",
+     "Z-1base-A2",
+     "Z-1base-A3"
+    ],
+    "blocks": 3,
+    "reps": 15,
+    "mean_tok_s": 119.84,
+    "std_tok_s": 11.95
+   },
+   "cand": {
+    "labels": [
+     "Z-1fb7-B1",
+     "Z-1fb7-B2",
+     "Z-1fb7-B3"
+    ],
+    "blocks": 3,
+    "reps": 15,
+    "mean_tok_s": 118.59,
+    "std_tok_s": 12.41
+   }
+  },
+  "decision": "rejected: n_max 7 full-block flat-to-worse (-3.0% paired; no uplift; greedy screen flat), n_max 8/9/11/15 clearly worse with acceptance falling (0.27->0.20->0.15). Not shipped."
+ },
+ "m1_env_ablations": {
+  "note": "warm probe 5-rep on 5-patch binary (port 8081), one server start per label: Z-probes.",
+  "Z-p-base": "263.67 \u00b1 2.28",
+  "Z-p-graphopt1": "264.35 \u00b1 4.72 (+0.3%, noise)",
+  "Z-p-chunk0": "261.38 \u00b1 1.18 (-0.9%)",
+  "Z-p-chunk256": "263.26 \u00b1 1.64 (-0.2%)",
+  "Z-p-chunk1024": "262.47 \u00b1 1.34 (-0.5%)",
+  "Z-p-kvrows0": "263.51 \u00b1 1.79 (-0.1%)",
+  "Z-p-dfldev0": "260.20 \u00b1 2.47 (-1.3%)",
+  "Z-p-noscratch": "265.52 \u00b1 2.01 (+0.7%, noise)",
+  "Z-p-noshare": "258.15 \u00b1 2.10 (-2.1%)",
+  "Z-p-nofusion": "258.75 \u00b1 2.88 (-1.9%)",
+  "decision": "all flat or worse; none enabled/shipped"
+ },
+ "l2_sampler_fastpath": {
+  "note": "deps/patches/sampler-topk-fastpath.patch: common_sampler_top_k_logits() takes the top-k candidates straight from the raw 128k logits when the chain's first active samplers are penalties (optional) and top-k, applying the penalty history window on the fly (ties/NaN/grammar-first/reasoning-budget forcing fall back to full path); server skips the per-verify-step common_sampler_clone when no target checkpoint restore can happen (use_ckpt_tgt false, n_draft <= n_rs_seq = 7 at shipped n_max 7).",
+  "probe": {
+   "Z-p2-base": "262.62 \u00b1 1.80",
+   "Z-p2-l2": "300.01 \u00b1 1.25 (+14.2%)",
+   "Z-p3-base": "263.09 \u00b1 1.83",
+   "Z-p3-l2": "300.04 \u00b1 0.42",
+   "Z-p3-l2b": "299.42 \u00b1 0.93",
+   "Z-p3-baseb": "262.90 \u00b1 2.85",
+   "note": "+14.0% paired (base mean 262.99 vs cand mean 299.73); acceptance identical 0.86224/6.63",
+   "nospec": {
+    "base": 68.81,
+    "cand": 70.8
+   }
+  },
+  "screen": {
+   "Z-l2-screen-base": "[101.1,119.4] mean 110.25, 23/26",
+   "Z-l2-screen-cand": "[111.0,130.2] mean 120.60, 22/26"
+  },
+  "paired_1": {
+   "note": "interleaved 5-rep blocks order A1 B1 B2 A2 A3 B3 (Z-2*, md5 139188a4 pre-final rebuild: only removed two unused vectors and added top_k <= 128 guard)",
+   "base": {
+    "labels": [
+     "Z-2base-A1",
+     "Z-2base-A2",
+     "Z-2base-A3"
+    ],
+    "blocks": 3,
+    "reps": 15,
+    "mean_tok_s": 120.17,
+    "std_tok_s": 13.62
+   },
+   "cand": {
+    "labels": [
+     "Z-2l2-B1",
+     "Z-2l2-B2",
+     "Z-2l2-B3"
+    ],
+    "blocks": 3,
+    "reps": 15,
+    "mean_tok_s": 130.09,
+    "std_tok_s": 17.67
+   }
+  },
+  "paired_2_final": {
+   "note": "interleaved 5-rep blocks order A1 B1 B2 A2 on exact final binary md5 fd116466 (Z-3*)",
+   "base": {
+    "labels": [
+     "Z-3base-A1",
+     "Z-3base-A2"
+    ],
+    "blocks": 2,
+    "reps": 10,
+    "mean_tok_s": 120.53,
+    "std_tok_s": 16.7
+   },
+   "cand": {
+    "labels": [
+     "Z-3l2-B1",
+     "Z-3l2-B2"
+    ],
+    "blocks": 2,
+    "reps": 10,
+    "mean_tok_s": 128.99,
+    "std_tok_s": 15.09
+   }
+  },
+  "determinism": {
+   "temp0_seed42": "14/14 identical content, reasoning and tool calls (Z-det/, Z-judge-final det)",
+   "temp01_seed42": "14/14 identical (Z-stoch/)"
+  },
+  "quality": {
+   "real": "base 12/14 vs cand 14/14 (rule pass, Z-judge and Z-judge-final)",
+   "syn": "27/30 both",
+   "judge": "agent blind judge, 2 captures, 88 randomized pairs (seed 20261225), 58 byte-identical: 4W/3L/81T (candidate W/L/T); ha_Z-judge-results.json"
+  },
+  "stress": {
+   "dir": "bench/results/ha_Z-stress-l2",
+   "stt": "194 requests, 0 errors, p50 0.93s p95 1.17s",
+   "llm": "53 requests, 0 errors, p50 3.08s p95 5.87s",
+   "tts": "27 requests, 0 errors, 237s audio, p50 4.57s p95 14.18s",
+   "mem_available_min_kb": 1605692,
+   "vmswap": "0 for all services in all samples",
+   "pids": "MainPIDs unchanged",
+   "oom": "0 kernel OOM, 0 unit OOM/restart events"
+  },
+  "other_backports": "none built: post-arena profile has no clear target for #34747/#34307/#33537/#31004/#35844"
+ },
+ "labels": {
+  "Z-1base-A1": {
+   "reps": 5,
+   "tok_s_vals": [
+    106.4,
+    136.7,
+    123.0,
+    132.8,
+    121.5
+   ],
+   "mean_tok_s": 124.08,
+   "std_tok_s": 11.79,
+   "mean_total_s": 27.0,
+   "accuracy": "58/65 (89.2%)",
+   "acceptance_rate": 0.3093,
+   "mean_len": 3.483,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5879,
+   "server_vmswap_kb": 0
+  },
+  "Z-1base-A2": {
+   "reps": 5,
+   "tok_s_vals": [
+    100.7,
+    136.6,
+    108.9,
+    112.1,
+    128.0
+   ],
+   "mean_tok_s": 117.26,
+   "std_tok_s": 14.66,
+   "mean_total_s": 28.94,
+   "accuracy": "57/65 (87.7%)",
+   "acceptance_rate": 0.2895,
+   "mean_len": 3.309,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5942,
+   "server_vmswap_kb": 0
+  },
+  "Z-1base-A3": {
+   "reps": 5,
+   "tok_s_vals": [
+    103.4,
+    113.1,
+    118.6,
+    125.2,
+    130.6
+   ],
+   "mean_tok_s": 118.18,
+   "std_tok_s": 10.58,
+   "mean_total_s": 28.54,
+   "accuracy": "57/65 (87.7%)",
+   "acceptance_rate": 0.291,
+   "mean_len": 3.328,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5962,
+   "server_vmswap_kb": 0
+  },
+  "Z-1fb7-B1": {
+   "reps": 5,
+   "tok_s_vals": [
+    100.1,
+    118.5,
+    129.2,
+    131.0,
+    107.5
+   ],
+   "mean_tok_s": 117.26,
+   "std_tok_s": 13.44,
+   "mean_total_s": 28.42,
+   "accuracy": "58/65 (89.2%)",
+   "acceptance_rate": 0.3145,
+   "mean_len": 3.463,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5896,
+   "server_vmswap_kb": 0
+  },
+  "Z-1fb7-B2": {
+   "reps": 5,
+   "tok_s_vals": [
+    96.9,
+    115.9,
+    132.3,
+    117.1,
+    117.9
+   ],
+   "mean_tok_s": 116.02,
+   "std_tok_s": 12.6,
+   "mean_total_s": 28.14,
+   "accuracy": "59/65 (90.8%)",
+   "acceptance_rate": 0.3147,
+   "mean_len": 3.451,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5925,
+   "server_vmswap_kb": 0
+  },
+  "Z-1fb7-B3": {
+   "reps": 5,
+   "tok_s_vals": [
+    99.4,
+    128.4,
+    128.5,
+    130.8,
+    125.3
+   ],
+   "mean_tok_s": 122.48,
+   "std_tok_s": 13.05,
+   "mean_total_s": 27.6,
+   "accuracy": "60/65 (92.3%)",
+   "acceptance_rate": 0.321,
+   "mean_len": 3.563,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5963,
+   "server_vmswap_kb": 0
+  },
+  "Z-2base-A1": {
+   "reps": 5,
+   "tok_s_vals": [
+    98.0,
+    129.1,
+    121.8,
+    118.7,
+    127.4
+   ],
+   "mean_tok_s": 119.0,
+   "std_tok_s": 12.46,
+   "mean_total_s": 28.06,
+   "accuracy": "56/65 (86.2%)",
+   "acceptance_rate": 0.2927,
+   "mean_len": 3.346,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5780,
+   "server_vmswap_kb": 0
+  },
+  "Z-2base-A2": {
+   "reps": 5,
+   "tok_s_vals": [
+    101.6,
+    134.4,
+    125.9,
+    141.4,
+    133.7
+   ],
+   "mean_tok_s": 127.4,
+   "std_tok_s": 15.43,
+   "mean_total_s": 27.08,
+   "accuracy": "58/65 (89.2%)",
+   "acceptance_rate": 0.3139,
+   "mean_len": 3.533,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5784,
+   "server_vmswap_kb": 0
+  },
+  "Z-2base-A3": {
+   "reps": 5,
+   "tok_s_vals": [
+    97.4,
+    116.3,
+    109.3,
+    117.5,
+    130.0
+   ],
+   "mean_tok_s": 114.1,
+   "std_tok_s": 11.95,
+   "mean_total_s": 29.04,
+   "accuracy": "55/65 (84.6%)",
+   "acceptance_rate": 0.2816,
+   "mean_len": 3.255,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5788,
+   "server_vmswap_kb": 0
+  },
+  "Z-2l2-B1": {
+   "reps": 5,
+   "tok_s_vals": [
+    106.6,
+    126.8,
+    131.7,
+    139.0,
+    152.8
+   ],
+   "mean_tok_s": 131.38,
+   "std_tok_s": 16.97,
+   "mean_total_s": 26.86,
+   "accuracy": "57/65 (87.7%)",
+   "acceptance_rate": 0.2946,
+   "mean_len": 3.409,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5779,
+   "server_vmswap_kb": 0
+  },
+  "Z-2l2-B2": {
+   "reps": 5,
+   "tok_s_vals": [
+    105.2,
+    139.2,
+    148.8,
+    143.3,
+    110.3
+   ],
+   "mean_tok_s": 129.36,
+   "std_tok_s": 20.1,
+   "mean_total_s": 26.92,
+   "accuracy": "60/65 (92.3%)",
+   "acceptance_rate": 0.3001,
+   "mean_len": 3.404,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5784,
+   "server_vmswap_kb": 0
+  },
+  "Z-2l2-B3": {
+   "reps": 5,
+   "tok_s_vals": [
+    109.1,
+    114.7,
+    125.7,
+    139.6,
+    158.5
+   ],
+   "mean_tok_s": 129.52,
+   "std_tok_s": 19.95,
+   "mean_total_s": 26.58,
+   "accuracy": "60/65 (92.3%)",
+   "acceptance_rate": 0.2993,
+   "mean_len": 3.385,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5793,
+   "server_vmswap_kb": 0
+  },
+  "Z-3base-A1": {
+   "reps": 5,
+   "tok_s_vals": [
+    99.6,
+    106.8,
+    129.4,
+    142.1,
+    107.3
+   ],
+   "mean_tok_s": 117.04,
+   "std_tok_s": 17.92,
+   "mean_total_s": 28.9,
+   "accuracy": "58/65 (89.2%)",
+   "acceptance_rate": 0.2878,
+   "mean_len": 3.313,
+   "ttft_s": 0.235,
+   "peak_used_mb": 5706,
+   "server_vmswap_kb": 0
+  },
+  "Z-3base-A2": {
+   "reps": 5,
+   "tok_s_vals": [
+    99.2,
+    122.5,
+    121.0,
+    133.9,
+    143.5
+   ],
+   "mean_tok_s": 124.02,
+   "std_tok_s": 16.62,
+   "mean_total_s": 27.54,
+   "accuracy": "57/65 (87.7%)",
+   "acceptance_rate": 0.3034,
+   "mean_len": 3.459,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5785,
+   "server_vmswap_kb": 0
+  },
+  "Z-3l2-B1": {
+   "reps": 5,
+   "tok_s_vals": [
+    107.1,
+    133.0,
+    137.6,
+    149.0,
+    114.6
+   ],
+   "mean_tok_s": 128.26,
+   "std_tok_s": 17.13,
+   "mean_total_s": 25.98,
+   "accuracy": "57/65 (87.7%)",
+   "acceptance_rate": 0.3027,
+   "mean_len": 3.381,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5707,
+   "server_vmswap_kb": 0
+  },
+  "Z-3l2-B2": {
+   "reps": 5,
+   "tok_s_vals": [
+    105.4,
+    130.3,
+    131.3,
+    144.6,
+    137.0
+   ],
+   "mean_tok_s": 129.72,
+   "std_tok_s": 14.74,
+   "mean_total_s": 26.6,
+   "accuracy": "59/65 (90.8%)",
+   "acceptance_rate": 0.2976,
+   "mean_len": 3.374,
+   "ttft_s": 0.234,
+   "peak_used_mb": 5743,
+   "server_vmswap_kb": 0
+  },
+  "Z-b-base": {
+   "reps": 2,
+   "tok_s_vals": [
+    101.0,
+    118.4
+   ],
+   "mean_tok_s": 109.7,
+   "std_tok_s": 12.3,
+   "mean_total_s": 29.6,
+   "accuracy": "25/26 (96.2%)",
+   "acceptance_rate": 0.2782,
+   "mean_len": 3.24,
+   "ttft_s": 0.288,
+   "peak_used_mb": 5861,
+   "server_vmswap_kb": 0
+  },
+  "Z-b-fb7": {
+   "reps": 2,
+   "tok_s_vals": [
+    102.5,
+    123.4
+   ],
+   "mean_tok_s": 112.95,
+   "std_tok_s": 14.78,
+   "mean_total_s": 29.15,
+   "accuracy": "21/26 (80.8%)",
+   "acceptance_rate": 0.3072,
+   "mean_len": 3.446,
+   "ttft_s": 0.286,
+   "peak_used_mb": 5864,
+   "server_vmswap_kb": 0
+  },
+  "Z-b-fb8": {
+   "reps": 2,
+   "tok_s_vals": [
+    95.9,
+    106.9
+   ],
+   "mean_tok_s": 101.4,
+   "std_tok_s": 7.78,
+   "mean_total_s": 33.1,
+   "accuracy": "24/26 (92.3%)",
+   "acceptance_rate": 0.2784,
+   "mean_len": 3.567,
+   "ttft_s": 0.284,
+   "peak_used_mb": 5891,
+   "server_vmswap_kb": 0
+  },
+  "Z-l2-screen-base": {
+   "reps": 2,
+   "tok_s_vals": [
+    101.1,
+    119.4
+   ],
+   "mean_tok_s": 110.25,
+   "std_tok_s": 12.94,
+   "mean_total_s": 30.5,
+   "accuracy": "23/26 (88.5%)",
+   "acceptance_rate": 0.2798,
+   "mean_len": 3.253,
+   "ttft_s": 0.286,
+   "peak_used_mb": 5755,
+   "server_vmswap_kb": 0
+  },
+  "Z-l2-screen-cand": {
+   "reps": 2,
+   "tok_s_vals": [
+    111.0,
+    130.2
+   ],
+   "mean_tok_s": 120.6,
+   "std_tok_s": 13.58,
+   "mean_total_s": 28.85,
+   "accuracy": "22/26 (84.6%)",
+   "acceptance_rate": 0.279,
+   "mean_len": 3.314,
+   "ttft_s": 0.286,
+   "peak_used_mb": 5768,
+   "server_vmswap_kb": 0
+  },
+  "Z-prof-postarena": {
+   "reps": 1,
+   "tok_s_vals": [
+    100.9
+   ],
+   "mean_tok_s": 100.9,
+   "std_tok_s": null,
+   "mean_total_s": 32.2,
+   "accuracy": "12/13 (92.3%)",
+   "acceptance_rate": 0.2538,
+   "mean_len": 3.193,
+   "ttft_s": 0.377,
+   "peak_used_mb": null,
+   "server_vmswap_kb": null
+  }
+ },
+ "deploy": {
+  "binary": "/opt/smalltalk/llama.cpp/bin/llama-server md5 fd1164669114847bbd7092c1cdc11ff0 (backup llama-server.bak-exp-p2-02 md5 6ca36ae2aa79da857e2d0e3af77e3431)",
+  "source": "/home/tweedge/llama120 matches deployed binary (6 patches)",
+  "self_test": "PASSED after deploy; all three services active + HEALTHY",
+  "serve_sh": "unchanged"
+ }
+}
