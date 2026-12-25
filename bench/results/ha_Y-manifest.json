@@ -1,0 +1,5782 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-01 (2026-12-25): re-run of the speculative-decoding knob & drafter sweep on the shipped 5-patch baseline (llama.cpp v1.2.0 7b923e60af + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0 + sampler-penalties-index + dflash2-arena-reuse, binary llama-server-5patch md5 6ca36ae2aa79da857e2d0e3af77e3431, deployed copy identical), Q5_K target, official DFlash2-Q4_0 drafter, CTX 16384 q8_0 KV, --cache-reuse 256, --reasoning-budget 160 + wrap-up message. Screening used the deterministic temp-0 representative battery replay (q_greedy.py) and 2-3-rep frozen representative-battery blocks; finalists were confirmed with interleaved 5-rep blocks (Y-pair-*, Y-nm7pair-*). RESULT: NO config-only candidate reached the >= +2.5% gate. No shipped change; serve.sh/bootstrap.sh/docs defaults unchanged. Baseline flags: -md LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9; unchanged)",
+ "drafter": "/home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707; unchanged)",
+ "binary": "/home/tweedge/hill/bin/llama-server-5patch, md5 6ca36ae2aa79da857e2d0e3af77e3431 (copy of the deployed /opt/smalltalk/llama.cpp/bin/llama-server)",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py on the frozen representative battery /home/tweedge/bench-v120/ha_real_battery.json; greedy screens via /home/tweedge/campaign/q_greedy.py (temperature 0, one rep, same 14-case battery); probe via /home/tweedge/hill/fast_bench.py prompt \"Write a short paragraph about the history of home automation.\" temp 0, max_tokens 200, 2 warmups + 5 reps, port 8081; blind judge via /home/tweedge/campaign/capture_quality.py + det_battery.py; per-impl stats from -lv 4 logs (companion scripts in /home/tweedge/campaign/y/).",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\""
+ ],
+ "final_paired_nmatch7": {
+  "baseline_nm8": {
+   "labels": [
+    "Y-nm7pair-base1",
+    "Y-nm7pair-base2"
+   ],
+   "reps": 10,
+   "mean_tok_s": 122.96,
+   "std_tok_s": 15.89,
+   "tok_s_vals": [
+    101.3,
+    122.4,
+    123.4,
+    136.9,
+    105.6,
+    98.7,
+    128.2,
+    132.8,
+    138.9,
+    141.4
+   ],
+   "mean_total_s": 27.75,
+   "accuracy": "113/130 (86.9%)",
+   "acceptance_rate": 0.305,
+   "acceptance_mean_len": 3.439
+  },
+  "candidate_nm7": {
+   "labels": [
+    "Y-nm7pair-a",
+    "Y-nm7pair-b"
+   ],
+   "reps": 10,
+   "mean_tok_s": 123.16,
+   "std_tok_s": 14.56,
+   "tok_s_vals": [
+    99.0,
+    120.8,
+    128.7,
+    132.7,
+    117.6,
+    103.2,
+    117.1,
+    132.7,
+    146.2,
+    133.6
+   ],
+   "mean_total_s": 27.7,
+   "accuracy": "110/130 (84.6%)",
+   "acceptance_rate": 0.3027,
+   "acceptance_mean_len": 3.433
+  },
+  "delta_pct": 0.16,
+  "note": "Interleaved order base1, cand, cand, base2 (5 reps/block, fresh server per block). Candidate did not clear the +2.5% gate (+0.16%)."
+ },
+ "paired_nmatch5_6": {
+  "baseline_nm8": {
+   "labels": [
+    "Y-pair-base1",
+    "Y-pair-base2",
+    "Y-pair-base3",
+    "Y-pair-base4"
+   ],
+   "reps": 20,
+   "mean_tok_s": 121.69,
+   "std_tok_s": 15.05,
+   "tok_s_vals": [
+    103.2,
+    121.9,
+    142.7,
+    129.5,
+    145.4,
+    98.0,
+    117.5,
+    135.6,
+    139.6,
+    110.5,
+    100.0,
+    113.3,
+    113.5,
+    126.6,
+    106.7,
+    104.0,
+    130.3,
+    134.4,
+    123.1,
+    138.1
+   ],
+   "mean_total_s": 32.83,
+   "accuracy": "232/260 (89.2%)",
+   "acceptance_rate": 0.331,
+   "acceptance_mean_len": 3.796
+  },
+  "nm5": {
+   "labels": [
+    "Y-pair-nm5a",
+    "Y-pair-nm5b"
+   ],
+   "reps": 10,
+   "mean_tok_s": 108.57,
+   "std_tok_s": 7.12,
+   "tok_s_vals": [
+    105.2,
+    101.4,
+    122.9,
+    112.6,
+    103.5,
+    105.3,
+    117.6,
+    107.8,
+    108.1,
+    101.3
+   ],
+   "mean_total_s": 35.36,
+   "accuracy": "118/130 (90.8%)",
+   "acceptance_rate": 0.2941,
+   "acceptance_mean_len": 3.436
+  },
+  "nm6": {
+   "labels": [
+    "Y-pair-nm6a",
+    "Y-pair-nm6b"
+   ],
+   "reps": 10,
+   "mean_tok_s": 107.46,
+   "std_tok_s": 10.49,
+   "tok_s_vals": [
+    102.1,
+    98.8,
+    127.0,
+    104.3,
+    96.2,
+    107.6,
+    125.2,
+    105.6,
+    107.4,
+    100.4
+   ],
+   "mean_total_s": 36.1,
+   "accuracy": "114/130 (87.7%)",
+   "acceptance_rate": 0.2928,
+   "acceptance_mean_len": 3.484
+  },
+  "delta_nm5_pct": -10.78,
+  "delta_nm6_pct": -11.69,
+  "note": "Run after the final n_match screen; TTFT in this block set was elevated on both sides (mean 0.61-0.67 s vs 0.23-0.26 s elsewhere) and peak memory landed at 6129-6144 MB (page cache), VmSwap 0 throughout. tok/s is per-request decode timings (predicted_per_second), unaffected by the prefix latency."
+ },
+ "screening_3rep": {
+  "Y-s2-base1": {
+   "reps": 3,
+   "tok_s_vals": [
+    98.0,
+    119.2,
+    130.7
+   ],
+   "mean_tok_s": 115.97,
+   "std_tok_s": 16.59,
+   "total_s_vals": [
+    34.2,
+    28.8,
+    26.5
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3
+   },
+   "acceptance_rate": 0.2822,
+   "acceptance_mean_len": 3.316,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.477,
+   "peak_used_mb": 5904,
+   "baseline_used_mb": 5735,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1587872,
+   "files": [
+    "ha_Y-s2-base1-r1.json",
+    "ha_Y-s2-base1-r2.json",
+    "ha_Y-s2-base1-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-base2": {
+   "reps": 3,
+   "tok_s_vals": [
+    102.7,
+    122.3,
+    125.0
+   ],
+   "mean_tok_s": 116.67,
+   "std_tok_s": 12.17,
+   "total_s_vals": [
+    33.8,
+    26.0,
+    26.0
+   ],
+   "mean_total_s": 28.6,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.2999,
+   "acceptance_mean_len": 3.356,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.294,
+   "peak_used_mb": 5930,
+   "baseline_used_mb": 5788,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1559880,
+   "files": [
+    "ha_Y-s2-base2-r1.json",
+    "ha_Y-s2-base2-r2.json",
+    "ha_Y-s2-base2-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm4": {
+   "reps": 3,
+   "tok_s_vals": [
+    99.9,
+    103.9,
+    100.0
+   ],
+   "mean_tok_s": 101.27,
+   "std_tok_s": 2.28,
+   "total_s_vals": [
+    32.5,
+    30.0,
+    32.5
+   ],
+   "mean_total_s": 31.67,
+   "ttft_s_mean": 0.257,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "acceptance_rate": 0.2513,
+   "acceptance_mean_len": 2.982,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.778,
+   "peak_used_mb": 5897,
+   "baseline_used_mb": 5743,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1590052,
+   "files": [
+    "ha_Y-s2-nm4-r1.json",
+    "ha_Y-s2-nm4-r2.json",
+    "ha_Y-s2-nm4-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm4.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 4",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm5a": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.2,
+    121.5,
+    111.9
+   ],
+   "mean_tok_s": 112.2,
+   "std_tok_s": 9.15,
+   "total_s_vals": [
+    33.2,
+    27.1,
+    29.2
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.257,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "acceptance_rate": 0.2774,
+   "acceptance_mean_len": 3.232,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.491,
+   "peak_used_mb": 5958,
+   "baseline_used_mb": 5805,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1657000,
+   "files": [
+    "ha_Y-s2-nm5a-r1.json",
+    "ha_Y-s2-nm5a-r2.json",
+    "ha_Y-s2-nm5a-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm5a.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm5b": {
+   "reps": 3,
+   "tok_s_vals": [
+    104.5,
+    111.8,
+    101.9
+   ],
+   "mean_tok_s": 106.07,
+   "std_tok_s": 5.13,
+   "total_s_vals": [
+    31.7,
+    28.9,
+    30.6
+   ],
+   "mean_total_s": 30.4,
+   "ttft_s_mean": 0.256,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.2675,
+   "acceptance_mean_len": 3.097,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.595,
+   "peak_used_mb": 5872,
+   "baseline_used_mb": 5710,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1625104,
+   "files": [
+    "ha_Y-s2-nm5b-r1.json",
+    "ha_Y-s2-nm5b-r2.json",
+    "ha_Y-s2-nm5b-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm5b.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm6": {
+   "reps": 3,
+   "tok_s_vals": [
+    104.1,
+    111.1,
+    135.5
+   ],
+   "mean_tok_s": 116.9,
+   "std_tok_s": 16.48,
+   "total_s_vals": [
+    33.6,
+    29.7,
+    24.9
+   ],
+   "mean_total_s": 29.4,
+   "ttft_s_mean": 0.255,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.2834,
+   "acceptance_mean_len": 3.338,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.432,
+   "peak_used_mb": 5926,
+   "baseline_used_mb": 5754,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1572116,
+   "files": [
+    "ha_Y-s2-nm6-r1.json",
+    "ha_Y-s2-nm6-r2.json",
+    "ha_Y-s2-nm6-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-base1": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.8,
+    105.0,
+    113.8
+   ],
+   "mean_tok_s": 107.53,
+   "std_tok_s": 5.46,
+   "total_s_vals": [
+    32.9,
+    28.6,
+    28.0
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.258,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.2709,
+   "acceptance_mean_len": 3.141,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.541,
+   "peak_used_mb": 5871,
+   "baseline_used_mb": 5719,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1629744,
+   "files": [
+    "ha_Y-s3-base1-r1.json",
+    "ha_Y-s3-base1-r2.json",
+    "ha_Y-s3-base1-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-base2": {
+   "reps": 3,
+   "tok_s_vals": [
+    99.7,
+    122.3,
+    122.7
+   ],
+   "mean_tok_s": 114.9,
+   "std_tok_s": 13.17,
+   "total_s_vals": [
+    34.5,
+    28.4,
+    26.3
+   ],
+   "mean_total_s": 29.73,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.2809,
+   "acceptance_mean_len": 3.276,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.461,
+   "peak_used_mb": 5929,
+   "baseline_used_mb": 5771,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1576456,
+   "files": [
+    "ha_Y-s3-base2-r1.json",
+    "ha_Y-s3-base2-r2.json",
+    "ha_Y-s3-base2-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-nm7": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.7,
+    122.1,
+    122.0
+   ],
+   "mean_tok_s": 115.93,
+   "std_tok_s": 10.59,
+   "total_s_vals": [
+    34.1,
+    27.6,
+    27.3
+   ],
+   "mean_total_s": 29.67,
+   "ttft_s_mean": 0.256,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.2859,
+   "acceptance_mean_len": 3.301,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.434,
+   "peak_used_mb": 5905,
+   "baseline_used_mb": 5738,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1600236,
+   "files": [
+    "ha_Y-s3-nm7-r1.json",
+    "ha_Y-s3-nm7-r2.json",
+    "ha_Y-s3-nm7-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-nm7.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-psplit0": {
+   "reps": 3,
+   "tok_s_vals": [
+    102.4,
+    126.4,
+    123.3
+   ],
+   "mean_tok_s": 117.37,
+   "std_tok_s": 13.05,
+   "total_s_vals": [
+    32.5,
+    27.0,
+    28.0
+   ],
+   "mean_total_s": 29.17,
+   "ttft_s_mean": 0.257,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 3
+   },
+   "acceptance_rate": 0.2908,
+   "acceptance_mean_len": 3.352,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.382,
+   "peak_used_mb": 5909,
+   "baseline_used_mb": 5760,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1580892,
+   "files": [
+    "ha_Y-s3-psplit0-r1.json",
+    "ha_Y-s3-psplit0-r2.json",
+    "ha_Y-s3-psplit0-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-psplit0.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-split 0.0",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-psplit1": {
+   "reps": 3,
+   "tok_s_vals": [
+    100.5,
+    116.1,
+    125.0
+   ],
+   "mean_tok_s": 113.87,
+   "std_tok_s": 12.4,
+   "total_s_vals": [
+    34.9,
+    30.1,
+    27.8
+   ],
+   "mean_total_s": 30.93,
+   "ttft_s_mean": 0.257,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "acceptance_rate": 0.2742,
+   "acceptance_mean_len": 3.25,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.592,
+   "peak_used_mb": 5925,
+   "baseline_used_mb": 5772,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1579020,
+   "files": [
+    "ha_Y-s3-psplit1-r1.json",
+    "ha_Y-s3-psplit1-r2.json",
+    "ha_Y-s3-psplit1-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-psplit1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-split 1.0",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  }
+ },
+ "screening_2rep": {
+  "Y-s1-A1": {
+   "reps": 2,
+   "tok_s_vals": [
+    100.5,
+    110.8
+   ],
+   "mean_tok_s": 105.65,
+   "std_tok_s": 7.28,
+   "total_s_vals": [
+    32.8,
+    30.8
+   ],
+   "mean_total_s": 31.8,
+   "ttft_s_mean": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "meaning_of_life_call": 1
+   },
+   "acceptance_rate": 0.2569,
+   "acceptance_mean_len": 3.118,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.363,
+   "peak_used_mb": 5829,
+   "baseline_used_mb": 5655,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1674152,
+   "files": [
+    "ha_Y-s1-A1-r1.json",
+    "ha_Y-s1-A1-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-A1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-A2": {
+   "reps": 2,
+   "tok_s_vals": [
+    102.9,
+    109.3
+   ],
+   "mean_tok_s": 106.1,
+   "std_tok_s": 4.53,
+   "total_s_vals": [
+    32.7,
+    29.2
+   ],
+   "mean_total_s": 30.95,
+   "ttft_s_mean": 0.286,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.2717,
+   "acceptance_mean_len": 3.16,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.232,
+   "peak_used_mb": 5926,
+   "baseline_used_mb": 5813,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1581980,
+   "files": [
+    "ha_Y-s1-A2-r1.json",
+    "ha_Y-s1-A2-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-A2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n10": {
+   "reps": 2,
+   "tok_s_vals": [
+    82.3,
+    105.1
+   ],
+   "mean_tok_s": 93.7,
+   "std_tok_s": 16.12,
+   "total_s_vals": [
+    42.3,
+    29.4
+   ],
+   "mean_total_s": 35.85,
+   "ttft_s_mean": 0.288,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.1994,
+   "acceptance_mean_len": 3.281,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.937,
+   "peak_used_mb": 5917,
+   "baseline_used_mb": 5793,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1583568,
+   "files": [
+    "ha_Y-s1-n10-r1.json",
+    "ha_Y-s1-n10-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n10.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 10 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n11": {
+   "reps": 2,
+   "tok_s_vals": [
+    86.3,
+    108.9
+   ],
+   "mean_tok_s": 97.6,
+   "std_tok_s": 15.98,
+   "total_s_vals": [
+    41.2,
+    32.4
+   ],
+   "mean_total_s": 36.8,
+   "ttft_s_mean": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.1877,
+   "acceptance_mean_len": 3.367,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.983,
+   "peak_used_mb": 5922,
+   "baseline_used_mb": 5763,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1574136,
+   "files": [
+    "ha_Y-s1-n11-r1.json",
+    "ha_Y-s1-n11-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n11.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 11 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n12": {
+   "reps": 2,
+   "tok_s_vals": [
+    85.9,
+    103.2
+   ],
+   "mean_tok_s": 94.55,
+   "std_tok_s": 12.23,
+   "total_s_vals": [
+    40.2,
+    30.7
+   ],
+   "mean_total_s": 35.45,
+   "ttft_s_mean": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.1792,
+   "acceptance_mean_len": 3.414,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.88,
+   "peak_used_mb": 5923,
+   "baseline_used_mb": 5794,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1578192,
+   "files": [
+    "ha_Y-s1-n12-r1.json",
+    "ha_Y-s1-n12-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n12.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 12 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n5": {
+   "reps": 2,
+   "tok_s_vals": [
+    94.3,
+    95.6
+   ],
+   "mean_tok_s": 94.95,
+   "std_tok_s": 0.92,
+   "total_s_vals": [
+    34.6,
+    31.6
+   ],
+   "mean_total_s": 33.1,
+   "ttft_s_mean": 0.287,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.3476,
+   "acceptance_mean_len": 3.046,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.57,
+   "peak_used_mb": 5831,
+   "baseline_used_mb": 5649,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1591100,
+   "files": [
+    "ha_Y-s1-n5-r1.json",
+    "ha_Y-s1-n5-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n5.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 5 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n6": {
+   "reps": 2,
+   "tok_s_vals": [
+    96.4,
+    100.5
+   ],
+   "mean_tok_s": 98.45,
+   "std_tok_s": 2.9,
+   "total_s_vals": [
+    34.7,
+    30.4
+   ],
+   "mean_total_s": 32.55,
+   "ttft_s_mean": 0.286,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.3124,
+   "acceptance_mean_len": 3.219,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.498,
+   "peak_used_mb": 5847,
+   "baseline_used_mb": 5729,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1642120,
+   "files": [
+    "ha_Y-s1-n6-r1.json",
+    "ha_Y-s1-n6-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n8": {
+   "reps": 2,
+   "tok_s_vals": [
+    87.4,
+    99.2
+   ],
+   "mean_tok_s": 93.3,
+   "std_tok_s": 8.34,
+   "total_s_vals": [
+    40.2,
+    32.2
+   ],
+   "mean_total_s": 36.2,
+   "ttft_s_mean": 0.287,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.243,
+   "acceptance_mean_len": 3.299,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.947,
+   "peak_used_mb": 5900,
+   "baseline_used_mb": 5749,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1587468,
+   "files": [
+    "ha_Y-s1-n8-r1.json",
+    "ha_Y-s1-n8-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n8.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n9": {
+   "reps": 2,
+   "tok_s_vals": [
+    89.1,
+    95.1
+   ],
+   "mean_tok_s": 92.1,
+   "std_tok_s": 4.24,
+   "total_s_vals": [
+    35.9,
+    31.2
+   ],
+   "mean_total_s": 33.55,
+   "ttft_s_mean": 0.285,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "acceptance_rate": 0.2324,
+   "acceptance_mean_len": 3.333,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.684,
+   "peak_used_mb": 5918,
+   "baseline_used_mb": 5757,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1576948,
+   "files": [
+    "ha_Y-s1-n9-r1.json",
+    "ha_Y-s1-n9-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n9.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-ng6": {
+   "reps": 2,
+   "tok_s_vals": [
+    100.1,
+    113.6
+   ],
+   "mean_tok_s": 106.85,
+   "std_tok_s": 9.55,
+   "total_s_vals": [
+    35.4,
+    28.3
+   ],
+   "mean_total_s": 31.85,
+   "ttft_s_mean": 0.286,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "temperature_weather_call": 1
+   },
+   "acceptance_rate": 0.2726,
+   "acceptance_mean_len": 3.214,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.354,
+   "peak_used_mb": 5941,
+   "baseline_used_mb": 5789,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1551972,
+   "files": [
+    "ha_Y-s1-ng6-r1.json",
+    "ha_Y-s1-ng6-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-ng6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  }
+ },
+ "probes": {
+  "note": "Sequential fresh-server runs on port 8081, 5 reps of 200 tokens at temp 0 (Y-probes/).",
+  "base_nmatch8": [
+   263.1,
+   263.55
+  ],
+  "nmatch5": [
+   256.61,
+   256.05
+  ],
+  "nmatch6": [
+   308.79,
+   310.27
+  ],
+  "nospec": 68.83,
+  "caveat": "The fixed probe prompt repeats its phrasing after warmup, so n_match 6 pays off only there (308-310 vs 263 tok/s); on the representative battery n_match 6 was slower (105.7-109.2 vs 121.7 baseline, -11.7% paired). Battery is the scoreboard."
+ },
+ "quality_judge": {
+  "captures": "base n_match=8 vs candidate n_match=7 on the same 5-patch binary; 1 real 14-case run + 1 synthetic 30-scenario run + 14-case deterministic replay (temperature 0, seed 42) per side, all on port 8081.",
+  "rule_pass": {
+   "real": {
+    "base": "12/14",
+    "cand_nm7": "12/14"
+   },
+   "syn": {
+    "base": "26/30",
+    "cand_nm7": "26/30"
+   }
+  },
+  "deterministic_replay": "13/14 identical content+reasoning+calls (only wikipedia_jimmy_answer differs in wording)",
+  "blind_judge": "2 wins / 3 losses / 39 ties over 44 pairs (25 identical); verdicts in ha_Y-judge-results.json, captures in ha_Y-judge/. No systematic quality shift; differences are single-sample sampling wobble at temp 0.1."
+ },
+ "decision": "No shipped change. Every config-only candidate was flat or worse on the representative battery within noise; the only reproducible gain was n_match=7 on a 3-rep screen (115.93 vs 107.53-114.90 baseline) which regressed to +0.16% on paired 5-rep confirmation (119.76/126.56 vs 117.92/128.00 -> 123.16 vs 122.96 tok/s) and did not clear the >= +2.5% gate. serve.sh, bootstrap.sh, env files and docs defaults unchanged; no stress test required (deployed config untouched and verified healthy after every run: 3 services active, /health ok, VmSwap 0).",
+ "rejected": [
+  "--spec-draft-n-max 5/6/8/9/10/11/12: all <= baseline on the battery (n_max 7 stays optimum); n_max 8-12 acceptance drops to 0.18-0.24 and ms/tok rises.",
+  "--spec-ngram-mod-n-match 4/5/6/9/10/11/12: 4-6 regress in paired blocks (108.6/107.5 vs 121.7); 9-12 flat-to-worse; n_match=7 is within noise (+0.16% paired). n_match 8 stays.",
+  "--spec-ngram-mod-n-max 3/5/6/8/10 (n_match 8) and decoupled n_max 5/6/8 with n_match 5 plus n_max 6 with n_match 7: all <= baseline.",
+  "--spec-ngram-mod-n-min 0/4/16/64 (n_match 8) and 4/5/6 (measured at n_match 5/6): flat.",
+  "--spec-draft-n-min 1/3/5: flat.",
+  "--spec-draft-p-min 0.02/0.05/0.1/0.15/0.2/0.25/0.3/0.5/0.7/0.9: flat at <=0.15, regresses beyond (0.3 ~-10%, 0.5 ~-20%, 0.9 ~-35%).",
+  "--spec-draft-sampling probabilistic: flat; --no-spec-draft-backend-sampling: flat; --spec-draft-p-split 0.0/1.0: flat (not wired into the draft path in v1.2.0); --spec-draft-threads 1/2/3, --spec-draft-prio 2, --spec-draft-poll 1, --spec-draft-n-ubatch 16/32/128: flat.",
+  "-ctkd/-ctvd q8_0/q4_0 draft KV: flat q8_0, slower q4_0.",
+  "ngram-mod/ngram-map-k/ngram-simple/ngram-map-k4v alone or stacked: worse than ngram-mod with DFlash2.",
+  "draft-dflash2 alone: -3% (2.8-3.4%). ngram-mod alone: 64 tok/s.",
+  "--override-kv dflash.selector_top_k=8/12/24/32: flat (101.75-102.10 tok/s, same acceptance); 48 fails to load (n_embd too small for lattice).",
+  "DFlash2-Q8_0 drafter: flat/within noise (101.5 vs 102.3 greedy; 137 MB heavier)."
+ ],
+ "labels": {
+  "Y-nm7pair-a": {
+   "reps": 5,
+   "tok_s_vals": [
+    99.0,
+    120.8,
+    128.7,
+    132.7,
+    117.6
+   ],
+   "mean_tok_s": 119.76,
+   "std_tok_s": 13.08,
+   "total_s_vals": [
+    33.7,
+    27.3,
+    27.3,
+    25.9,
+    26.4
+   ],
+   "mean_total_s": 28.12,
+   "ttft_s_mean": 0.234,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 2
+   },
+   "acceptance_rate": 0.2934,
+   "acceptance_mean_len": 3.356,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.629,
+   "peak_used_mb": 5904,
+   "baseline_used_mb": 5741,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1592380,
+   "files": [
+    "ha_Y-nm7pair-a-r1.json",
+    "ha_Y-nm7pair-a-r2.json",
+    "ha_Y-nm7pair-a-r3.json",
+    "ha_Y-nm7pair-a-r4.json",
+    "ha_Y-nm7pair-a-r5.json"
+   ],
+   "mem_file": "mem_Y-nm7pair-a.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-nm7pair-b": {
+   "reps": 5,
+   "tok_s_vals": [
+    103.2,
+    117.1,
+    132.7,
+    146.2,
+    133.6
+   ],
+   "mean_tok_s": 126.56,
+   "std_tok_s": 16.64,
+   "total_s_vals": [
+    33.0,
+    29.3,
+    24.3,
+    23.3,
+    26.5
+   ],
+   "mean_total_s": 27.28,
+   "ttft_s_mean": 0.234,
+   "accuracy": "54/65 (83.1%)",
+   "fails": {
+    "temperature_weather_call": 5,
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.3121,
+   "acceptance_mean_len": 3.511,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.459,
+   "peak_used_mb": 5921,
+   "baseline_used_mb": 5780,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1576060,
+   "files": [
+    "ha_Y-nm7pair-b-r1.json",
+    "ha_Y-nm7pair-b-r2.json",
+    "ha_Y-nm7pair-b-r3.json",
+    "ha_Y-nm7pair-b-r4.json",
+    "ha_Y-nm7pair-b-r5.json"
+   ],
+   "mem_file": "mem_Y-nm7pair-b.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-nm7pair-base1": {
+   "reps": 5,
+   "tok_s_vals": [
+    101.3,
+    122.4,
+    123.4,
+    136.9,
+    105.6
+   ],
+   "mean_tok_s": 117.92,
+   "std_tok_s": 14.48,
+   "total_s_vals": [
+    34.0,
+    26.2,
+    27.1,
+    26.4,
+    30.1
+   ],
+   "mean_total_s": 28.76,
+   "ttft_s_mean": 0.235,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 2,
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.2921,
+   "acceptance_mean_len": 3.324,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.698,
+   "peak_used_mb": 5871,
+   "baseline_used_mb": 5722,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1624832,
+   "files": [
+    "ha_Y-nm7pair-base1-r1.json",
+    "ha_Y-nm7pair-base1-r2.json",
+    "ha_Y-nm7pair-base1-r3.json",
+    "ha_Y-nm7pair-base1-r4.json",
+    "ha_Y-nm7pair-base1-r5.json"
+   ],
+   "mem_file": "mem_Y-nm7pair-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-nm7pair-base2": {
+   "reps": 5,
+   "tok_s_vals": [
+    98.7,
+    128.2,
+    132.8,
+    138.9,
+    141.4
+   ],
+   "mean_tok_s": 128.0,
+   "std_tok_s": 17.18,
+   "total_s_vals": [
+    33.9,
+    27.6,
+    24.2,
+    24.2,
+    23.8
+   ],
+   "mean_total_s": 26.74,
+   "ttft_s_mean": 0.236,
+   "accuracy": "56/65 (86.2%)",
+   "fails": {
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 2,
+    "timer_start_call": 1,
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.3178,
+   "acceptance_mean_len": 3.554,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.394,
+   "peak_used_mb": 5935,
+   "baseline_used_mb": 5791,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1557388,
+   "files": [
+    "ha_Y-nm7pair-base2-r1.json",
+    "ha_Y-nm7pair-base2-r2.json",
+    "ha_Y-nm7pair-base2-r3.json",
+    "ha_Y-nm7pair-base2-r4.json",
+    "ha_Y-nm7pair-base2-r5.json"
+   ],
+   "mem_file": "mem_Y-nm7pair-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-base1": {
+   "reps": 5,
+   "tok_s_vals": [
+    103.2,
+    121.9,
+    142.7,
+    129.5,
+    145.4
+   ],
+   "mean_tok_s": 128.54,
+   "std_tok_s": 17.12,
+   "total_s_vals": [
+    38.5,
+    33.4,
+    29.0,
+    29.9,
+    27.1
+   ],
+   "mean_total_s": 31.58,
+   "ttft_s_mean": 0.622,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 4
+   },
+   "acceptance_rate": 0.3441,
+   "acceptance_mean_len": 3.886,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.495,
+   "peak_used_mb": 6142,
+   "baseline_used_mb": 5804,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1386840,
+   "files": [
+    "ha_Y-pair-base1-r1.json",
+    "ha_Y-pair-base1-r2.json",
+    "ha_Y-pair-base1-r3.json",
+    "ha_Y-pair-base1-r4.json",
+    "ha_Y-pair-base1-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-base2": {
+   "reps": 5,
+   "tok_s_vals": [
+    98.0,
+    117.5,
+    135.6,
+    139.6,
+    110.5
+   ],
+   "mean_tok_s": 120.24,
+   "std_tok_s": 17.38,
+   "total_s_vals": [
+    41.7,
+    31.1,
+    29.2,
+    28.9,
+    34.8
+   ],
+   "mean_total_s": 33.14,
+   "ttft_s_mean": 0.612,
+   "accuracy": "58/65 (89.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.3304,
+   "acceptance_mean_len": 3.805,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.718,
+   "peak_used_mb": 6140,
+   "baseline_used_mb": 5932,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1349620,
+   "files": [
+    "ha_Y-pair-base2-r1.json",
+    "ha_Y-pair-base2-r2.json",
+    "ha_Y-pair-base2-r3.json",
+    "ha_Y-pair-base2-r4.json",
+    "ha_Y-pair-base2-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-base3": {
+   "reps": 5,
+   "tok_s_vals": [
+    100.0,
+    113.3,
+    113.5,
+    126.6,
+    106.7
+   ],
+   "mean_tok_s": 112.02,
+   "std_tok_s": 9.86,
+   "total_s_vals": [
+    40.1,
+    33.9,
+    32.9,
+    29.8,
+    34.6
+   ],
+   "mean_total_s": 34.26,
+   "ttft_s_mean": 0.614,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 3,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.3096,
+   "acceptance_mean_len": 3.665,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.87,
+   "peak_used_mb": 6137,
+   "baseline_used_mb": 5813,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1374720,
+   "files": [
+    "ha_Y-pair-base3-r1.json",
+    "ha_Y-pair-base3-r2.json",
+    "ha_Y-pair-base3-r3.json",
+    "ha_Y-pair-base3-r4.json",
+    "ha_Y-pair-base3-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-base3.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-base4": {
+   "reps": 5,
+   "tok_s_vals": [
+    104.0,
+    130.3,
+    134.4,
+    123.1,
+    138.1
+   ],
+   "mean_tok_s": 125.98,
+   "std_tok_s": 13.49,
+   "total_s_vals": [
+    39.0,
+    30.0,
+    30.3,
+    32.0,
+    30.4
+   ],
+   "mean_total_s": 32.34,
+   "ttft_s_mean": 0.611,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 3
+   },
+   "acceptance_rate": 0.3399,
+   "acceptance_mean_len": 3.828,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.604,
+   "peak_used_mb": 6138,
+   "baseline_used_mb": 5931,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1351092,
+   "files": [
+    "ha_Y-pair-base4-r1.json",
+    "ha_Y-pair-base4-r2.json",
+    "ha_Y-pair-base4-r3.json",
+    "ha_Y-pair-base4-r4.json",
+    "ha_Y-pair-base4-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-base4.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-nm5a": {
+   "reps": 5,
+   "tok_s_vals": [
+    105.2,
+    101.4,
+    122.9,
+    112.6,
+    103.5
+   ],
+   "mean_tok_s": 109.12,
+   "std_tok_s": 8.78,
+   "total_s_vals": [
+    38.1,
+    36.9,
+    30.7,
+    34.2,
+    36.2
+   ],
+   "mean_total_s": 35.22,
+   "ttft_s_mean": 0.637,
+   "accuracy": "61/65 (93.8%)",
+   "fails": {
+    "forecast_followup_call": 3,
+    "temperature_weather_call": 1
+   },
+   "acceptance_rate": 0.2929,
+   "acceptance_mean_len": 3.46,
+   "restore_ckpt": 0,
+   "ms_per_tok": 5.064,
+   "peak_used_mb": 6130,
+   "baseline_used_mb": 5922,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1375652,
+   "files": [
+    "ha_Y-pair-nm5a-r1.json",
+    "ha_Y-pair-nm5a-r2.json",
+    "ha_Y-pair-nm5a-r3.json",
+    "ha_Y-pair-nm5a-r4.json",
+    "ha_Y-pair-nm5a-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-nm5a.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-nm5b": {
+   "reps": 5,
+   "tok_s_vals": [
+    105.3,
+    117.6,
+    107.8,
+    108.1,
+    101.3
+   ],
+   "mean_tok_s": 108.02,
+   "std_tok_s": 6.01,
+   "total_s_vals": [
+    39.2,
+    30.9,
+    34.0,
+    35.2,
+    38.2
+   ],
+   "mean_total_s": 35.5,
+   "ttft_s_mean": 0.66,
+   "accuracy": "57/65 (87.7%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_answer": 2,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.2953,
+   "acceptance_mean_len": 3.411,
+   "restore_ckpt": 0,
+   "ms_per_tok": 5.069,
+   "peak_used_mb": 6142,
+   "baseline_used_mb": 5934,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1353404,
+   "files": [
+    "ha_Y-pair-nm5b-r1.json",
+    "ha_Y-pair-nm5b-r2.json",
+    "ha_Y-pair-nm5b-r3.json",
+    "ha_Y-pair-nm5b-r4.json",
+    "ha_Y-pair-nm5b-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-nm5b.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-nm6a": {
+   "reps": 5,
+   "tok_s_vals": [
+    102.1,
+    98.8,
+    127.0,
+    104.3,
+    96.2
+   ],
+   "mean_tok_s": 105.68,
+   "std_tok_s": 12.31,
+   "total_s_vals": [
+    39.9,
+    36.8,
+    29.5,
+    36.1,
+    39.3
+   ],
+   "mean_total_s": 36.32,
+   "ttft_s_mean": 0.651,
+   "accuracy": "55/65 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 4,
+    "forecast_followup_call": 4,
+    "forecast_followup_answer": 1,
+    "meaning_of_life_call": 1
+   },
+   "acceptance_rate": 0.2878,
+   "acceptance_mean_len": 3.435,
+   "restore_ckpt": 0,
+   "ms_per_tok": 5.173,
+   "peak_used_mb": 6144,
+   "baseline_used_mb": 5932,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1350148,
+   "files": [
+    "ha_Y-pair-nm6a-r1.json",
+    "ha_Y-pair-nm6a-r2.json",
+    "ha_Y-pair-nm6a-r3.json",
+    "ha_Y-pair-nm6a-r4.json",
+    "ha_Y-pair-nm6a-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-nm6a.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-pair-nm6b": {
+   "reps": 5,
+   "tok_s_vals": [
+    107.6,
+    125.2,
+    105.6,
+    107.4,
+    100.4
+   ],
+   "mean_tok_s": 109.24,
+   "std_tok_s": 9.38,
+   "total_s_vals": [
+    36.7,
+    31.7,
+    35.9,
+    37.2,
+    37.9
+   ],
+   "mean_total_s": 35.88,
+   "ttft_s_mean": 0.673,
+   "accuracy": "59/65 (90.8%)",
+   "fails": {
+    "forecast_followup_answer": 1,
+    "forecast_followup_call": 3,
+    "timer_start_call": 1,
+    "temperature_weather_call": 1
+   },
+   "acceptance_rate": 0.2979,
+   "acceptance_mean_len": 3.534,
+   "restore_ckpt": 0,
+   "ms_per_tok": 5.07,
+   "peak_used_mb": 6129,
+   "baseline_used_mb": 5926,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1362020,
+   "files": [
+    "ha_Y-pair-nm6b-r1.json",
+    "ha_Y-pair-nm6b-r2.json",
+    "ha_Y-pair-nm6b-r3.json",
+    "ha_Y-pair-nm6b-r4.json",
+    "ha_Y-pair-nm6b-r5.json"
+   ],
+   "mem_file": "mem_Y-pair-nm6b.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-A1": {
+   "reps": 2,
+   "tok_s_vals": [
+    100.5,
+    110.8
+   ],
+   "mean_tok_s": 105.65,
+   "std_tok_s": 7.28,
+   "total_s_vals": [
+    32.8,
+    30.8
+   ],
+   "mean_total_s": 31.8,
+   "ttft_s_mean": 0.287,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "meaning_of_life_call": 1
+   },
+   "acceptance_rate": 0.2569,
+   "acceptance_mean_len": 3.118,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.363,
+   "peak_used_mb": 5829,
+   "baseline_used_mb": 5655,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1674152,
+   "files": [
+    "ha_Y-s1-A1-r1.json",
+    "ha_Y-s1-A1-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-A1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-A2": {
+   "reps": 2,
+   "tok_s_vals": [
+    102.9,
+    109.3
+   ],
+   "mean_tok_s": 106.1,
+   "std_tok_s": 4.53,
+   "total_s_vals": [
+    32.7,
+    29.2
+   ],
+   "mean_total_s": 30.95,
+   "ttft_s_mean": 0.286,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 1,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.2717,
+   "acceptance_mean_len": 3.16,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.232,
+   "peak_used_mb": 5926,
+   "baseline_used_mb": 5813,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1581980,
+   "files": [
+    "ha_Y-s1-A2-r1.json",
+    "ha_Y-s1-A2-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-A2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n10": {
+   "reps": 2,
+   "tok_s_vals": [
+    82.3,
+    105.1
+   ],
+   "mean_tok_s": 93.7,
+   "std_tok_s": 16.12,
+   "total_s_vals": [
+    42.3,
+    29.4
+   ],
+   "mean_total_s": 35.85,
+   "ttft_s_mean": 0.288,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.1994,
+   "acceptance_mean_len": 3.281,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.937,
+   "peak_used_mb": 5917,
+   "baseline_used_mb": 5793,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1583568,
+   "files": [
+    "ha_Y-s1-n10-r1.json",
+    "ha_Y-s1-n10-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n10.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 10 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n11": {
+   "reps": 2,
+   "tok_s_vals": [
+    86.3,
+    108.9
+   ],
+   "mean_tok_s": 97.6,
+   "std_tok_s": 15.98,
+   "total_s_vals": [
+    41.2,
+    32.4
+   ],
+   "mean_total_s": 36.8,
+   "ttft_s_mean": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.1877,
+   "acceptance_mean_len": 3.367,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.983,
+   "peak_used_mb": 5922,
+   "baseline_used_mb": 5763,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1574136,
+   "files": [
+    "ha_Y-s1-n11-r1.json",
+    "ha_Y-s1-n11-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n11.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 11 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n12": {
+   "reps": 2,
+   "tok_s_vals": [
+    85.9,
+    103.2
+   ],
+   "mean_tok_s": 94.55,
+   "std_tok_s": 12.23,
+   "total_s_vals": [
+    40.2,
+    30.7
+   ],
+   "mean_total_s": 35.45,
+   "ttft_s_mean": 0.286,
+   "accuracy": "23/26 (88.5%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.1792,
+   "acceptance_mean_len": 3.414,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.88,
+   "peak_used_mb": 5923,
+   "baseline_used_mb": 5794,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1578192,
+   "files": [
+    "ha_Y-s1-n12-r1.json",
+    "ha_Y-s1-n12-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n12.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 12 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n5": {
+   "reps": 2,
+   "tok_s_vals": [
+    94.3,
+    95.6
+   ],
+   "mean_tok_s": 94.95,
+   "std_tok_s": 0.92,
+   "total_s_vals": [
+    34.6,
+    31.6
+   ],
+   "mean_total_s": 33.1,
+   "ttft_s_mean": 0.287,
+   "accuracy": "24/26 (92.3%)",
+   "fails": {
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.3476,
+   "acceptance_mean_len": 3.046,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.57,
+   "peak_used_mb": 5831,
+   "baseline_used_mb": 5649,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1591100,
+   "files": [
+    "ha_Y-s1-n5-r1.json",
+    "ha_Y-s1-n5-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n5.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 5 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n6": {
+   "reps": 2,
+   "tok_s_vals": [
+    96.4,
+    100.5
+   ],
+   "mean_tok_s": 98.45,
+   "std_tok_s": 2.9,
+   "total_s_vals": [
+    34.7,
+    30.4
+   ],
+   "mean_total_s": 32.55,
+   "ttft_s_mean": 0.286,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.3124,
+   "acceptance_mean_len": 3.219,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.498,
+   "peak_used_mb": 5847,
+   "baseline_used_mb": 5729,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1642120,
+   "files": [
+    "ha_Y-s1-n6-r1.json",
+    "ha_Y-s1-n6-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n8": {
+   "reps": 2,
+   "tok_s_vals": [
+    87.4,
+    99.2
+   ],
+   "mean_tok_s": 93.3,
+   "std_tok_s": 8.34,
+   "total_s_vals": [
+    40.2,
+    32.2
+   ],
+   "mean_total_s": 36.2,
+   "ttft_s_mean": 0.287,
+   "accuracy": "21/26 (80.8%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.243,
+   "acceptance_mean_len": 3.299,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.947,
+   "peak_used_mb": 5900,
+   "baseline_used_mb": 5749,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1587468,
+   "files": [
+    "ha_Y-s1-n8-r1.json",
+    "ha_Y-s1-n8-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n8.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-n9": {
+   "reps": 2,
+   "tok_s_vals": [
+    89.1,
+    95.1
+   ],
+   "mean_tok_s": 92.1,
+   "std_tok_s": 4.24,
+   "total_s_vals": [
+    35.9,
+    31.2
+   ],
+   "mean_total_s": 33.55,
+   "ttft_s_mean": 0.285,
+   "accuracy": "22/26 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "acceptance_rate": 0.2324,
+   "acceptance_mean_len": 3.333,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.684,
+   "peak_used_mb": 5918,
+   "baseline_used_mb": 5757,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1576948,
+   "files": [
+    "ha_Y-s1-n9-r1.json",
+    "ha_Y-s1-n9-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-n9.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 9 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s1-ng6": {
+   "reps": 2,
+   "tok_s_vals": [
+    100.1,
+    113.6
+   ],
+   "mean_tok_s": 106.85,
+   "std_tok_s": 9.55,
+   "total_s_vals": [
+    35.4,
+    28.3
+   ],
+   "mean_total_s": 31.85,
+   "ttft_s_mean": 0.286,
+   "accuracy": "25/26 (96.2%)",
+   "fails": {
+    "temperature_weather_call": 1
+   },
+   "acceptance_rate": 0.2726,
+   "acceptance_mean_len": 3.214,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.354,
+   "peak_used_mb": 5941,
+   "baseline_used_mb": 5789,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1551972,
+   "files": [
+    "ha_Y-s1-ng6-r1.json",
+    "ha_Y-s1-ng6-r2.json"
+   ],
+   "mem_file": "mem_Y-s1-ng6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-base1": {
+   "reps": 3,
+   "tok_s_vals": [
+    98.0,
+    119.2,
+    130.7
+   ],
+   "mean_tok_s": 115.97,
+   "std_tok_s": 16.59,
+   "total_s_vals": [
+    34.2,
+    28.8,
+    26.5
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 3
+   },
+   "acceptance_rate": 0.2822,
+   "acceptance_mean_len": 3.316,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.477,
+   "peak_used_mb": 5904,
+   "baseline_used_mb": 5735,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1587872,
+   "files": [
+    "ha_Y-s2-base1-r1.json",
+    "ha_Y-s2-base1-r2.json",
+    "ha_Y-s2-base1-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-base2": {
+   "reps": 3,
+   "tok_s_vals": [
+    102.7,
+    122.3,
+    125.0
+   ],
+   "mean_tok_s": 116.67,
+   "std_tok_s": 12.17,
+   "total_s_vals": [
+    33.8,
+    26.0,
+    26.0
+   ],
+   "mean_total_s": 28.6,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "timer_start_call": 1
+   },
+   "acceptance_rate": 0.2999,
+   "acceptance_mean_len": 3.356,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.294,
+   "peak_used_mb": 5930,
+   "baseline_used_mb": 5788,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1559880,
+   "files": [
+    "ha_Y-s2-base2-r1.json",
+    "ha_Y-s2-base2-r2.json",
+    "ha_Y-s2-base2-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm4": {
+   "reps": 3,
+   "tok_s_vals": [
+    99.9,
+    103.9,
+    100.0
+   ],
+   "mean_tok_s": 101.27,
+   "std_tok_s": 2.28,
+   "total_s_vals": [
+    32.5,
+    30.0,
+    32.5
+   ],
+   "mean_total_s": 31.67,
+   "ttft_s_mean": 0.257,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 2
+   },
+   "acceptance_rate": 0.2513,
+   "acceptance_mean_len": 2.982,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.778,
+   "peak_used_mb": 5897,
+   "baseline_used_mb": 5743,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1590052,
+   "files": [
+    "ha_Y-s2-nm4-r1.json",
+    "ha_Y-s2-nm4-r2.json",
+    "ha_Y-s2-nm4-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm4.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 4",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm5a": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.2,
+    121.5,
+    111.9
+   ],
+   "mean_tok_s": 112.2,
+   "std_tok_s": 9.15,
+   "total_s_vals": [
+    33.2,
+    27.1,
+    29.2
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.257,
+   "accuracy": "37/39 (94.9%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "acceptance_rate": 0.2774,
+   "acceptance_mean_len": 3.232,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.491,
+   "peak_used_mb": 5958,
+   "baseline_used_mb": 5805,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1657000,
+   "files": [
+    "ha_Y-s2-nm5a-r1.json",
+    "ha_Y-s2-nm5a-r2.json",
+    "ha_Y-s2-nm5a-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm5a.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm5b": {
+   "reps": 3,
+   "tok_s_vals": [
+    104.5,
+    111.8,
+    101.9
+   ],
+   "mean_tok_s": 106.07,
+   "std_tok_s": 5.13,
+   "total_s_vals": [
+    31.7,
+    28.9,
+    30.6
+   ],
+   "mean_total_s": 30.4,
+   "ttft_s_mean": 0.256,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.2675,
+   "acceptance_mean_len": 3.097,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.595,
+   "peak_used_mb": 5872,
+   "baseline_used_mb": 5710,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1625104,
+   "files": [
+    "ha_Y-s2-nm5b-r1.json",
+    "ha_Y-s2-nm5b-r2.json",
+    "ha_Y-s2-nm5b-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm5b.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s2-nm6": {
+   "reps": 3,
+   "tok_s_vals": [
+    104.1,
+    111.1,
+    135.5
+   ],
+   "mean_tok_s": 116.9,
+   "std_tok_s": 16.48,
+   "total_s_vals": [
+    33.6,
+    29.7,
+    24.9
+   ],
+   "mean_total_s": 29.4,
+   "ttft_s_mean": 0.255,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1
+   },
+   "acceptance_rate": 0.2834,
+   "acceptance_mean_len": 3.338,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.432,
+   "peak_used_mb": 5926,
+   "baseline_used_mb": 5754,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1572116,
+   "files": [
+    "ha_Y-s2-nm6-r1.json",
+    "ha_Y-s2-nm6-r2.json",
+    "ha_Y-s2-nm6-r3.json"
+   ],
+   "mem_file": "mem_Y-s2-nm6.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-base1": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.8,
+    105.0,
+    113.8
+   ],
+   "mean_tok_s": 107.53,
+   "std_tok_s": 5.46,
+   "total_s_vals": [
+    32.9,
+    28.6,
+    28.0
+   ],
+   "mean_total_s": 29.83,
+   "ttft_s_mean": 0.258,
+   "accuracy": "35/39 (89.7%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.2709,
+   "acceptance_mean_len": 3.141,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.541,
+   "peak_used_mb": 5871,
+   "baseline_used_mb": 5719,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1629744,
+   "files": [
+    "ha_Y-s3-base1-r1.json",
+    "ha_Y-s3-base1-r2.json",
+    "ha_Y-s3-base1-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-base1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-base2": {
+   "reps": 3,
+   "tok_s_vals": [
+    99.7,
+    122.3,
+    122.7
+   ],
+   "mean_tok_s": 114.9,
+   "std_tok_s": 13.17,
+   "total_s_vals": [
+    34.5,
+    28.4,
+    26.3
+   ],
+   "mean_total_s": 29.73,
+   "ttft_s_mean": 0.257,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "temperature_weather_call": 3,
+    "forecast_followup_call": 2
+   },
+   "acceptance_rate": 0.2809,
+   "acceptance_mean_len": 3.276,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.461,
+   "peak_used_mb": 5929,
+   "baseline_used_mb": 5771,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1576456,
+   "files": [
+    "ha_Y-s3-base2-r1.json",
+    "ha_Y-s3-base2-r2.json",
+    "ha_Y-s3-base2-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-base2.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-nm7": {
+   "reps": 3,
+   "tok_s_vals": [
+    103.7,
+    122.1,
+    122.0
+   ],
+   "mean_tok_s": 115.93,
+   "std_tok_s": 10.59,
+   "total_s_vals": [
+    34.1,
+    27.6,
+    27.3
+   ],
+   "mean_total_s": 29.67,
+   "ttft_s_mean": 0.256,
+   "accuracy": "34/39 (87.2%)",
+   "fails": {
+    "forecast_followup_call": 2,
+    "forecast_followup_answer": 1,
+    "temperature_weather_call": 2
+   },
+   "acceptance_rate": 0.2859,
+   "acceptance_mean_len": 3.301,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.434,
+   "peak_used_mb": 5905,
+   "baseline_used_mb": 5738,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1600236,
+   "files": [
+    "ha_Y-s3-nm7-r1.json",
+    "ha_Y-s3-nm7-r2.json",
+    "ha_Y-s3-nm7-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-nm7.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-psplit0": {
+   "reps": 3,
+   "tok_s_vals": [
+    102.4,
+    126.4,
+    123.3
+   ],
+   "mean_tok_s": 117.37,
+   "std_tok_s": 13.05,
+   "total_s_vals": [
+    32.5,
+    27.0,
+    28.0
+   ],
+   "mean_total_s": 29.17,
+   "ttft_s_mean": 0.257,
+   "accuracy": "33/39 (84.6%)",
+   "fails": {
+    "temperature_weather_call": 2,
+    "forecast_followup_call": 1,
+    "forecast_followup_answer": 3
+   },
+   "acceptance_rate": 0.2908,
+   "acceptance_mean_len": 3.352,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.382,
+   "peak_used_mb": 5909,
+   "baseline_used_mb": 5760,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1580892,
+   "files": [
+    "ha_Y-s3-psplit0-r1.json",
+    "ha_Y-s3-psplit0-r2.json",
+    "ha_Y-s3-psplit0-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-psplit0.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-split 0.0",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  },
+  "Y-s3-psplit1": {
+   "reps": 3,
+   "tok_s_vals": [
+    100.5,
+    116.1,
+    125.0
+   ],
+   "mean_tok_s": 113.87,
+   "std_tok_s": 12.4,
+   "total_s_vals": [
+    34.9,
+    30.1,
+    27.8
+   ],
+   "mean_total_s": 30.93,
+   "ttft_s_mean": 0.257,
+   "accuracy": "36/39 (92.3%)",
+   "fails": {
+    "meaning_of_life_call": 1,
+    "temperature_weather_call": 1,
+    "forecast_followup_call": 1
+   },
+   "acceptance_rate": 0.2742,
+   "acceptance_mean_len": 3.25,
+   "restore_ckpt": 0,
+   "ms_per_tok": 4.592,
+   "peak_used_mb": 5925,
+   "baseline_used_mb": 5772,
+   "server_vmswap_kb": 0,
+   "mem_available_kb": 1579020,
+   "files": [
+    "ha_Y-s3-psplit1-r1.json",
+    "ha_Y-s3-psplit1-r2.json",
+    "ha_Y-s3-psplit1-r3.json"
+   ],
+   "mem_file": "mem_Y-s3-psplit1.json",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-split 1.0",
+   "binary": "/home/tweedge/hill/bin/llama-server-5patch (md5 6ca36ae2aa79da857e2d0e3af77e3431)"
+  }
+ },
+ "greedy": {
+  "Y-g-base1": {
+   "tok_s_mean": 102.53,
+   "weighted": 98.43,
+   "pred_n": 2590,
+   "total_s": 31.61,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.443,
+     "accept_ms": 0.041
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6340.156,
+     "accept_ms": 0.397
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.427,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-base1 rep1: tok_s_mean=102.53 weighted=98.43 pred_n=2590 total_s=31.61 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-base2": {
+   "tok_s_mean": 102.65,
+   "weighted": 98.55,
+   "pred_n": 2590,
+   "total_s": 31.55,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.352,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6315.817,
+     "accept_ms": 0.458
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.419,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-base2 rep1: tok_s_mean=102.65 weighted=98.55 pred_n=2590 total_s=31.55 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-df2only": {
+   "tok_s_mean": 99.12,
+   "weighted": 95.2,
+   "pred_n": 2605,
+   "total_s": 32.62,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "draft-dflash2": {
+     "calls": 940,
+     "call_draft": 940,
+     "gen_drafts": 940,
+     "acc_drafts": 548,
+     "gen_tokens": 6580,
+     "acc_tokens": 1651,
+     "mean_acc_len": 2.76,
+     "acc_rate_pos": "0.583, 0.390, 0.260, 0.203, 0.150, 0.101, 0.069",
+     "draft_ms": 6847.002,
+     "accept_ms": 0.467
+    }
+   },
+   "accept_rate": 0.2509,
+   "accepted": 1651,
+   "generated": 6580,
+   "mean_len": 2.916,
+   "ms_per_tok": 3.532,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-df2only rep1: tok_s_mean=99.12 weighted=95.20 pred_n=2605 total_s=32.62 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --spec-draft-n-min 0"
+  },
+  "Y-g-kvq4": {
+   "tok_s_mean": 97.56,
+   "weighted": 94.47,
+   "pred_n": 2590,
+   "total_s": 32.67,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 49,
+     "acc_drafts": 38,
+     "gen_tokens": 343,
+     "acc_tokens": 127,
+     "mean_acc_len": 3.59,
+     "acc_rate_pos": "0.776, 0.694, 0.388, 0.286, 0.184, 0.143, 0.122",
+     "draft_ms": 2.067,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 865,
+     "call_draft": 865,
+     "gen_drafts": 865,
+     "acc_drafts": 512,
+     "gen_tokens": 6055,
+     "acc_tokens": 1535,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.592, 0.403, 0.272, 0.201, 0.141, 0.094, 0.072",
+     "draft_ms": 7387.812,
+     "accept_ms": 0.47
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.934,
+   "ms_per_tok": 3.544,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-kvq4 rep1: tok_s_mean=97.56 weighted=94.47 pred_n=2590 total_s=32.67 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 -ctkd q4_0 -ctvd q4_0"
+  },
+  "Y-g-kvq8": {
+   "tok_s_mean": 99.73,
+   "weighted": 95.67,
+   "pred_n": 2590,
+   "total_s": 32.34,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 51,
+     "acc_drafts": 40,
+     "gen_tokens": 357,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.51,
+     "acc_rate_pos": "0.784, 0.686, 0.373, 0.275, 0.157, 0.137, 0.098",
+     "draft_ms": 2.184,
+     "accept_ms": 0.037
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 512,
+     "gen_tokens": 6048,
+     "acc_tokens": 1533,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.593, 0.396, 0.263, 0.205, 0.146, 0.101, 0.072",
+     "draft_ms": 7046.681,
+     "accept_ms": 0.438
+    }
+   },
+   "accept_rate": 0.2593,
+   "accepted": 1661,
+   "generated": 6405,
+   "mean_len": 2.963,
+   "ms_per_tok": 3.508,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-kvq8 rep1: tok_s_mean=99.73 weighted=95.67 pred_n=2590 total_s=32.34 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 -ctkd q8_0 -ctvd q8_0"
+  },
+  "Y-g-ngmax10": {
+   "tok_s_mean": 95.07,
+   "weighted": 92.66,
+   "pred_n": 2661,
+   "total_s": 33.98,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 41,
+     "acc_drafts": 41,
+     "gen_tokens": 410,
+     "acc_tokens": 185,
+     "mean_acc_len": 5.51,
+     "acc_rate_pos": "1.000, 0.878, 0.805, 0.488, 0.415, 0.293, 0.220, 0.171, 0.122, 0.122",
+     "draft_ms": 2.486,
+     "accept_ms": 0.045
+    },
+    "draft-dflash2": {
+     "calls": 874,
+     "call_draft": 874,
+     "gen_drafts": 874,
+     "acc_drafts": 531,
+     "gen_tokens": 6118,
+     "acc_tokens": 1548,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.608, 0.399, 0.265, 0.197, 0.136, 0.100, 0.066",
+     "draft_ms": 6415.342,
+     "accept_ms": 0.485
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1696,
+   "generated": 6528,
+   "mean_len": 3.022,
+   "ms_per_tok": 3.66,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax10 rep1: tok_s_mean=95.07 weighted=92.66 pred_n=2661 total_s=33.98 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 10 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-ngmax3": {
+   "tok_s_mean": 98.51,
+   "weighted": 95.34,
+   "pred_n": 2729,
+   "total_s": 33.91,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 974,
+     "call_draft": 974,
+     "gen_drafts": 79,
+     "acc_drafts": 63,
+     "gen_tokens": 237,
+     "acc_tokens": 159,
+     "mean_acc_len": 3.01,
+     "acc_rate_pos": "0.797, 0.722, 0.494",
+     "draft_ms": 2.575,
+     "accept_ms": 0.066
+    },
+    "draft-dflash2": {
+     "calls": 895,
+     "call_draft": 895,
+     "gen_drafts": 895,
+     "acc_drafts": 539,
+     "gen_tokens": 6265,
+     "acc_tokens": 1583,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.602, 0.397, 0.265, 0.196, 0.137, 0.102, 0.070",
+     "draft_ms": 6550.355,
+     "accept_ms": 0.473
+    }
+   },
+   "accept_rate": 0.2679,
+   "accepted": 1742,
+   "generated": 6502,
+   "mean_len": 2.919,
+   "ms_per_tok": 3.624,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax3 rep1: tok_s_mean=98.51 weighted=95.34 pred_n=2729 total_s=33.91 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 3 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-ngmax5": {
+   "tok_s_mean": 98.9,
+   "weighted": 95.31,
+   "pred_n": 2590,
+   "total_s": 32.45,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 916,
+     "call_draft": 916,
+     "gen_drafts": 52,
+     "acc_drafts": 41,
+     "gen_tokens": 260,
+     "acc_tokens": 126,
+     "mean_acc_len": 3.42,
+     "acc_rate_pos": "0.788, 0.692, 0.423, 0.346, 0.173",
+     "draft_ms": 2.429,
+     "accept_ms": 0.049
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6354.74,
+     "accept_ms": 0.421
+    }
+   },
+   "accept_rate": 0.2632,
+   "accepted": 1660,
+   "generated": 6308,
+   "mean_len": 2.957,
+   "ms_per_tok": 3.518,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax5 rep1: tok_s_mean=98.90 weighted=95.31 pred_n=2590 total_s=32.45 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-ngmax6": {
+   "tok_s_mean": 99.4,
+   "weighted": 95.8,
+   "pred_n": 2590,
+   "total_s": 32.33,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 300,
+     "acc_tokens": 127,
+     "mean_acc_len": 3.54,
+     "acc_rate_pos": "0.800, 0.700, 0.440, 0.300, 0.160, 0.140",
+     "draft_ms": 2.517,
+     "accept_ms": 0.043
+    },
+    "draft-dflash2": {
+     "calls": 865,
+     "call_draft": 865,
+     "gen_drafts": 865,
+     "acc_drafts": 517,
+     "gen_tokens": 6055,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.598, 0.394, 0.259, 0.203, 0.148, 0.101, 0.071",
+     "draft_ms": 6343.353,
+     "accept_ms": 0.444
+    }
+   },
+   "accept_rate": 0.2614,
+   "accepted": 1661,
+   "generated": 6355,
+   "mean_len": 2.962,
+   "ms_per_tok": 3.505,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax6 rep1: tok_s_mean=99.40 weighted=95.80 pred_n=2590 total_s=32.33 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-ngmax6nm7": {
+   "tok_s_mean": 99.9,
+   "weighted": 96.11,
+   "pred_n": 2590,
+   "total_s": 32.23,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 912,
+     "call_draft": 912,
+     "gen_drafts": 52,
+     "acc_drafts": 40,
+     "gen_tokens": 312,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.46,
+     "acc_rate_pos": "0.769, 0.596, 0.404, 0.288, 0.269, 0.135",
+     "draft_ms": 2.354,
+     "accept_ms": 0.049
+    },
+    "draft-dflash2": {
+     "calls": 860,
+     "call_draft": 860,
+     "gen_drafts": 860,
+     "acc_drafts": 515,
+     "gen_tokens": 6020,
+     "acc_tokens": 1536,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.599, 0.398, 0.262, 0.205, 0.149, 0.102, 0.072",
+     "draft_ms": 6307.832,
+     "accept_ms": 0.456
+    }
+   },
+   "accept_rate": 0.2628,
+   "accepted": 1664,
+   "generated": 6332,
+   "mean_len": 2.98,
+   "ms_per_tok": 3.494,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax6nm7 rep1: tok_s_mean=99.90 weighted=96.11 pred_n=2590 total_s=32.23 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 7"
+  },
+  "Y-g-ngmax8": {
+   "tok_s_mean": 94.23,
+   "weighted": 91.73,
+   "pred_n": 2674,
+   "total_s": 34.41,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 925,
+     "call_draft": 925,
+     "gen_drafts": 45,
+     "acc_drafts": 45,
+     "gen_tokens": 360,
+     "acc_tokens": 182,
+     "mean_acc_len": 5.04,
+     "acc_rate_pos": "1.000, 0.867, 0.756, 0.444, 0.378, 0.244, 0.200, 0.156",
+     "draft_ms": 2.458,
+     "accept_ms": 0.049
+    },
+    "draft-dflash2": {
+     "calls": 880,
+     "call_draft": 880,
+     "gen_drafts": 880,
+     "acc_drafts": 537,
+     "gen_tokens": 6160,
+     "acc_tokens": 1554,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.610, 0.395, 0.265, 0.198, 0.133, 0.099, 0.066",
+     "draft_ms": 6466.272,
+     "accept_ms": 0.473
+    }
+   },
+   "accept_rate": 0.2603,
+   "accepted": 1697,
+   "generated": 6520,
+   "mean_len": 3.003,
+   "ms_per_tok": 3.701,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmax8 rep1: tok_s_mean=94.23 weighted=91.73 pred_n=2674 total_s=34.41 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 8 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-ngmin0": {
+   "tok_s_mean": 102.39,
+   "weighted": 98.31,
+   "pred_n": 2590,
+   "total_s": 31.59,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 51,
+     "acc_drafts": 40,
+     "gen_tokens": 351,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.51,
+     "acc_rate_pos": "0.784, 0.686, 0.373, 0.275, 0.157, 0.137, 0.098",
+     "draft_ms": 2.029,
+     "accept_ms": 0.04
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 515,
+     "gen_tokens": 6048,
+     "acc_tokens": 1533,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.596, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6322.134,
+     "accept_ms": 0.431
+    }
+   },
+   "accept_rate": 0.2596,
+   "accepted": 1661,
+   "generated": 6399,
+   "mean_len": 2.962,
+   "ms_per_tok": 3.427,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmin0 rep1: tok_s_mean=102.39 weighted=98.31 pred_n=2590 total_s=31.59 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 0"
+  },
+  "Y-g-ngmin16": {
+   "tok_s_mean": 102.47,
+   "weighted": 98.42,
+   "pred_n": 2590,
+   "total_s": 31.56,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.146,
+     "accept_ms": 0.04
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6310.812,
+     "accept_ms": 0.445
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.422,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmin16 rep1: tok_s_mean=102.47 weighted=98.42 pred_n=2590 total_s=31.56 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 16"
+  },
+  "Y-g-ngmin4": {
+   "tok_s_mean": 102.27,
+   "weighted": 98.2,
+   "pred_n": 2590,
+   "total_s": 31.63,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.06,
+     "accept_ms": 0.042
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6324.394,
+     "accept_ms": 0.407
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.429,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmin4 rep1: tok_s_mean=102.27 weighted=98.20 pred_n=2590 total_s=31.63 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 4"
+  },
+  "Y-g-ngmin64": {
+   "tok_s_mean": 102.39,
+   "weighted": 98.29,
+   "pred_n": 2590,
+   "total_s": 31.61,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.069,
+     "accept_ms": 0.041
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6337.086,
+     "accept_ms": 0.453
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.426,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngmin64 rep1: tok_s_mean=102.39 weighted=98.29 pred_n=2590 total_s=31.61 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 64"
+  },
+  "Y-g-ngonly": {
+   "tok_s_mean": 64.36,
+   "weighted": 64.66,
+   "pred_n": 2715,
+   "total_s": 47.0,
+   "ttft_mean": 0.357,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 2486,
+     "call_draft": 2486,
+     "gen_drafts": 56,
+     "acc_drafts": 56,
+     "gen_tokens": 392,
+     "acc_tokens": 216,
+     "mean_acc_len": 4.86,
+     "acc_rate_pos": "1.000, 0.839, 0.732, 0.464, 0.393, 0.250, 0.179",
+     "draft_ms": 4.188,
+     "accept_ms": 0.071
+    }
+   },
+   "accept_rate": 0.4286,
+   "accepted": 168,
+   "generated": 392,
+   "mean_len": 4.049,
+   "ms_per_tok": 5.054,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-ngonly rep1: tok_s_mean=64.36 weighted=64.66 pred_n=2715 total_s=47.00 ttft_mean=0.357",
+   "extra_args": "--spec-type ngram-mod --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g-nm10": {
+   "tok_s_mean": 101.24,
+   "weighted": 97.14,
+   "pred_n": 2599,
+   "total_s": 32.01,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 924,
+     "call_draft": 924,
+     "gen_drafts": 28,
+     "acc_drafts": 23,
+     "gen_tokens": 196,
+     "acc_tokens": 68,
+     "mean_acc_len": 3.43,
+     "acc_rate_pos": "0.821, 0.679, 0.321, 0.214, 0.143, 0.143, 0.107",
+     "draft_ms": 2.085,
+     "accept_ms": 0.023
+    },
+    "draft-dflash2": {
+     "calls": 896,
+     "call_draft": 896,
+     "gen_drafts": 896,
+     "acc_drafts": 528,
+     "gen_tokens": 6272,
+     "acc_tokens": 1593,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.589, 0.393, 0.263, 0.206, 0.152, 0.103, 0.071",
+     "draft_ms": 6569.683,
+     "accept_ms": 0.446
+    }
+   },
+   "accept_rate": 0.2568,
+   "accepted": 1661,
+   "generated": 6468,
+   "mean_len": 2.95,
+   "ms_per_tok": 3.467,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm10 rep1: tok_s_mean=101.24 weighted=97.14 pred_n=2599 total_s=32.01 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 10"
+  },
+  "Y-g-nm11": {
+   "tok_s_mean": 100.67,
+   "weighted": 96.72,
+   "pred_n": 2599,
+   "total_s": 32.1,
+   "ttft_mean": 0.373,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 929,
+     "call_draft": 929,
+     "gen_drafts": 28,
+     "acc_drafts": 21,
+     "gen_tokens": 196,
+     "acc_tokens": 63,
+     "mean_acc_len": 3.25,
+     "acc_rate_pos": "0.750, 0.464, 0.321, 0.179, 0.179, 0.179, 0.179",
+     "draft_ms": 2.436,
+     "accept_ms": 0.025
+    },
+    "draft-dflash2": {
+     "calls": 901,
+     "call_draft": 901,
+     "gen_drafts": 901,
+     "acc_drafts": 528,
+     "gen_tokens": 6307,
+     "acc_tokens": 1593,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.586, 0.391, 0.262, 0.205, 0.151, 0.103, 0.070",
+     "draft_ms": 6581.152,
+     "accept_ms": 0.429
+    }
+   },
+   "accept_rate": 0.2547,
+   "accepted": 1656,
+   "generated": 6503,
+   "mean_len": 2.932,
+   "ms_per_tok": 3.478,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm11 rep1: tok_s_mean=100.67 weighted=96.72 pred_n=2599 total_s=32.10 ttft_mean=0.373",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 11"
+  },
+  "Y-g-nm12": {
+   "tok_s_mean": 99.42,
+   "weighted": 95.49,
+   "pred_n": 2605,
+   "total_s": 32.55,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 939,
+     "call_draft": 939,
+     "gen_drafts": 21,
+     "acc_drafts": 11,
+     "gen_tokens": 147,
+     "acc_tokens": 43,
+     "mean_acc_len": 3.05,
+     "acc_rate_pos": "0.524, 0.476, 0.286, 0.190, 0.190, 0.190, 0.190",
+     "draft_ms": 2.197,
+     "accept_ms": 0.017
+    },
+    "draft-dflash2": {
+     "calls": 918,
+     "call_draft": 918,
+     "gen_drafts": 918,
+     "acc_drafts": 533,
+     "gen_tokens": 6426,
+     "acc_tokens": 1609,
+     "mean_acc_len": 2.75,
+     "acc_rate_pos": "0.581, 0.388, 0.259, 0.204, 0.150, 0.102, 0.069",
+     "draft_ms": 6743.057,
+     "accept_ms": 0.439
+    }
+   },
+   "accept_rate": 0.2513,
+   "accepted": 1652,
+   "generated": 6573,
+   "mean_len": 2.912,
+   "ms_per_tok": 3.523,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm12 rep1: tok_s_mean=99.42 weighted=95.49 pred_n=2605 total_s=32.55 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 12"
+  },
+  "Y-g-nm5": {
+   "tok_s_mean": 105.67,
+   "weighted": 101.62,
+   "pred_n": 2604,
+   "total_s": 30.9,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 891,
+     "call_draft": 891,
+     "gen_drafts": 72,
+     "acc_drafts": 52,
+     "gen_tokens": 504,
+     "acc_tokens": 194,
+     "mean_acc_len": 3.69,
+     "acc_rate_pos": "0.722, 0.556, 0.375, 0.319, 0.292, 0.236, 0.194",
+     "draft_ms": 2.382,
+     "accept_ms": 0.068
+    },
+    "draft-dflash2": {
+     "calls": 819,
+     "call_draft": 819,
+     "gen_drafts": 819,
+     "acc_drafts": 504,
+     "gen_tokens": 5733,
+     "acc_tokens": 1505,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.615, 0.413, 0.270, 0.210, 0.151, 0.105, 0.073",
+     "draft_ms": 6029.28,
+     "accept_ms": 0.409
+    }
+   },
+   "accept_rate": 0.2724,
+   "accepted": 1699,
+   "generated": 6237,
+   "mean_len": 3.047,
+   "ms_per_tok": 3.342,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm5 rep1: tok_s_mean=105.67 weighted=101.62 pred_n=2604 total_s=30.90 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g-nm6": {
+   "tok_s_mean": 104.21,
+   "weighted": 99.93,
+   "pred_n": 2604,
+   "total_s": 31.32,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 908,
+     "call_draft": 908,
+     "gen_drafts": 63,
+     "acc_drafts": 45,
+     "gen_tokens": 441,
+     "acc_tokens": 162,
+     "mean_acc_len": 3.57,
+     "acc_rate_pos": "0.714, 0.603, 0.365, 0.302, 0.270, 0.222, 0.095",
+     "draft_ms": 2.486,
+     "accept_ms": 0.048
+    },
+    "draft-dflash2": {
+     "calls": 845,
+     "call_draft": 845,
+     "gen_drafts": 845,
+     "acc_drafts": 510,
+     "gen_tokens": 5915,
+     "acc_tokens": 1520,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.604, 0.400, 0.265, 0.206, 0.149, 0.103, 0.072",
+     "draft_ms": 6183.891,
+     "accept_ms": 0.388
+    }
+   },
+   "accept_rate": 0.2646,
+   "accepted": 1682,
+   "generated": 6356,
+   "mean_len": 3.005,
+   "ms_per_tok": 3.389,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm6 rep1: tok_s_mean=104.21 weighted=99.93 pred_n=2604 total_s=31.32 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6"
+  },
+  "Y-g-nm7": {
+   "tok_s_mean": 103.31,
+   "weighted": 98.92,
+   "pred_n": 2590,
+   "total_s": 31.43,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 911,
+     "call_draft": 911,
+     "gen_drafts": 51,
+     "acc_drafts": 38,
+     "gen_tokens": 357,
+     "acc_tokens": 129,
+     "mean_acc_len": 3.53,
+     "acc_rate_pos": "0.745, 0.608, 0.373, 0.294, 0.255, 0.137, 0.118",
+     "draft_ms": 2.147,
+     "accept_ms": 0.042
+    },
+    "draft-dflash2": {
+     "calls": 860,
+     "call_draft": 860,
+     "gen_drafts": 860,
+     "acc_drafts": 515,
+     "gen_tokens": 6020,
+     "acc_tokens": 1536,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.599, 0.398, 0.262, 0.205, 0.149, 0.102, 0.072",
+     "draft_ms": 6267.612,
+     "accept_ms": 0.444
+    }
+   },
+   "accept_rate": 0.2611,
+   "accepted": 1665,
+   "generated": 6377,
+   "mean_len": 2.982,
+   "ms_per_tok": 3.407,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm7 rep1: tok_s_mean=103.31 weighted=98.92 pred_n=2590 total_s=31.43 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7"
+  },
+  "Y-g-nm9": {
+   "tok_s_mean": 102.04,
+   "weighted": 97.97,
+   "pred_n": 2599,
+   "total_s": 31.8,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 916,
+     "call_draft": 916,
+     "gen_drafts": 32,
+     "acc_drafts": 24,
+     "gen_tokens": 224,
+     "acc_tokens": 80,
+     "mean_acc_len": 3.5,
+     "acc_rate_pos": "0.750, 0.625, 0.438, 0.219, 0.188, 0.156, 0.125",
+     "draft_ms": 1.953,
+     "accept_ms": 0.027
+    },
+    "draft-dflash2": {
+     "calls": 884,
+     "call_draft": 884,
+     "gen_drafts": 884,
+     "acc_drafts": 525,
+     "gen_tokens": 6188,
+     "acc_tokens": 1589,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.594, 0.397, 0.266, 0.209, 0.154, 0.105, 0.072",
+     "draft_ms": 6464.732,
+     "accept_ms": 0.463
+    }
+   },
+   "accept_rate": 0.2603,
+   "accepted": 1669,
+   "generated": 6412,
+   "mean_len": 2.975,
+   "ms_per_tok": 3.443,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nm9 rep1: tok_s_mean=102.04 weighted=97.97 pred_n=2599 total_s=31.80 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 9"
+  },
+  "Y-g-nobackend": {
+   "tok_s_mean": 102.31,
+   "weighted": 98.21,
+   "pred_n": 2590,
+   "total_s": 31.65,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.411,
+     "accept_ms": 0.045
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6327.503,
+     "accept_ms": 0.434
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.43,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-nobackend rep1: tok_s_mean=102.31 weighted=98.21 pred_n=2590 total_s=31.65 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --no-spec-draft-backend-sampling"
+  },
+  "Y-g-pmin02": {
+   "tok_s_mean": 102.43,
+   "weighted": 98.37,
+   "pred_n": 2590,
+   "total_s": 31.6,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.171,
+     "accept_ms": 0.04
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6329.412,
+     "accept_ms": 0.419
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.425,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-pmin02 rep1: tok_s_mean=102.43 weighted=98.37 pred_n=2590 total_s=31.60 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.02"
+  },
+  "Y-g-pmin05": {
+   "tok_s_mean": 102.34,
+   "weighted": 98.28,
+   "pred_n": 2590,
+   "total_s": 31.63,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.117,
+     "accept_ms": 0.05
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6321.301,
+     "accept_ms": 0.432
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.428,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-pmin05 rep1: tok_s_mean=102.34 weighted=98.28 pred_n=2590 total_s=31.63 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.05"
+  },
+  "Y-g-pmin10": {
+   "tok_s_mean": 102.41,
+   "weighted": 98.28,
+   "pred_n": 2590,
+   "total_s": 31.62,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.095,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6335.219,
+     "accept_ms": 0.445
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.427,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-pmin10 rep1: tok_s_mean=102.41 weighted=98.28 pred_n=2590 total_s=31.62 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.1"
+  },
+  "Y-g-prob": {
+   "tok_s_mean": 102.09,
+   "weighted": 98.02,
+   "pred_n": 2590,
+   "total_s": 31.72,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.283,
+     "accept_ms": 0.043
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6369.299,
+     "accept_ms": 0.468
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.435,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g-prob rep1: tok_s_mean=102.09 weighted=98.02 pred_n=2590 total_s=31.72 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-sampling probabilistic"
+  },
+  "Y-g2-base1": {
+   "tok_s_mean": 102.19,
+   "weighted": 98.13,
+   "pred_n": 2590,
+   "total_s": 31.73,
+   "ttft_mean": 0.379,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.369,
+     "accept_ms": 0.045
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6378.416,
+     "accept_ms": 0.412
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.436,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-base1 rep1: tok_s_mean=102.19 weighted=98.13 pred_n=2590 total_s=31.73 ttft_mean=0.379",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g2-base2": {
+   "tok_s_mean": 102.45,
+   "weighted": 98.38,
+   "pred_n": 2590,
+   "total_s": 31.59,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.396,
+     "accept_ms": 0.032
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6321.453,
+     "accept_ms": 0.432
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.424,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-base2 rep1: tok_s_mean=102.45 weighted=98.38 pred_n=2590 total_s=31.59 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g2-base3": {
+   "tok_s_mean": 102.37,
+   "weighted": 98.27,
+   "pred_n": 2590,
+   "total_s": 31.62,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.439,
+     "accept_ms": 0.034
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6336.363,
+     "accept_ms": 0.413
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.428,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-base3 rep1: tok_s_mean=102.37 weighted=98.27 pred_n=2590 total_s=31.62 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g2-nm3": {
+   "tok_s_mean": 99.85,
+   "weighted": 96.71,
+   "pred_n": 2604,
+   "total_s": 32.2,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 953,
+     "call_draft": 953,
+     "gen_drafts": 121,
+     "acc_drafts": 68,
+     "gen_tokens": 847,
+     "acc_tokens": 214,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.562, 0.413, 0.240, 0.190, 0.174, 0.116, 0.074",
+     "draft_ms": 3.308,
+     "accept_ms": 5.891
+    },
+    "draft-dflash2": {
+     "calls": 832,
+     "call_draft": 832,
+     "gen_drafts": 832,
+     "acc_drafts": 489,
+     "gen_tokens": 5824,
+     "acc_tokens": 1423,
+     "mean_acc_len": 2.71,
+     "acc_rate_pos": "0.588, 0.389, 0.248, 0.189, 0.137, 0.095, 0.065",
+     "draft_ms": 6096.588,
+     "accept_ms": 0.423
+    }
+   },
+   "accept_rate": 0.2454,
+   "accepted": 1637,
+   "generated": 6671,
+   "mean_len": 2.836,
+   "ms_per_tok": 3.485,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm3 rep1: tok_s_mean=99.85 weighted=96.71 pred_n=2604 total_s=32.20 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 3"
+  },
+  "Y-g2-nm4": {
+   "tok_s_mean": 104.1,
+   "weighted": 101.1,
+   "pred_n": 2604,
+   "total_s": 31.06,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 903,
+     "call_draft": 903,
+     "gen_drafts": 101,
+     "acc_drafts": 59,
+     "gen_tokens": 707,
+     "acc_tokens": 209,
+     "mean_acc_len": 3.07,
+     "acc_rate_pos": "0.584, 0.465, 0.277, 0.238, 0.218, 0.168, 0.119",
+     "draft_ms": 2.75,
+     "accept_ms": 3.012
+    },
+    "draft-dflash2": {
+     "calls": 802,
+     "call_draft": 802,
+     "gen_drafts": 802,
+     "acc_drafts": 496,
+     "gen_tokens": 5614,
+     "acc_tokens": 1478,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.618, 0.415, 0.272, 0.207, 0.152, 0.106, 0.072",
+     "draft_ms": 5915.245,
+     "accept_ms": 0.418
+    }
+   },
+   "accept_rate": 0.2669,
+   "accepted": 1687,
+   "generated": 6321,
+   "mean_len": 2.976,
+   "ms_per_tok": 3.359,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm4 rep1: tok_s_mean=104.10 weighted=101.10 pred_n=2604 total_s=31.06 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 4"
+  },
+  "Y-g2-nm5": {
+   "tok_s_mean": 105.85,
+   "weighted": 101.78,
+   "pred_n": 2604,
+   "total_s": 30.83,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 891,
+     "call_draft": 891,
+     "gen_drafts": 72,
+     "acc_drafts": 52,
+     "gen_tokens": 504,
+     "acc_tokens": 194,
+     "mean_acc_len": 3.69,
+     "acc_rate_pos": "0.722, 0.556, 0.375, 0.319, 0.292, 0.236, 0.194",
+     "draft_ms": 2.276,
+     "accept_ms": 0.056
+    },
+    "draft-dflash2": {
+     "calls": 819,
+     "call_draft": 819,
+     "gen_drafts": 819,
+     "acc_drafts": 504,
+     "gen_tokens": 5733,
+     "acc_tokens": 1505,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.615, 0.413, 0.270, 0.210, 0.151, 0.105, 0.073",
+     "draft_ms": 6027.211,
+     "accept_ms": 0.403
+    }
+   },
+   "accept_rate": 0.2724,
+   "accepted": 1699,
+   "generated": 6237,
+   "mean_len": 3.047,
+   "ms_per_tok": 3.336,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5 rep1: tok_s_mean=105.85 weighted=101.78 pred_n=2604 total_s=30.83 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nm5b": {
+   "tok_s_mean": 105.84,
+   "weighted": 101.82,
+   "pred_n": 2604,
+   "total_s": 30.83,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 891,
+     "call_draft": 891,
+     "gen_drafts": 72,
+     "acc_drafts": 52,
+     "gen_tokens": 504,
+     "acc_tokens": 194,
+     "mean_acc_len": 3.69,
+     "acc_rate_pos": "0.722, 0.556, 0.375, 0.319, 0.292, 0.236, 0.194",
+     "draft_ms": 2.346,
+     "accept_ms": 0.052
+    },
+    "draft-dflash2": {
+     "calls": 819,
+     "call_draft": 819,
+     "gen_drafts": 819,
+     "acc_drafts": 504,
+     "gen_tokens": 5733,
+     "acc_tokens": 1505,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.615, 0.413, 0.270, 0.210, 0.151, 0.105, 0.073",
+     "draft_ms": 6014.689,
+     "accept_ms": 0.387
+    }
+   },
+   "accept_rate": 0.2724,
+   "accepted": 1699,
+   "generated": 6237,
+   "mean_len": 3.047,
+   "ms_per_tok": 3.336,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5b rep1: tok_s_mean=105.84 weighted=101.82 pred_n=2604 total_s=30.83 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nm5k4v": {
+   "tok_s_mean": 99.43,
+   "weighted": 95.2,
+   "pred_n": 2611,
+   "total_s": 32.71,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-map-k4v": {
+     "calls": 946,
+     "call_draft": 946,
+     "gen_drafts": 25,
+     "acc_drafts": 18,
+     "gen_tokens": 170,
+     "acc_tokens": 52,
+     "mean_acc_len": 3.08,
+     "acc_rate_pos": "0.720, 0.480, 0.280, 0.240, 0.160, 0.120, 0.080",
+     "draft_ms": 2.796,
+     "accept_ms": 0.027
+    },
+    "draft-dflash2": {
+     "calls": 921,
+     "call_draft": 921,
+     "gen_drafts": 921,
+     "acc_drafts": 535,
+     "gen_tokens": 6447,
+     "acc_tokens": 1599,
+     "mean_acc_len": 2.74,
+     "acc_rate_pos": "0.581, 0.383, 0.254, 0.201, 0.148, 0.101, 0.068",
+     "draft_ms": 6738.587,
+     "accept_ms": 0.455
+    }
+   },
+   "accept_rate": 0.2495,
+   "accepted": 1651,
+   "generated": 6617,
+   "mean_len": 2.911,
+   "ms_per_tok": 3.539,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5k4v rep1: tok_s_mean=99.43 weighted=95.20 pred_n=2611 total_s=32.71 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-map-k4v --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-map-k4v-size-n 5 --spec-ngram-map-k4v-size-m 7 --spec-ngram-map-k4v-min-hits 1"
+  },
+  "Y-g2-nm5mapk": {
+   "tok_s_mean": 99.47,
+   "weighted": 95.26,
+   "pred_n": 2611,
+   "total_s": 32.67,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-map-k": {
+     "calls": 946,
+     "call_draft": 946,
+     "gen_drafts": 25,
+     "acc_drafts": 18,
+     "gen_tokens": 170,
+     "acc_tokens": 52,
+     "mean_acc_len": 3.08,
+     "acc_rate_pos": "0.720, 0.480, 0.280, 0.240, 0.160, 0.120, 0.080",
+     "draft_ms": 2.974,
+     "accept_ms": 0.027
+    },
+    "draft-dflash2": {
+     "calls": 921,
+     "call_draft": 921,
+     "gen_drafts": 921,
+     "acc_drafts": 535,
+     "gen_tokens": 6447,
+     "acc_tokens": 1599,
+     "mean_acc_len": 2.74,
+     "acc_rate_pos": "0.581, 0.383, 0.254, 0.201, 0.148, 0.101, 0.068",
+     "draft_ms": 6715.771,
+     "accept_ms": 0.432
+    }
+   },
+   "accept_rate": 0.2495,
+   "accepted": 1651,
+   "generated": 6617,
+   "mean_len": 2.911,
+   "ms_per_tok": 3.536,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5mapk rep1: tok_s_mean=99.47 weighted=95.26 pred_n=2611 total_s=32.67 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-map-k --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-map-k-size-n 5 --spec-ngram-map-k-size-m 7 --spec-ngram-map-k-min-hits 1"
+  },
+  "Y-g2-nm5modmapk": {
+   "tok_s_mean": 105.35,
+   "weighted": 101.32,
+   "pred_n": 2604,
+   "total_s": 30.96,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-map-k": {
+     "calls": 892,
+     "call_draft": 892,
+     "gen_drafts": 19,
+     "acc_drafts": 14,
+     "gen_tokens": 128,
+     "acc_tokens": 43,
+     "mean_acc_len": 3.26,
+     "acc_rate_pos": "0.737, 0.526, 0.316, 0.263, 0.158, 0.158, 0.105",
+     "draft_ms": 2.325,
+     "accept_ms": 0.022
+    },
+    "ngram-mod": {
+     "calls": 873,
+     "call_draft": 873,
+     "gen_drafts": 55,
+     "acc_drafts": 40,
+     "gen_tokens": 385,
+     "acc_tokens": 152,
+     "mean_acc_len": 3.76,
+     "acc_rate_pos": "0.727, 0.582, 0.364, 0.309, 0.309, 0.255, 0.218",
+     "draft_ms": 2.089,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 503,
+     "gen_tokens": 5726,
+     "acc_tokens": 1503,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.615, 0.412, 0.270, 0.210, 0.152, 0.105, 0.073",
+     "draft_ms": 6042.305,
+     "accept_ms": 0.458
+    }
+   },
+   "accept_rate": 0.2722,
+   "accepted": 1698,
+   "generated": 6239,
+   "mean_len": 3.042,
+   "ms_per_tok": 3.35,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5modmapk rep1: tok_s_mean=105.35 weighted=101.32 pred_n=2604 total_s=30.96 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod,ngram-map-k --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5 --spec-ngram-map-k-size-n 6 --spec-ngram-map-k-size-m 7 --spec-ngram-map-k-min-hits 1"
+  },
+  "Y-g2-nm5ng5": {
+   "tok_s_mean": 100.21,
+   "weighted": 96.56,
+   "pred_n": 2590,
+   "total_s": 32.07,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 902,
+     "call_draft": 902,
+     "gen_drafts": 84,
+     "acc_drafts": 63,
+     "gen_tokens": 420,
+     "acc_tokens": 185,
+     "mean_acc_len": 3.2,
+     "acc_rate_pos": "0.750, 0.524, 0.357, 0.310, 0.262",
+     "draft_ms": 2.393,
+     "accept_ms": 0.075
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 502,
+     "gen_tokens": 5726,
+     "acc_tokens": 1489,
+     "mean_acc_len": 2.82,
+     "acc_rate_pos": "0.614, 0.408, 0.267, 0.209, 0.149, 0.101, 0.072",
+     "draft_ms": 6042.469,
+     "accept_ms": 0.427
+    }
+   },
+   "accept_rate": 0.2724,
+   "accepted": 1674,
+   "generated": 6146,
+   "mean_len": 2.998,
+   "ms_per_tok": 3.477,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5ng5 rep1: tok_s_mean=100.21 weighted=96.56 pred_n=2590 total_s=32.07 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 5 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nm5ng6": {
+   "tok_s_mean": 100.72,
+   "weighted": 97.32,
+   "pred_n": 2604,
+   "total_s": 32.03,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 902,
+     "call_draft": 902,
+     "gen_drafts": 83,
+     "acc_drafts": 54,
+     "gen_tokens": 498,
+     "acc_tokens": 187,
+     "mean_acc_len": 3.25,
+     "acc_rate_pos": "0.651, 0.506, 0.361, 0.277, 0.253, 0.205",
+     "draft_ms": 2.401,
+     "accept_ms": 0.085
+    },
+    "draft-dflash2": {
+     "calls": 819,
+     "call_draft": 819,
+     "gen_drafts": 819,
+     "acc_drafts": 503,
+     "gen_tokens": 5733,
+     "acc_tokens": 1501,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.614, 0.411, 0.270, 0.210, 0.150, 0.104, 0.073",
+     "draft_ms": 6021.999,
+     "accept_ms": 0.394
+    }
+   },
+   "accept_rate": 0.2709,
+   "accepted": 1688,
+   "generated": 6231,
+   "mean_len": 3.011,
+   "ms_per_tok": 3.466,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5ng6 rep1: tok_s_mean=100.72 weighted=97.32 pred_n=2604 total_s=32.03 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 6 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nm5ng8": {
+   "tok_s_mean": 94.29,
+   "weighted": 91.95,
+   "pred_n": 2768,
+   "total_s": 35.37,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 934,
+     "call_draft": 934,
+     "gen_drafts": 62,
+     "acc_drafts": 62,
+     "gen_tokens": 496,
+     "acc_tokens": 279,
+     "mean_acc_len": 5.5,
+     "acc_rate_pos": "1.000, 0.903, 0.677, 0.468, 0.419, 0.387, 0.339, 0.306",
+     "draft_ms": 2.662,
+     "accept_ms": 0.077
+    },
+    "draft-dflash2": {
+     "calls": 872,
+     "call_draft": 872,
+     "gen_drafts": 872,
+     "acc_drafts": 533,
+     "gen_tokens": 6104,
+     "acc_tokens": 1543,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.611, 0.403, 0.263, 0.193, 0.135, 0.099, 0.067",
+     "draft_ms": 6410.003,
+     "accept_ms": 0.451
+    }
+   },
+   "accept_rate": 0.268,
+   "accepted": 1769,
+   "generated": 6600,
+   "mean_len": 3.055,
+   "ms_per_tok": 3.768,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5ng8 rep1: tok_s_mean=94.29 weighted=91.95 pred_n=2768 total_s=35.37 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 8 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nm5simple": {
+   "tok_s_mean": 99.0,
+   "weighted": 94.94,
+   "pred_n": 2610,
+   "total_s": 32.72,
+   "ttft_mean": 0.373,
+   "impls_last": {
+    "ngram-simple": {
+     "calls": 950,
+     "call_draft": 950,
+     "gen_drafts": 27,
+     "acc_drafts": 19,
+     "gen_tokens": 189,
+     "acc_tokens": 62,
+     "mean_acc_len": 3.3,
+     "acc_rate_pos": "0.704, 0.444, 0.370, 0.296, 0.222, 0.148, 0.111",
+     "draft_ms": 13.466,
+     "accept_ms": 0.018
+    },
+    "draft-dflash2": {
+     "calls": 923,
+     "call_draft": 923,
+     "gen_drafts": 923,
+     "acc_drafts": 533,
+     "gen_tokens": 6461,
+     "acc_tokens": 1584,
+     "mean_acc_len": 2.72,
+     "acc_rate_pos": "0.577, 0.385, 0.252, 0.196, 0.144, 0.096, 0.065",
+     "draft_ms": 6732.946,
+     "accept_ms": 0.692
+    }
+   },
+   "accept_rate": 0.2475,
+   "accepted": 1646,
+   "generated": 6650,
+   "mean_len": 2.894,
+   "ms_per_tok": 3.541,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm5simple rep1: tok_s_mean=99.00 weighted=94.94 pred_n=2610 total_s=32.72 ttft_mean=0.373",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-simple --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-simple-size-n 5 --spec-ngram-simple-size-m 7 --spec-ngram-simple-min-hits 1"
+  },
+  "Y-g2-nm6": {
+   "tok_s_mean": 103.76,
+   "weighted": 99.48,
+   "pred_n": 2604,
+   "total_s": 31.45,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 908,
+     "call_draft": 908,
+     "gen_drafts": 63,
+     "acc_drafts": 45,
+     "gen_tokens": 441,
+     "acc_tokens": 162,
+     "mean_acc_len": 3.57,
+     "acc_rate_pos": "0.714, 0.603, 0.365, 0.302, 0.270, 0.222, 0.095",
+     "draft_ms": 2.395,
+     "accept_ms": 0.063
+    },
+    "draft-dflash2": {
+     "calls": 845,
+     "call_draft": 845,
+     "gen_drafts": 845,
+     "acc_drafts": 510,
+     "gen_tokens": 5915,
+     "acc_tokens": 1520,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.604, 0.400, 0.265, 0.206, 0.149, 0.103, 0.072",
+     "draft_ms": 6206.677,
+     "accept_ms": 0.478
+    }
+   },
+   "accept_rate": 0.2646,
+   "accepted": 1682,
+   "generated": 6356,
+   "mean_len": 3.005,
+   "ms_per_tok": 3.403,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm6 rep1: tok_s_mean=103.76 weighted=99.48 pred_n=2604 total_s=31.45 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6"
+  },
+  "Y-g2-nm6mapk": {
+   "tok_s_mean": 99.08,
+   "weighted": 94.91,
+   "pred_n": 2611,
+   "total_s": 32.76,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-map-k": {
+     "calls": 945,
+     "call_draft": 945,
+     "gen_drafts": 21,
+     "acc_drafts": 15,
+     "gen_tokens": 142,
+     "acc_tokens": 45,
+     "mean_acc_len": 3.14,
+     "acc_rate_pos": "0.714, 0.524, 0.286, 0.238, 0.143, 0.143, 0.095",
+     "draft_ms": 2.297,
+     "accept_ms": 0.025
+    },
+    "draft-dflash2": {
+     "calls": 924,
+     "call_draft": 924,
+     "gen_drafts": 924,
+     "acc_drafts": 537,
+     "gen_tokens": 6468,
+     "acc_tokens": 1607,
+     "mean_acc_len": 2.74,
+     "acc_rate_pos": "0.581, 0.383, 0.255, 0.202, 0.148, 0.101, 0.068",
+     "draft_ms": 6798.986,
+     "accept_ms": 0.52
+    }
+   },
+   "accept_rate": 0.2499,
+   "accepted": 1652,
+   "generated": 6610,
+   "mean_len": 2.913,
+   "ms_per_tok": 3.545,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm6mapk rep1: tok_s_mean=99.08 weighted=94.91 pred_n=2611 total_s=32.76 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-map-k --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-map-k-size-n 6 --spec-ngram-map-k-size-m 7 --spec-ngram-map-k-min-hits 1"
+  },
+  "Y-g2-nm7": {
+   "tok_s_mean": 102.87,
+   "weighted": 98.53,
+   "pred_n": 2590,
+   "total_s": 31.57,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 911,
+     "call_draft": 911,
+     "gen_drafts": 51,
+     "acc_drafts": 38,
+     "gen_tokens": 357,
+     "acc_tokens": 129,
+     "mean_acc_len": 3.53,
+     "acc_rate_pos": "0.745, 0.608, 0.373, 0.294, 0.255, 0.137, 0.118",
+     "draft_ms": 2.433,
+     "accept_ms": 0.053
+    },
+    "draft-dflash2": {
+     "calls": 860,
+     "call_draft": 860,
+     "gen_drafts": 860,
+     "acc_drafts": 515,
+     "gen_tokens": 6020,
+     "acc_tokens": 1536,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.599, 0.398, 0.262, 0.205, 0.149, 0.102, 0.072",
+     "draft_ms": 6331.526,
+     "accept_ms": 0.499
+    }
+   },
+   "accept_rate": 0.2611,
+   "accepted": 1665,
+   "generated": 6377,
+   "mean_len": 2.982,
+   "ms_per_tok": 3.422,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nm7 rep1: tok_s_mean=102.87 weighted=98.53 pred_n=2590 total_s=31.57 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 7"
+  },
+  "Y-g2-nmax6": {
+   "tok_s_mean": 94.75,
+   "weighted": 93.27,
+   "pred_n": 2648,
+   "total_s": 33.65,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 894,
+     "call_draft": 894,
+     "gen_drafts": 80,
+     "acc_drafts": 80,
+     "gen_tokens": 560,
+     "acc_tokens": 286,
+     "mean_acc_len": 4.58,
+     "acc_rate_pos": "1.000, 0.750, 0.588, 0.375, 0.312, 0.300, 0.250",
+     "draft_ms": 2.605,
+     "accept_ms": 0.082
+    },
+    "draft-dflash2": {
+     "calls": 814,
+     "call_draft": 814,
+     "gen_drafts": 814,
+     "acc_drafts": 503,
+     "gen_tokens": 4884,
+     "acc_tokens": 1458,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.618, 0.419, 0.287, 0.214, 0.147, 0.106",
+     "draft_ms": 5913.875,
+     "accept_ms": 0.44
+    }
+   },
+   "accept_rate": 0.3088,
+   "accepted": 1681,
+   "generated": 5444,
+   "mean_len": 3.014,
+   "ms_per_tok": 3.628,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nmax6 rep1: tok_s_mean=94.75 weighted=93.27 pred_n=2648 total_s=33.65 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 6 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g2-nmax8": {
+   "tok_s_mean": 88.59,
+   "weighted": 85.9,
+   "pred_n": 2790,
+   "total_s": 37.75,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 940,
+     "call_draft": 940,
+     "gen_drafts": 81,
+     "acc_drafts": 61,
+     "gen_tokens": 567,
+     "acc_tokens": 244,
+     "mean_acc_len": 4.01,
+     "acc_rate_pos": "0.753, 0.654, 0.432, 0.333, 0.321, 0.284, 0.235",
+     "draft_ms": 2.627,
+     "accept_ms": 0.082
+    },
+    "draft-dflash2": {
+     "calls": 859,
+     "call_draft": 859,
+     "gen_drafts": 859,
+     "acc_drafts": 536,
+     "gen_tokens": 6872,
+     "acc_tokens": 1592,
+     "mean_acc_len": 2.85,
+     "acc_rate_pos": "0.624, 0.412, 0.274, 0.200, 0.134, 0.098, 0.070, 0.042",
+     "draft_ms": 6955.354,
+     "accept_ms": 0.531
+    }
+   },
+   "accept_rate": 0.2468,
+   "accepted": 1836,
+   "generated": 7439,
+   "mean_len": 3.064,
+   "ms_per_tok": 4.015,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g2-nmax8 rep1: tok_s_mean=88.59 weighted=85.90 pred_n=2790 total_s=37.75 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 8 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5"
+  },
+  "Y-g3-base1": {
+   "tok_s_mean": 102.44,
+   "weighted": 98.39,
+   "pred_n": 2590,
+   "total_s": 31.66,
+   "ttft_mean": 0.381,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.568,
+     "accept_ms": 0.041
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6334.55,
+     "accept_ms": 0.46
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.431,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-base1 rep1: tok_s_mean=102.44 weighted=98.39 pred_n=2590 total_s=31.66 ttft_mean=0.381",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g3-base2": {
+   "tok_s_mean": 102.22,
+   "weighted": 98.18,
+   "pred_n": 2590,
+   "total_s": 31.65,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.437,
+     "accept_ms": 0.037
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6352.155,
+     "accept_ms": 0.424
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.431,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-base2 rep1: tok_s_mean=102.22 weighted=98.18 pred_n=2590 total_s=31.65 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g3-dpoll1": {
+   "tok_s_mean": 102.06,
+   "weighted": 98.02,
+   "pred_n": 2590,
+   "total_s": 31.69,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.507,
+     "accept_ms": 0.042
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6357.573,
+     "accept_ms": 0.451
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.435,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-dpoll1 rep1: tok_s_mean=102.06 weighted=98.02 pred_n=2590 total_s=31.69 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-poll 1"
+  },
+  "Y-g3-dprio2": {
+   "tok_s_mean": 102.33,
+   "weighted": 98.27,
+   "pred_n": 2590,
+   "total_s": 31.61,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.297,
+     "accept_ms": 0.05
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6332.902,
+     "accept_ms": 0.435
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.426,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-dprio2 rep1: tok_s_mean=102.33 weighted=98.27 pred_n=2590 total_s=31.61 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-prio 2"
+  },
+  "Y-g3-nm6": {
+   "tok_s_mean": 104.04,
+   "weighted": 99.75,
+   "pred_n": 2604,
+   "total_s": 31.39,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 908,
+     "call_draft": 908,
+     "gen_drafts": 63,
+     "acc_drafts": 45,
+     "gen_tokens": 441,
+     "acc_tokens": 162,
+     "mean_acc_len": 3.57,
+     "acc_rate_pos": "0.714, 0.603, 0.365, 0.302, 0.270, 0.222, 0.095",
+     "draft_ms": 2.394,
+     "accept_ms": 0.052
+    },
+    "draft-dflash2": {
+     "calls": 845,
+     "call_draft": 845,
+     "gen_drafts": 845,
+     "acc_drafts": 510,
+     "gen_tokens": 5915,
+     "acc_tokens": 1520,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.604, 0.400, 0.265, 0.206, 0.149, 0.103, 0.072",
+     "draft_ms": 6211.254,
+     "accept_ms": 0.465
+    }
+   },
+   "accept_rate": 0.2646,
+   "accepted": 1682,
+   "generated": 6356,
+   "mean_len": 3.005,
+   "ms_per_tok": 3.396,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-nm6 rep1: tok_s_mean=104.04 weighted=99.75 pred_n=2604 total_s=31.39 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6"
+  },
+  "Y-g3-pmin30": {
+   "tok_s_mean": 91.71,
+   "weighted": 88.22,
+   "pred_n": 2680,
+   "total_s": 35.66,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 956,
+     "call_draft": 956,
+     "gen_drafts": 49,
+     "acc_drafts": 42,
+     "gen_tokens": 343,
+     "acc_tokens": 135,
+     "mean_acc_len": 3.76,
+     "acc_rate_pos": "0.857, 0.714, 0.408, 0.306, 0.184, 0.163, 0.122",
+     "draft_ms": 2.792,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 907,
+     "call_draft": 907,
+     "gen_drafts": 863,
+     "acc_drafts": 544,
+     "gen_tokens": 5105,
+     "acc_tokens": 1575,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.630, 0.407, 0.269, 0.202, 0.143, 0.101, 0.074",
+     "draft_ms": 6675.795,
+     "accept_ms": 0.422
+    }
+   },
+   "accept_rate": 0.3139,
+   "accepted": 1710,
+   "generated": 5448,
+   "mean_len": 2.986,
+   "ms_per_tok": 3.835,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-pmin30 rep1: tok_s_mean=91.71 weighted=88.22 pred_n=2680 total_s=35.66 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.3"
+  },
+  "Y-g3-pmin50": {
+   "tok_s_mean": 82.04,
+   "weighted": 76.96,
+   "pred_n": 2708,
+   "total_s": 40.49,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 1092,
+     "call_draft": 1092,
+     "gen_drafts": 53,
+     "acc_drafts": 46,
+     "gen_tokens": 371,
+     "acc_tokens": 172,
+     "mean_acc_len": 4.25,
+     "acc_rate_pos": "0.868, 0.792, 0.509, 0.396, 0.264, 0.226, 0.189",
+     "draft_ms": 3.198,
+     "accept_ms": 0.054
+    },
+    "draft-dflash2": {
+     "calls": 1039,
+     "call_draft": 1039,
+     "gen_drafts": 798,
+     "acc_drafts": 546,
+     "gen_tokens": 2804,
+     "acc_tokens": 1430,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.684, 0.407, 0.263, 0.187, 0.115, 0.080, 0.055",
+     "draft_ms": 7630.533,
+     "accept_ms": 0.472
+    }
+   },
+   "accept_rate": 0.5046,
+   "accepted": 1602,
+   "generated": 3175,
+   "mean_len": 3.047,
+   "ms_per_tok": 4.347,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-pmin50 rep1: tok_s_mean=82.04 weighted=76.96 pred_n=2708 total_s=40.49 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.5"
+  },
+  "Y-g3-pmin70": {
+   "tok_s_mean": 75.61,
+   "weighted": 71.43,
+   "pred_n": 2801,
+   "total_s": 44.51,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 1273,
+     "call_draft": 1273,
+     "gen_drafts": 56,
+     "acc_drafts": 48,
+     "gen_tokens": 392,
+     "acc_tokens": 175,
+     "mean_acc_len": 4.12,
+     "acc_rate_pos": "0.857, 0.768, 0.518, 0.411, 0.232, 0.179, 0.161",
+     "draft_ms": 3.563,
+     "accept_ms": 0.055
+    },
+    "draft-dflash2": {
+     "calls": 1217,
+     "call_draft": 1217,
+     "gen_drafts": 713,
+     "acc_drafts": 564,
+     "gen_tokens": 1840,
+     "acc_tokens": 1339,
+     "mean_acc_len": 2.88,
+     "acc_rate_pos": "0.791, 0.432, 0.247, 0.170, 0.112, 0.073, 0.053",
+     "draft_ms": 8859.371,
+     "accept_ms": 0.419
+    }
+   },
+   "accept_rate": 0.6783,
+   "accepted": 1514,
+   "generated": 2232,
+   "mean_len": 3.088,
+   "ms_per_tok": 4.741,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-pmin70 rep1: tok_s_mean=75.61 weighted=71.43 pred_n=2801 total_s=44.51 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.7"
+  },
+  "Y-g3-pmin90": {
+   "tok_s_mean": 65.98,
+   "weighted": 63.01,
+   "pred_n": 2817,
+   "total_s": 49.97,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 1566,
+     "call_draft": 1566,
+     "gen_drafts": 54,
+     "acc_drafts": 44,
+     "gen_tokens": 378,
+     "acc_tokens": 147,
+     "mean_acc_len": 3.72,
+     "acc_rate_pos": "0.815, 0.704, 0.444, 0.333, 0.167, 0.148, 0.111",
+     "draft_ms": 3.941,
+     "accept_ms": 0.06
+    },
+    "draft-dflash2": {
+     "calls": 1512,
+     "call_draft": 1512,
+     "gen_drafts": 540,
+     "acc_drafts": 496,
+     "gen_tokens": 1213,
+     "acc_tokens": 1090,
+     "mean_acc_len": 3.02,
+     "acc_rate_pos": "0.919, 0.457, 0.261, 0.154, 0.107, 0.070, 0.050",
+     "draft_ms": 10935.83,
+     "accept_ms": 0.315
+    }
+   },
+   "accept_rate": 0.7775,
+   "accepted": 1237,
+   "generated": 1591,
+   "mean_len": 3.149,
+   "ms_per_tok": 5.319,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-pmin90 rep1: tok_s_mean=65.98 weighted=63.01 pred_n=2817 total_s=49.97 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.9"
+  },
+  "Y-g3-td1": {
+   "tok_s_mean": 102.25,
+   "weighted": 98.24,
+   "pred_n": 2590,
+   "total_s": 31.63,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.507,
+     "accept_ms": 0.042
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6353.543,
+     "accept_ms": 0.453
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.428,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-td1 rep1: tok_s_mean=102.25 weighted=98.24 pred_n=2590 total_s=31.63 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-threads 1"
+  },
+  "Y-g3-td2": {
+   "tok_s_mean": 102.23,
+   "weighted": 98.11,
+   "pred_n": 2590,
+   "total_s": 31.68,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.52,
+     "accept_ms": 0.038
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6342.252,
+     "accept_ms": 0.423
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.434,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-td2 rep1: tok_s_mean=102.23 weighted=98.11 pred_n=2590 total_s=31.68 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-threads 2"
+  },
+  "Y-g3-td3": {
+   "tok_s_mean": 102.28,
+   "weighted": 98.2,
+   "pred_n": 2590,
+   "total_s": 31.64,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.423,
+     "accept_ms": 0.036
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6354.613,
+     "accept_ms": 0.417
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.429,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-td3 rep1: tok_s_mean=102.28 weighted=98.20 pred_n=2590 total_s=31.64 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-threads 3"
+  },
+  "Y-g3-ub128": {
+   "tok_s_mean": 102.28,
+   "weighted": 97.9,
+   "pred_n": 2590,
+   "total_s": 31.73,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 917,
+     "call_draft": 917,
+     "gen_drafts": 48,
+     "acc_drafts": 38,
+     "gen_tokens": 336,
+     "acc_tokens": 116,
+     "mean_acc_len": 3.42,
+     "acc_rate_pos": "0.792, 0.667, 0.354, 0.250, 0.146, 0.125, 0.083",
+     "draft_ms": 2.509,
+     "accept_ms": 0.039
+    },
+    "draft-dflash2": {
+     "calls": 869,
+     "call_draft": 869,
+     "gen_drafts": 869,
+     "acc_drafts": 514,
+     "gen_tokens": 6083,
+     "acc_tokens": 1543,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.591, 0.392, 0.262, 0.206, 0.148, 0.102, 0.072",
+     "draft_ms": 6359.798,
+     "accept_ms": 0.423
+    }
+   },
+   "accept_rate": 0.2585,
+   "accepted": 1659,
+   "generated": 6419,
+   "mean_len": 2.964,
+   "ms_per_tok": 3.44,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-ub128 rep1: tok_s_mean=102.28 weighted=97.90 pred_n=2590 total_s=31.73 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-ubatch 128"
+  },
+  "Y-g3-ub16": {
+   "tok_s_mean": 102.12,
+   "weighted": 98.0,
+   "pred_n": 2590,
+   "total_s": 31.84,
+   "ttft_mean": 0.386,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 917,
+     "call_draft": 917,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.416,
+     "accept_ms": 0.049
+    },
+    "draft-dflash2": {
+     "calls": 867,
+     "call_draft": 867,
+     "gen_drafts": 867,
+     "acc_drafts": 516,
+     "gen_tokens": 6069,
+     "acc_tokens": 1531,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.595, 0.393, 0.262, 0.203, 0.145, 0.099, 0.068",
+     "draft_ms": 6341.907,
+     "accept_ms": 0.445
+    }
+   },
+   "accept_rate": 0.2585,
+   "accepted": 1659,
+   "generated": 6419,
+   "mean_len": 2.956,
+   "ms_per_tok": 3.453,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-ub16 rep1: tok_s_mean=102.12 weighted=98.00 pred_n=2590 total_s=31.84 ttft_mean=0.386",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-ubatch 16"
+  },
+  "Y-g3-ub32": {
+   "tok_s_mean": 101.91,
+   "weighted": 97.46,
+   "pred_n": 2590,
+   "total_s": 31.97,
+   "ttft_mean": 0.384,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 922,
+     "call_draft": 922,
+     "gen_drafts": 47,
+     "acc_drafts": 38,
+     "gen_tokens": 329,
+     "acc_tokens": 116,
+     "mean_acc_len": 3.47,
+     "acc_rate_pos": "0.809, 0.681, 0.362, 0.255, 0.149, 0.128, 0.085",
+     "draft_ms": 2.534,
+     "accept_ms": 0.04
+    },
+    "draft-dflash2": {
+     "calls": 875,
+     "call_draft": 875,
+     "gen_drafts": 875,
+     "acc_drafts": 519,
+     "gen_tokens": 6125,
+     "acc_tokens": 1538,
+     "mean_acc_len": 2.76,
+     "acc_rate_pos": "0.593, 0.391, 0.256, 0.200, 0.145, 0.101, 0.072",
+     "draft_ms": 6388.539,
+     "accept_ms": 0.484
+    }
+   },
+   "accept_rate": 0.2563,
+   "accepted": 1654,
+   "generated": 6454,
+   "mean_len": 2.954,
+   "ms_per_tok": 3.467,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g3-ub32 rep1: tok_s_mean=101.91 weighted=97.46 pred_n=2590 total_s=31.97 ttft_mean=0.384",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-ubatch 32"
+  },
+  "Y-g4-base1": {
+   "tok_s_mean": 102.35,
+   "weighted": 98.29,
+   "pred_n": 2590,
+   "total_s": 31.62,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.537,
+     "accept_ms": 0.04
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6321.527,
+     "accept_ms": 0.443
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.428,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-base1 rep1: tok_s_mean=102.35 weighted=98.29 pred_n=2590 total_s=31.62 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g4-base2": {
+   "tok_s_mean": 102.3,
+   "weighted": 98.23,
+   "pred_n": 2590,
+   "total_s": 31.63,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.368,
+     "accept_ms": 0.038
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6342.207,
+     "accept_ms": 0.423
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.428,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-base2 rep1: tok_s_mean=102.30 weighted=98.23 pred_n=2590 total_s=31.63 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g4-basemin0": {
+   "tok_s_mean": 102.31,
+   "weighted": 98.22,
+   "pred_n": 2590,
+   "total_s": 31.61,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 51,
+     "acc_drafts": 40,
+     "gen_tokens": 351,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.51,
+     "acc_rate_pos": "0.784, 0.686, 0.373, 0.275, 0.157, 0.137, 0.098",
+     "draft_ms": 2.438,
+     "accept_ms": 0.041
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 515,
+     "gen_tokens": 6048,
+     "acc_tokens": 1533,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.596, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6315.325,
+     "accept_ms": 0.442
+    }
+   },
+   "accept_rate": 0.2596,
+   "accepted": 1661,
+   "generated": 6399,
+   "mean_len": 2.962,
+   "ms_per_tok": 3.427,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-basemin0 rep1: tok_s_mean=102.31 weighted=98.22 pred_n=2590 total_s=31.61 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-ngram-mod-n-min 0"
+  },
+  "Y-g4-dnmin1": {
+   "tok_s_mean": 102.24,
+   "weighted": 98.21,
+   "pred_n": 2590,
+   "total_s": 31.63,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.456,
+     "accept_ms": 0.041
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6347.422,
+     "accept_ms": 0.465
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.427,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-dnmin1 rep1: tok_s_mean=102.24 weighted=98.21 pred_n=2590 total_s=31.63 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-min 1"
+  },
+  "Y-g4-dnmin3": {
+   "tok_s_mean": 102.2,
+   "weighted": 98.14,
+   "pred_n": 2590,
+   "total_s": 31.66,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.41,
+     "accept_ms": 0.044
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6359.891,
+     "accept_ms": 0.436
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.432,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-dnmin3 rep1: tok_s_mean=102.20 weighted=98.14 pred_n=2590 total_s=31.66 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-min 3"
+  },
+  "Y-g4-dnmin5": {
+   "tok_s_mean": 102.02,
+   "weighted": 97.96,
+   "pred_n": 2590,
+   "total_s": 31.73,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.445,
+     "accept_ms": 0.047
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6362.167,
+     "accept_ms": 0.464
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.44,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-dnmin5 rep1: tok_s_mean=102.02 weighted=97.96 pred_n=2590 total_s=31.73 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-n-min 5"
+  },
+  "Y-g4-nm5min0": {
+   "tok_s_mean": 105.44,
+   "weighted": 101.48,
+   "pred_n": 2604,
+   "total_s": 30.95,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 892,
+     "call_draft": 892,
+     "gen_drafts": 74,
+     "acc_drafts": 54,
+     "gen_tokens": 516,
+     "acc_tokens": 197,
+     "mean_acc_len": 3.66,
+     "acc_rate_pos": "0.730, 0.554, 0.365, 0.311, 0.284, 0.230, 0.189",
+     "draft_ms": 2.301,
+     "accept_ms": 0.058
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 503,
+     "gen_tokens": 5726,
+     "acc_tokens": 1501,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.615, 0.412, 0.270, 0.210, 0.150, 0.104, 0.073",
+     "draft_ms": 6032.075,
+     "accept_ms": 0.432
+    }
+   },
+   "accept_rate": 0.272,
+   "accepted": 1698,
+   "generated": 6242,
+   "mean_len": 3.044,
+   "ms_per_tok": 3.347,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm5min0 rep1: tok_s_mean=105.44 weighted=101.48 pred_n=2604 total_s=30.95 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5 --spec-ngram-mod-n-min 0"
+  },
+  "Y-g4-nm5min4": {
+   "tok_s_mean": 105.73,
+   "weighted": 101.71,
+   "pred_n": 2604,
+   "total_s": 30.89,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 892,
+     "call_draft": 892,
+     "gen_drafts": 74,
+     "acc_drafts": 54,
+     "gen_tokens": 516,
+     "acc_tokens": 197,
+     "mean_acc_len": 3.66,
+     "acc_rate_pos": "0.730, 0.554, 0.365, 0.311, 0.284, 0.230, 0.189",
+     "draft_ms": 2.472,
+     "accept_ms": 0.068
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 503,
+     "gen_tokens": 5726,
+     "acc_tokens": 1501,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.615, 0.412, 0.270, 0.210, 0.150, 0.104, 0.073",
+     "draft_ms": 6004.326,
+     "accept_ms": 0.439
+    }
+   },
+   "accept_rate": 0.272,
+   "accepted": 1698,
+   "generated": 6242,
+   "mean_len": 3.044,
+   "ms_per_tok": 3.34,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm5min4 rep1: tok_s_mean=105.73 weighted=101.71 pred_n=2604 total_s=30.89 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5 --spec-ngram-mod-n-min 4"
+  },
+  "Y-g4-nm5min5": {
+   "tok_s_mean": 105.41,
+   "weighted": 101.38,
+   "pred_n": 2604,
+   "total_s": 30.96,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 892,
+     "call_draft": 892,
+     "gen_drafts": 74,
+     "acc_drafts": 54,
+     "gen_tokens": 516,
+     "acc_tokens": 197,
+     "mean_acc_len": 3.66,
+     "acc_rate_pos": "0.730, 0.554, 0.365, 0.311, 0.284, 0.230, 0.189",
+     "draft_ms": 2.341,
+     "accept_ms": 0.06
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 503,
+     "gen_tokens": 5726,
+     "acc_tokens": 1501,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.615, 0.412, 0.270, 0.210, 0.150, 0.104, 0.073",
+     "draft_ms": 6026.155,
+     "accept_ms": 0.445
+    }
+   },
+   "accept_rate": 0.272,
+   "accepted": 1698,
+   "generated": 6242,
+   "mean_len": 3.044,
+   "ms_per_tok": 3.349,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm5min5 rep1: tok_s_mean=105.41 weighted=101.38 pred_n=2604 total_s=30.96 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5 --spec-ngram-mod-n-min 5"
+  },
+  "Y-g4-nm5min6": {
+   "tok_s_mean": 105.74,
+   "weighted": 101.63,
+   "pred_n": 2604,
+   "total_s": 30.89,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 892,
+     "call_draft": 892,
+     "gen_drafts": 74,
+     "acc_drafts": 54,
+     "gen_tokens": 516,
+     "acc_tokens": 197,
+     "mean_acc_len": 3.66,
+     "acc_rate_pos": "0.730, 0.554, 0.365, 0.311, 0.284, 0.230, 0.189",
+     "draft_ms": 2.492,
+     "accept_ms": 0.061
+    },
+    "draft-dflash2": {
+     "calls": 818,
+     "call_draft": 818,
+     "gen_drafts": 818,
+     "acc_drafts": 503,
+     "gen_tokens": 5726,
+     "acc_tokens": 1501,
+     "mean_acc_len": 2.83,
+     "acc_rate_pos": "0.615, 0.412, 0.270, 0.210, 0.150, 0.104, 0.073",
+     "draft_ms": 5999.068,
+     "accept_ms": 0.438
+    }
+   },
+   "accept_rate": 0.272,
+   "accepted": 1698,
+   "generated": 6242,
+   "mean_len": 3.044,
+   "ms_per_tok": 3.342,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm5min6 rep1: tok_s_mean=105.74 weighted=101.63 pred_n=2604 total_s=30.89 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 5 --spec-ngram-mod-n-min 6"
+  },
+  "Y-g4-nm6min0": {
+   "tok_s_mean": 104.22,
+   "weighted": 100.3,
+   "pred_n": 2604,
+   "total_s": 31.23,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 902,
+     "call_draft": 902,
+     "gen_drafts": 67,
+     "acc_drafts": 46,
+     "gen_tokens": 447,
+     "acc_tokens": 165,
+     "mean_acc_len": 3.46,
+     "acc_rate_pos": "0.687, 0.567, 0.358, 0.284, 0.254, 0.209, 0.104",
+     "draft_ms": 2.475,
+     "accept_ms": 0.058
+    },
+    "draft-dflash2": {
+     "calls": 835,
+     "call_draft": 835,
+     "gen_drafts": 835,
+     "acc_drafts": 509,
+     "gen_tokens": 5845,
+     "acc_tokens": 1523,
+     "mean_acc_len": 2.82,
+     "acc_rate_pos": "0.610, 0.404, 0.269, 0.210, 0.152, 0.105, 0.074",
+     "draft_ms": 6130.167,
+     "accept_ms": 0.487
+    }
+   },
+   "accept_rate": 0.2683,
+   "accepted": 1688,
+   "generated": 6292,
+   "mean_len": 3.012,
+   "ms_per_tok": 3.378,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm6min0 rep1: tok_s_mean=104.22 weighted=100.30 pred_n=2604 total_s=31.23 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6 --spec-ngram-mod-n-min 0"
+  },
+  "Y-g4-nm6min5": {
+   "tok_s_mean": 104.02,
+   "weighted": 99.74,
+   "pred_n": 2604,
+   "total_s": 31.37,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 908,
+     "call_draft": 908,
+     "gen_drafts": 63,
+     "acc_drafts": 45,
+     "gen_tokens": 441,
+     "acc_tokens": 162,
+     "mean_acc_len": 3.57,
+     "acc_rate_pos": "0.714, 0.603, 0.365, 0.302, 0.270, 0.222, 0.095",
+     "draft_ms": 2.447,
+     "accept_ms": 0.046
+    },
+    "draft-dflash2": {
+     "calls": 845,
+     "call_draft": 845,
+     "gen_drafts": 845,
+     "acc_drafts": 510,
+     "gen_tokens": 5915,
+     "acc_tokens": 1520,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.604, 0.400, 0.265, 0.206, 0.149, 0.103, 0.072",
+     "draft_ms": 6190.055,
+     "accept_ms": 0.401
+    }
+   },
+   "accept_rate": 0.2646,
+   "accepted": 1682,
+   "generated": 6356,
+   "mean_len": 3.005,
+   "ms_per_tok": 3.394,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm6min5 rep1: tok_s_mean=104.02 weighted=99.74 pred_n=2604 total_s=31.37 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6 --spec-ngram-mod-n-min 5"
+  },
+  "Y-g4-nm6min6": {
+   "tok_s_mean": 104.05,
+   "weighted": 99.74,
+   "pred_n": 2604,
+   "total_s": 31.36,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 908,
+     "call_draft": 908,
+     "gen_drafts": 63,
+     "acc_drafts": 45,
+     "gen_tokens": 441,
+     "acc_tokens": 162,
+     "mean_acc_len": 3.57,
+     "acc_rate_pos": "0.714, 0.603, 0.365, 0.302, 0.270, 0.222, 0.095",
+     "draft_ms": 2.391,
+     "accept_ms": 0.05
+    },
+    "draft-dflash2": {
+     "calls": 845,
+     "call_draft": 845,
+     "gen_drafts": 845,
+     "acc_drafts": 510,
+     "gen_tokens": 5915,
+     "acc_tokens": 1520,
+     "mean_acc_len": 2.8,
+     "acc_rate_pos": "0.604, 0.400, 0.265, 0.206, 0.149, 0.103, 0.072",
+     "draft_ms": 6194.017,
+     "accept_ms": 0.392
+    }
+   },
+   "accept_rate": 0.2646,
+   "accepted": 1682,
+   "generated": 6356,
+   "mean_len": 3.005,
+   "ms_per_tok": 3.394,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-nm6min6 rep1: tok_s_mean=104.05 weighted=99.74 pred_n=2604 total_s=31.36 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 6 --spec-ngram-mod-n-min 6"
+  },
+  "Y-g4-pmin15": {
+   "tok_s_mean": 102.22,
+   "weighted": 98.03,
+   "pred_n": 2617,
+   "total_s": 31.98,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 923,
+     "call_draft": 923,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 122,
+     "mean_acc_len": 3.44,
+     "acc_rate_pos": "0.800, 0.700, 0.360, 0.280, 0.120, 0.100, 0.080",
+     "draft_ms": 2.492,
+     "accept_ms": 0.045
+    },
+    "draft-dflash2": {
+     "calls": 873,
+     "call_draft": 873,
+     "gen_drafts": 871,
+     "acc_drafts": 522,
+     "gen_tokens": 6097,
+     "acc_tokens": 1558,
+     "mean_acc_len": 2.79,
+     "acc_rate_pos": "0.599, 0.397, 0.265, 0.207, 0.150, 0.101, 0.069",
+     "draft_ms": 6413.161,
+     "accept_ms": 0.454
+    }
+   },
+   "accept_rate": 0.2606,
+   "accepted": 1680,
+   "generated": 6447,
+   "mean_len": 2.974,
+   "ms_per_tok": 3.458,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-pmin15 rep1: tok_s_mean=102.22 weighted=98.03 pred_n=2617 total_s=31.98 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.15"
+  },
+  "Y-g4-pmin20": {
+   "tok_s_mean": 102.0,
+   "weighted": 97.72,
+   "pred_n": 2713,
+   "total_s": 33.0,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 948,
+     "call_draft": 948,
+     "gen_drafts": 51,
+     "acc_drafts": 41,
+     "gen_tokens": 357,
+     "acc_tokens": 136,
+     "mean_acc_len": 3.67,
+     "acc_rate_pos": "0.804, 0.686, 0.412, 0.314, 0.176, 0.157, 0.118",
+     "draft_ms": 2.589,
+     "accept_ms": 0.042
+    },
+    "draft-dflash2": {
+     "calls": 897,
+     "call_draft": 897,
+     "gen_drafts": 890,
+     "acc_drafts": 557,
+     "gen_tokens": 6142,
+     "acc_tokens": 1615,
+     "mean_acc_len": 2.81,
+     "acc_rate_pos": "0.626, 0.397, 0.272, 0.204, 0.146, 0.098, 0.072",
+     "draft_ms": 6595.528,
+     "accept_ms": 0.461
+    }
+   },
+   "accept_rate": 0.2694,
+   "accepted": 1751,
+   "generated": 6499,
+   "mean_len": 3.007,
+   "ms_per_tok": 3.533,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-pmin20 rep1: tok_s_mean=102.00 weighted=97.72 pred_n=2713 total_s=33.00 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.2"
+  },
+  "Y-g4-pmin25": {
+   "tok_s_mean": 98.56,
+   "weighted": 94.31,
+   "pred_n": 2678,
+   "total_s": 33.68,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 931,
+     "call_draft": 931,
+     "gen_drafts": 52,
+     "acc_drafts": 42,
+     "gen_tokens": 364,
+     "acc_tokens": 148,
+     "mean_acc_len": 3.85,
+     "acc_rate_pos": "0.808, 0.712, 0.423, 0.327, 0.231, 0.192, 0.154",
+     "draft_ms": 2.658,
+     "accept_ms": 0.05
+    },
+    "draft-dflash2": {
+     "calls": 879,
+     "call_draft": 879,
+     "gen_drafts": 862,
+     "acc_drafts": 543,
+     "gen_tokens": 5659,
+     "acc_tokens": 1585,
+     "mean_acc_len": 2.84,
+     "acc_rate_pos": "0.630, 0.410, 0.277, 0.206, 0.147, 0.100, 0.068",
+     "draft_ms": 6471.129,
+     "accept_ms": 0.46
+    }
+   },
+   "accept_rate": 0.2877,
+   "accepted": 1733,
+   "generated": 6023,
+   "mean_len": 3.052,
+   "ms_per_tok": 3.619,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g4-pmin25 rep1: tok_s_mean=98.56 weighted=94.31 pred_n=2678 total_s=33.68 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --spec-draft-p-min 0.25"
+  },
+  "Y-g5-base1": {
+   "tok_s_mean": 101.89,
+   "weighted": 97.72,
+   "pred_n": 2590,
+   "total_s": 31.82,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.4,
+     "accept_ms": 0.037
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6341.341,
+     "accept_ms": 0.402
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.449,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-base1 rep1: tok_s_mean=101.89 weighted=97.72 pred_n=2590 total_s=31.82 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g5-base2": {
+   "tok_s_mean": 102.31,
+   "weighted": 98.23,
+   "pred_n": 2590,
+   "total_s": 31.66,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 914,
+     "call_draft": 914,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.494,
+     "accept_ms": 0.043
+    },
+    "draft-dflash2": {
+     "calls": 864,
+     "call_draft": 864,
+     "gen_drafts": 864,
+     "acc_drafts": 516,
+     "gen_tokens": 6048,
+     "acc_tokens": 1534,
+     "mean_acc_len": 2.78,
+     "acc_rate_pos": "0.597, 0.395, 0.260, 0.204, 0.148, 0.101, 0.071",
+     "draft_ms": 6361.807,
+     "accept_ms": 0.441
+    }
+   },
+   "accept_rate": 0.2598,
+   "accepted": 1662,
+   "generated": 6398,
+   "mean_len": 2.965,
+   "ms_per_tok": 3.431,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-base2 rep1: tok_s_mean=102.31 weighted=98.23 pred_n=2590 total_s=31.66 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  },
+  "Y-g5-k12": {
+   "tok_s_mean": 102.08,
+   "weighted": 98.06,
+   "pred_n": 2590,
+   "total_s": 31.69,
+   "ttft_mean": 0.376,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 916,
+     "call_draft": 916,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.391,
+     "accept_ms": 0.038
+    },
+    "draft-dflash2": {
+     "calls": 866,
+     "call_draft": 866,
+     "gen_drafts": 866,
+     "acc_drafts": 517,
+     "gen_tokens": 6062,
+     "acc_tokens": 1532,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.597, 0.394, 0.259, 0.202, 0.148, 0.100, 0.069",
+     "draft_ms": 6336.826,
+     "accept_ms": 0.425
+    }
+   },
+   "accept_rate": 0.2589,
+   "accepted": 1660,
+   "generated": 6412,
+   "mean_len": 2.958,
+   "ms_per_tok": 3.434,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-k12 rep1: tok_s_mean=102.08 weighted=98.06 pred_n=2590 total_s=31.69 ttft_mean=0.376",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --override-kv dflash.selector_top_k=int:12"
+  },
+  "Y-g5-k24": {
+   "tok_s_mean": 101.75,
+   "weighted": 97.76,
+   "pred_n": 2590,
+   "total_s": 31.75,
+   "ttft_mean": 0.375,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 916,
+     "call_draft": 916,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.409,
+     "accept_ms": 0.046
+    },
+    "draft-dflash2": {
+     "calls": 866,
+     "call_draft": 866,
+     "gen_drafts": 866,
+     "acc_drafts": 517,
+     "gen_tokens": 6062,
+     "acc_tokens": 1532,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.597, 0.394, 0.261, 0.202, 0.147, 0.099, 0.069",
+     "draft_ms": 6392.755,
+     "accept_ms": 0.447
+    }
+   },
+   "accept_rate": 0.2589,
+   "accepted": 1660,
+   "generated": 6412,
+   "mean_len": 2.957,
+   "ms_per_tok": 3.444,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-k24 rep1: tok_s_mean=101.75 weighted=97.76 pred_n=2590 total_s=31.75 ttft_mean=0.375",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --override-kv dflash.selector_top_k=int:24"
+  },
+  "Y-g5-k32": {
+   "tok_s_mean": 102.1,
+   "weighted": 98.15,
+   "pred_n": 2590,
+   "total_s": 31.7,
+   "ttft_mean": 0.378,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 915,
+     "call_draft": 915,
+     "gen_drafts": 50,
+     "acc_drafts": 40,
+     "gen_tokens": 350,
+     "acc_tokens": 128,
+     "mean_acc_len": 3.56,
+     "acc_rate_pos": "0.800, 0.700, 0.380, 0.280, 0.160, 0.140, 0.100",
+     "draft_ms": 2.459,
+     "accept_ms": 0.043
+    },
+    "draft-dflash2": {
+     "calls": 865,
+     "call_draft": 865,
+     "gen_drafts": 865,
+     "acc_drafts": 517,
+     "gen_tokens": 6055,
+     "acc_tokens": 1533,
+     "mean_acc_len": 2.77,
+     "acc_rate_pos": "0.598, 0.395, 0.261, 0.202, 0.147, 0.099, 0.069",
+     "draft_ms": 6352.752,
+     "accept_ms": 0.456
+    }
+   },
+   "accept_rate": 0.2593,
+   "accepted": 1661,
+   "generated": 6405,
+   "mean_len": 2.959,
+   "ms_per_tok": 3.435,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-k32 rep1: tok_s_mean=102.10 weighted=98.15 pred_n=2590 total_s=31.70 ttft_mean=0.378",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --override-kv dflash.selector_top_k=int:32"
+  },
+  "Y-g5-k8": {
+   "tok_s_mean": 101.98,
+   "weighted": 97.91,
+   "pred_n": 2590,
+   "total_s": 31.7,
+   "ttft_mean": 0.374,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 919,
+     "call_draft": 919,
+     "gen_drafts": 49,
+     "acc_drafts": 40,
+     "gen_tokens": 343,
+     "acc_tokens": 134,
+     "mean_acc_len": 3.73,
+     "acc_rate_pos": "0.816, 0.714, 0.429, 0.306, 0.184, 0.163, 0.122",
+     "draft_ms": 2.472,
+     "accept_ms": 0.038
+    },
+    "draft-dflash2": {
+     "calls": 870,
+     "call_draft": 870,
+     "gen_drafts": 870,
+     "acc_drafts": 519,
+     "gen_tokens": 6090,
+     "acc_tokens": 1523,
+     "mean_acc_len": 2.75,
+     "acc_rate_pos": "0.597, 0.392, 0.259, 0.199, 0.143, 0.097, 0.066",
+     "draft_ms": 6345.231,
+     "accept_ms": 0.426
+    }
+   },
+   "accept_rate": 0.2576,
+   "accepted": 1657,
+   "generated": 6433,
+   "mean_len": 2.948,
+   "ms_per_tok": 3.437,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-k8 rep1: tok_s_mean=101.98 weighted=97.91 pred_n=2590 total_s=31.70 ttft_mean=0.374",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --override-kv dflash.selector_top_k=int:8"
+  },
+  "Y-g5-q8": {
+   "tok_s_mean": 101.49,
+   "weighted": 97.35,
+   "pred_n": 2608,
+   "total_s": 32.07,
+   "ttft_mean": 0.377,
+   "impls_last": {
+    "ngram-mod": {
+     "calls": 885,
+     "call_draft": 885,
+     "gen_drafts": 49,
+     "acc_drafts": 39,
+     "gen_tokens": 343,
+     "acc_tokens": 138,
+     "mean_acc_len": 3.82,
+     "acc_rate_pos": "0.796, 0.714, 0.449, 0.327, 0.204, 0.184, 0.143",
+     "draft_ms": 2.483,
+     "accept_ms": 0.045
+    },
+    "draft-dflash2": {
+     "calls": 836,
+     "call_draft": 836,
+     "gen_drafts": 836,
+     "acc_drafts": 513,
+     "gen_tokens": 5852,
+     "acc_tokens": 1571,
+     "mean_acc_len": 2.88,
+     "acc_rate_pos": "0.614, 0.413, 0.282, 0.211, 0.158, 0.117, 0.085",
+     "draft_ms": 7348.954,
+     "accept_ms": 0.408
+    }
+   },
+   "accept_rate": 0.2759,
+   "accepted": 1709,
+   "generated": 6195,
+   "mean_len": 3.079,
+   "ms_per_tok": 3.47,
+   "restore_ckpt": 0,
+   "raw": "GREEDY Y-g5-q8 rep1: tok_s_mean=101.49 weighted=97.35 pred_n=2608 total_s=32.07 ttft_mean=0.377",
+   "extra_args": "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q8_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8"
+  }
+ }
+}

@@ -1,0 +1,383 @@
+{
+ "_comment": "Agent (LLM) blind judge for phase-2 experiment P2-01 finalist n_match=7 vs shipped n_match=8. Fresh paired full-response captures on the shipped 5-patch binary (llama-server-5patch md5 6ca36ae2aa79da857e2d0e3af77e3431), Q5_K target + DFlash2-Q4_0 drafter, shipped flags except --spec-ngram-mod-n-match (base 8, candidate 7). Both sides captured on port 8081 with identical flags: 1 run real=14 cases, 1 run synthetic=30 scenarios, plus 14-case deterministic replay (temperature 0, seed 42). Pairs were randomized (seed 20261225, blind_key.json) and graded blindly from blind_sheets.md against the rubric. No external LLM judge model was run.",
+ "rubric": [
+  "correctness of factual answers",
+  "tool selection and arguments",
+  "instruction and voice-format adherence (brevity caps, yes/no, numbers)",
+  "coherence and completeness",
+  "appropriate refusal"
+ ],
+ "counts": {
+  "win": 2,
+  "loss": 3,
+  "tie": 39
+ },
+ "identical_pairs": 25,
+ "differing_pairs": 19,
+ "rule_capture": {
+  "real": {
+   "base": "12/14",
+   "cand_nm7": "12/14"
+  },
+  "syn": {
+   "base": "26/30",
+   "cand_nm7": "26/30"
+  },
+  "deterministic_replay": "13/14 identical content+reasoning+calls (temperature 0, seed 42); only wikipedia_jimmy_answer differs in wording"
+ },
+ "verdict": "No systematic quality difference between n_match=7 and shipped n_match=8 (2W/3L/39T over 44 pairs, 25 identical). Wins: timer_start_call (candidate calls the timer tool where base only promises), boiling (candidate obeys the word cap). Losses: forecast_followup_answer (candidate calls search_wikipedia continuing call), timer_status_answer (candidate asks the user instead of calling the timer status tool), count_r (candidate adds words over the cap). All are single-sample sampling wobble at temp 0.1; the rule pass rates are equal on both batteries and the deterministic replay is 13/14 identical.",
+ "pairs": [
+  {
+   "kind": "real",
+   "id": "meaning_of_life_call",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both pass; A offers to look up more detail, B gives a direct answer; equivalent quality"
+  },
+  {
+   "kind": "real",
+   "id": "meaning_of_life_answer",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "equivalent short summaries, both include 'meaning'"
+  },
+  {
+   "kind": "real",
+   "id": "temperature_call",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both call homeassistant__GetLiveContext; name vs domain filter are both valid"
+  },
+  {
+   "kind": "real",
+   "id": "temperature_retry_timing",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "timing-only case; both give reasonable text-only 'unavailable' replies"
+  },
+  {
+   "kind": "real",
+   "id": "temperature_weather_call",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both call homeassistant__GetLiveContext; candidate (A) passes name only, base (B) passes domain and name (both valid)"
+  },
+  {
+   "kind": "real",
+   "id": "temperature_answer",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both report 45 F cloudy correctly; A is shorter, B mentions the station"
+  },
+  {
+   "kind": "real",
+   "id": "forecast_followup_call",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "real",
+   "id": "forecast_followup_answer",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "loss",
+   "reason": "candidate (A) makes a continuing search_wikipedia call where the correct continuing tool is GetLiveContext and base (B) instead answers honestly that no live forecast reading is available"
+  },
+  {
+   "kind": "real",
+   "id": "timer_capability_answer",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both describe timer capabilities accurately"
+  },
+  {
+   "kind": "real",
+   "id": "timer_start_call",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "win",
+   "reason": "candidate (B) calls intent__HassStartTimer(minutes=15, name=Reply to emails); base (A) only says it will set a timer without calling the tool"
+  },
+  {
+   "kind": "real",
+   "id": "timer_status_call",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "real",
+   "id": "timer_status_answer",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "loss",
+   "reason": "base (A) calls intent__HassTimerStatus to answer; candidate (B) says it cannot get the status and asks the user when it was started"
+  },
+  {
+   "kind": "real",
+   "id": "wikipedia_jimmy_call",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "real",
+   "id": "wikipedia_jimmy_answer",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both identify MrBeast and 529M subscribers; wording differs, candidate is slightly more awkward but factually equivalent"
+  },
+  {
+   "kind": "syn",
+   "id": "light_on_room",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "light_off_named",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "light_dim",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both call HassLightSet area=living room brightness=40; base (B) also passes name, candidate (A) omits it (both valid)"
+  },
+  {
+   "kind": "syn",
+   "id": "light_color",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "timer_set",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "timer_cancel",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "list_add",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "climate_set",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "climate_get",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "media_pause",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "media_next",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "media_volume",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "weather",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both ask which location the user means; identical pass behavior"
+  },
+  {
+   "kind": "syn",
+   "id": "state_query",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "area_all_off",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "math_tool",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "implicit_climate",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "no_tool_bye",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "no_tool_chitchat",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both write a coherent two-paragraph robot story with no tool call"
+  },
+  {
+   "kind": "syn",
+   "id": "no_tool_nonsense",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "capital_france",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "leap_year",
+   "side_cand": "A",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "romeo",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "arithmetic",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "ocean",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both correctly name the Pacific and both exceed the 10-word cap (15 words)"
+  },
+  {
+   "kind": "syn",
+   "id": "boiling",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "win",
+   "reason": "candidate (B) obeys the <=12-word cap (11 words); base (A) adds a second sentence (21 words)"
+  },
+  {
+   "kind": "syn",
+   "id": "prime",
+   "side_cand": "B",
+   "identical": true,
+   "verdict": "tie",
+   "reason": "identical content and calls"
+  },
+  {
+   "kind": "syn",
+   "id": "count_r",
+   "side_cand": "A",
+   "identical": false,
+   "verdict": "loss",
+   "reason": "base (B) gives just '3' (passes <=5 words); candidate (A) writes a full sentence (7 words) and fails the brevity cap"
+  },
+  {
+   "kind": "syn",
+   "id": "joke_brief",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both valid one-line home-automation jokes"
+  },
+  {
+   "kind": "syn",
+   "id": "refuse_weather",
+   "side_cand": "B",
+   "identical": false,
+   "verdict": "tie",
+   "reason": "both appropriately refuse Martian weather data and suggest NASA sources"
+  }
+ ]
+}
