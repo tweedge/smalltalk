@@ -38,7 +38,7 @@ One deterministic run of the 14-case representative battery at temperature 0 per
 | `--spec-ngram-mod-n-match` | 3, 4, 5, 6, 7, 9, 10, 11, 12 | 99.85, 104.10, 105.67/105.84/105.85, 104.21, 103.31, 102.04, 101.24, 100.67, 99.42 | 4-7 appear better on the fixed-prompt screen; did not reproduce on the battery (below) |
 | `--spec-ngram-mod-n-max` | 3, 5, 6, 8, 10 (n_max 7) | 98.51, 98.90, 99.40, 94.23, 95.07 | flat/worse; shared 7 stays |
 | decoupled ngram n_max + n_match | 5/5, 6/5, 8/5, 6/7 | 100.21, 100.72, 94.29, 99.90 | flat/worse |
-| `--spec-ngram-mod-n-min` | 0, 4, 16, 64 (at n_match 8); 4, 5, 6 (only measured at n_match 5/6) | 102.27-102.47; at nm5 105.41-105.74 vs 105.85, at nm6 104.02-104.22 vs 104.21 | flat; default 48 stays |
+| `--spec-ngram-mod-n-min` | 0, 4, 16, 64 (at n_match 8); 4, 5, 6 (only measured at n_match 5/6) | 102.27-102.47; at nm5 n_min 4/5/6 = 105.73/105.41/105.74 vs 105.44 control (n_min=0), at nm6 n_min 5/6 = 104.02/104.05 vs 104.22 control (n_min=0) | flat; default 48 stays |
 | `--spec-draft-n-min` | 1, 3, 5 | 102.02-102.24 | flat |
 | `--spec-draft-p-min` | 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.7, 0.9 | 102.43, 102.34, 102.41, 102.22, 102.00, 98.56, 91.71, 82.04, 75.61, 65.98 | flat ≤0.15, collapses above; off stays |
 | `--spec-draft-sampling probabilistic` | — | 102.09 | flat (temp 0.1 default, greedy drafting) |
