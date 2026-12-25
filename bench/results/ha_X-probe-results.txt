@@ -1,0 +1,49 @@
+# Warm deterministic probe results (experiment 08, 2026-12-25)
+# fast_bench.py prompt: Write a short paragraph about the history of home automation.
+# temperature 0, max_tokens 200, 2 warmups + 5 reps, port 8081, shipped DFlash2 flags
+# Model: LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf; DFlash2-Q4_0 draft-dflash2,ngram-mod n_max 7, ngram n_max 7, n_match 8
+# base = /home/tweedge/hill/bin/llama-server-step-penalty (md5 52dc9c9ed40969619748623def30ba9a)
+# cand = arena backport (md5 6eb19256a0e46ab92caf245094d63870)
+# Sequential paired runs (base1, cand1, cand2, base2), one server at a time, smalltalk-llm stopped:
+# base 257.95, 258.15 -> mean 258.05; cand 263.20, 261.62 -> mean 262.41 (+1.7%)
+# Spec-off probe (cand): 68.82 +/- 0.23 (shipped baseline 68.67-68.83; unchanged)
+
+## base1
+pf-base1 rep1: tps=257.62 pred_n=200 prompt_n=4 prompt_ms=25.581
+pf-base1 rep2: tps=258.51 pred_n=200 prompt_n=4 prompt_ms=25.67
+pf-base1 rep3: tps=258.19 pred_n=200 prompt_n=4 prompt_ms=25.66
+pf-base1 rep4: tps=257.90 pred_n=200 prompt_n=4 prompt_ms=25.715
+pf-base1 rep5: tps=257.55 pred_n=200 prompt_n=4 prompt_ms=25.549
+RESULT pf-base1 mean=257.95 stdev=0.40 vals=257.62,258.51,258.19,257.90,257.55
+
+## cand1
+pf-cand1 rep1: tps=265.47 pred_n=200 prompt_n=4 prompt_ms=25.175
+pf-cand1 rep2: tps=263.82 pred_n=200 prompt_n=4 prompt_ms=25.134
+pf-cand1 rep3: tps=262.24 pred_n=200 prompt_n=4 prompt_ms=25.437
+pf-cand1 rep4: tps=261.16 pred_n=200 prompt_n=4 prompt_ms=25.662
+pf-cand1 rep5: tps=263.29 pred_n=200 prompt_n=4 prompt_ms=25.489
+RESULT pf-cand1 mean=263.20 stdev=1.63 vals=265.47,263.82,262.24,261.16,263.29
+
+## cand2
+pf-cand2 rep1: tps=262.80 pred_n=200 prompt_n=4 prompt_ms=25.204
+pf-cand2 rep2: tps=260.96 pred_n=200 prompt_n=4 prompt_ms=25.575
+pf-cand2 rep3: tps=261.77 pred_n=200 prompt_n=4 prompt_ms=25.507
+pf-cand2 rep4: tps=261.83 pred_n=200 prompt_n=4 prompt_ms=25.573
+pf-cand2 rep5: tps=260.75 pred_n=200 prompt_n=4 prompt_ms=25.412
+RESULT pf-cand2 mean=261.62 stdev=0.81 vals=262.80,260.96,261.77,261.83,260.75
+
+## base2
+pf-base2 rep1: tps=260.84 pred_n=200 prompt_n=4 prompt_ms=25.479
+pf-base2 rep2: tps=258.22 pred_n=200 prompt_n=4 prompt_ms=26.044
+pf-base2 rep3: tps=257.58 pred_n=200 prompt_n=4 prompt_ms=25.685
+pf-base2 rep4: tps=256.29 pred_n=200 prompt_n=4 prompt_ms=25.665
+pf-base2 rep5: tps=257.79 pred_n=200 prompt_n=4 prompt_ms=25.706
+RESULT pf-base2 mean=258.15 stdev=1.67 vals=260.84,258.22,257.58,256.29,257.79
+
+## spec-off (arena backport, nospec)
+arena-nospec-nospec rep1: tps=68.59 pred_n=200 prompt_n=4 prompt_ms=24.179
+arena-nospec-nospec rep2: tps=68.80 pred_n=200 prompt_n=4 prompt_ms=23.808
+arena-nospec-nospec rep3: tps=68.86 pred_n=200 prompt_n=4 prompt_ms=23.799
+arena-nospec-nospec rep4: tps=68.67 pred_n=200 prompt_n=4 prompt_ms=23.957
+arena-nospec-nospec rep5: tps=69.18 pred_n=200 prompt_n=4 prompt_ms=23.764
+RESULT arena-nospec-nospec mean=68.82 stdev=0.23 vals=68.59,68.80,68.86,68.67,69.18

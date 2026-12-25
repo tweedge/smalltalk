@@ -1,0 +1,401 @@
+{
+ "_comment": "Manifest for experiment 08 (2026-12-25): remaining non-spec/verify bandwidth gap on the shipped config (LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf + official DFlash2-Q4_0 drafter, draft-dflash2,ngram-mod, n_max 7, ngram n_max 7, n_match 8, CTX 16384 q8_0 KV, --cache-reuse 256, --reasoning-budget 160 + wrap-up message), representative battery bench/ha_real_battery.json via bench/profile_battery.sh + bench/ha_benchmark.py on jetson-voice.lan with STT/TTS resident and smalltalk-llm stopped. Baseline binary = llama.cpp v1.2.0 + 4 local patches (/home/tweedge/hill/bin/llama-server-step-penalty, md5 52dc9c9ed40969619748623def30ba9a, identical to /opt/smalltalk/llama.cpp/bin/llama-server before this experiment). Candidate = same + backport of upstream PR #35740 (deps/patches/dflash2-arena-reuse.patch; /home/tweedge/hill/bin/llama-server-X-arena-final, md5 6eb19256a0e46ab92caf245094d63870). Other tested candidates: dflash2 view/repeat removal (upstream #35371, md5 09d0a8ab962b53bbcb29e486ab58db7b) neutral on top of arena (-1.25% paired); Q4_0 tall path in mmq-few (md5 b5980bcfb29405b18da75c0163ab2f1a) -2.7% probe; Q5_K lm_head standard-MMQ routing neutral/slower on microbench; Q5_K high-bit decode removed ~4% microbench only. HEADLINE: upstream #35740 arena backport ships: paired 6x5-rep blocks 113.29 +/- 13.09 -> 120.54 +/- 13.23 tok/s (+6.4% pooled; s9 pair vs exact deployed binary +8.94%, s6 pair +3.96%; every candidate block mean >= paired baseline except one tie), total 29.45 -> 27.85 s, warm spec probe 258.05 -> 262.41 tok/s (+1.7% sequential paired), spec-off probe unchanged 68.82 tok/s, deterministic replay 14/14 identical, deterministic battery accuracy within wobble, blind judge 3W/7L/78T, peak 5641-5650 MB, VmSwap 0, full-stack 90 s stress 0 errors, MemAvailable min 1.52 GB.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0df3454a45de09b8f019000ece42bf9dc3eb799eac3dc7ab4e33e7f0c9, unchanged)",
+ "drafter": "LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707, 231,948,000 B; unchanged)",
+ "binary_baseline": "llama.cpp v1.2.0 (7b923e60af) + mmvq-orin-crossover + mmvq-smallk-split-gateup + mmq-few-q4_0 + sampler-penalties-index; md5 52dc9c9ed40969619748623def30ba9a",
+ "binary_candidate": "same + dflash2-arena-reuse.patch (upstream PR #35740 backport); final md5 6ca36ae2aa79da857e2d0e3af77e3431 (paired battery and quality captures ran on 6eb19256a0e46ab92caf245094d63870; the later rebuilds changed only the review items: dead MoE-borrow check/log removal and refreshing backend_buf_exp_size whenever sched_no_out exists; same compute path for this model; deterministic replay and clean stress were re-run on the final binary)",
+ "harness": "bench/profile_battery.sh + bench/ha_benchmark.py; probe = /home/tweedge/hill/fast_bench.py prompt 'Write a short paragraph about the history of home automation.' temp 0, max_tokens 200, 2 warmups + 5 reps on port 8081",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV",
+  "-b 1024 -ub 256",
+  "-t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+  "--prio 2"
+ ],
+ "final_paired": {
+  "note": "Two interleaved paired 5-rep-block runs (order ABBAAB each, fresh server per block, same model and shipped DFlash2 flags on both sides; A=shipped baseline binary, B=arena backport). s6 pair ran base=/home/tweedge/hill/bin/llama-server-X-base, cand=/home/tweedge/hill/bin/llama-server-X-arena; s9 pair ran base=llama-server-step-penalty (exact deployed prior binary), cand=llama-server-X-arena-final. Both candidate binaries are the same source/patch (md5 6eb19256...). Order s6: A1 B2 B3 A4 A5 B6; s9: A1 B2 B3 A4 A5 B6.",
+  "baseline": {
+   "labels": [
+    "X-s6-A1",
+    "X-s6-A4",
+    "X-s6-A5",
+    "X-s9-A1",
+    "X-s9-A4",
+    "X-s9-A5"
+   ],
+   "labels_s6": [
+    "X-s6-A1",
+    "X-s6-A4",
+    "X-s6-A5"
+   ],
+   "labels_s9": [
+    "X-s9-A1",
+    "X-s9-A4",
+    "X-s9-A5"
+   ],
+   "blocks": 6,
+   "reps": 30,
+   "block_means_s6": [
+    114.16,
+    116.42,
+    116.14
+   ],
+   "block_means_s9": [
+    103.72,
+    112.16,
+    117.14
+   ],
+   "block_means_all": [
+    114.16,
+    116.42,
+    116.14,
+    103.72,
+    112.16,
+    117.14
+   ],
+   "mean_block_mean_tok_s": 113.29,
+   "pooled_rep_tok_s": 113.29,
+   "std_rep_tok_s": 13.09,
+   "mean_total_s": 29.45,
+   "ttft_s": 0.235,
+   "accuracy": "350/390 (89.7%); s6 174/195 (89.2%), s9 176/195 (90.3%)",
+   "acceptance_rate": 0.3005,
+   "acceptance_accepted": 55521,
+   "acceptance_generated": 184745,
+   "mean_len": 3.368,
+   "peak_used_mb": [
+    5641,
+    5645,
+    5643,
+    5648,
+    5641,
+    5643
+   ],
+   "server_vmswap_kb": 0,
+   "server_vmswap_kb_note": "0 in all blocks except transient 80 kB (X-s6-A4) and 16 kB (X-s9-A5) readings at sample time; stress run showed 0 throughout"
+  },
+  "candidate": {
+   "labels": [
+    "X-s6-B2",
+    "X-s6-B3",
+    "X-s6-B6",
+    "X-s9-B2",
+    "X-s9-B3",
+    "X-s9-B6"
+   ],
+   "labels_s6": [
+    "X-s6-B2",
+    "X-s6-B3",
+    "X-s6-B6"
+   ],
+   "labels_s9": [
+    "X-s9-B2",
+    "X-s9-B3",
+    "X-s9-B6"
+   ],
+   "blocks": 6,
+   "reps": 30,
+   "block_means_s6": [
+    122.18,
+    116.92,
+    121.34
+   ],
+   "block_means_s9": [
+    114.76,
+    122.88,
+    125.16
+   ],
+   "block_means_all": [
+    122.18,
+    116.92,
+    121.34,
+    114.76,
+    122.88,
+    125.16
+   ],
+   "mean_block_mean_tok_s": 120.54,
+   "pooled_rep_tok_s": 120.54,
+   "std_rep_tok_s": 13.23,
+   "mean_total_s": 27.85,
+   "ttft_s": 0.235,
+   "accuracy": "345/390 (88.5%); s6 173/195 (88.7%), s9 172/195 (88.2%)",
+   "acceptance_rate": 0.2998,
+   "acceptance_accepted": 55273,
+   "acceptance_generated": 184374,
+   "mean_len": 3.383,
+   "peak_used_mb": [
+    5641,
+    5644,
+    5646,
+    5642,
+    5642,
+    5650
+   ],
+   "server_vmswap_kb": 0,
+   "server_vmswap_kb_note": "0 in all blocks except transient 292 kB reading at X-s6-B3; stress run showed 0 throughout"
+  },
+  "delta_block_mean_pct": 6.4,
+  "delta_s6_pct": 3.96,
+  "delta_s9_pct": 8.94
+ },
+ "other_pairs": {
+  "X-s3 (arena only, 4 blocks x 5 reps)": {
+   "baseline_blocks": [
+    114.57,
+    114.57
+   ],
+   "candidate_blocks": [
+    117.21,
+    117.21
+   ],
+   "note": "X-s3 B1/A2/B4/A3 order; s3 pooled arena 117.21 vs base 114.57 (+2.3%); seed run"
+  },
+  "X-s5 (arena+view, 6 blocks x 5 reps)": {
+   "baseline_block_means": [
+    122.16,
+    100.32,
+    108.84
+   ],
+   "candidate_block_means": [
+    118.22,
+    124.86,
+    124.24
+   ],
+   "delta_pct": 10.87,
+   "note": "exploratory, arena+view; view later shown neutral on top of arena (X-s8 -1.25%)"
+  },
+  "X-s2 (arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    116.56,
+    104.34
+   ],
+   "candidate_block_means": [
+    126.54,
+    124.08
+   ],
+   "delta_pct": 13.5,
+   "note": "exploratory"
+  },
+  "X-s7 (arena+view, 8 blocks x 5 reps)": {
+   "baseline_block_means": [
+    116.32,
+    112.5,
+    105.88,
+    113.84
+   ],
+   "candidate_block_means": [
+    121.22,
+    121.58,
+    113.64,
+    112.08
+   ],
+   "delta_pct": 4.45,
+   "note": "exploratory"
+  },
+  "X-s4 (arena vs arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    112.3,
+    128.36
+   ],
+   "candidate_block_means": [
+    113.58,
+    122.78
+   ],
+   "delta_pct": -1.79,
+   "note": "view neutral on top of arena"
+  },
+  "X-s8 (arena vs arena+view, 4 blocks x 5 reps)": {
+   "baseline_block_means": [
+    124.1,
+    114.54
+   ],
+   "candidate_block_means": [
+    112.24,
+    123.42
+   ],
+   "delta_pct": -1.25,
+   "note": "view neutral on top of arena; rejected"
+  },
+  "X-s1 (arena vs base, 3 reps each, single blocks)": {
+   "note": "screening; base 106.6 vs arena 108.0"
+  }
+ },
+ "probes": {
+  "spec_paired_clean": {
+   "base_runs": [
+    257.95,
+    258.15
+   ],
+   "cand_runs": [
+    263.2,
+    261.62
+   ],
+   "base_mean": 258.05,
+   "cand_mean": 262.41,
+   "delta_pct": 1.69,
+   "note": "sequential paired runs base1,cand1,cand2,base2 (one server at a time, smalltalk-llm stopped; reps=5 max_tokens=200); outputs in bench/results/ha_X-probe-results.txt"
+  },
+  "spec_early_noisy": {
+   "base_runs": [
+    246.88,
+    251.48
+   ],
+   "cand_runs": [
+    268.34,
+    261.32
+   ],
+   "note": "first paired probe before the clean sequential rerun; higher variance / shared host load, superseded by spec_paired_clean"
+  },
+  "spec_arena_single": {
+   "run": 262.25,
+   "stdev": 2.01,
+   "vals": [
+    265.52,
+    260.54,
+    261.52,
+    260.93,
+    262.73
+   ]
+  },
+  "nospec": {
+   "run": 68.82,
+   "stdev": 0.23,
+   "vals": [
+    68.59,
+    68.8,
+    68.86,
+    68.67,
+    69.18
+   ],
+   "note": "unchanged vs shipped 68.67-68.83"
+  }
+ },
+ "profile": {
+  "note": "Temporary env-gated timers (not committed) on the shipped 4-patch binary, one representative-battery rep (pb1) via /home/tweedge/hill/bin/llama-server-step-prof-pen (md5 314c9581...; T_PROF=1) and a separate XPROF build that timed graph build/launch/sync per context.",
+  "per_verify_step_ms": {
+   "server.pre_decode (draft pass)": 9.08,
+   "  server.draft": 8.77,
+   "server.tgt_launch": 3.43,
+   "server.tgt_sync": 18.24,
+   "server.spec_process (draft inject)": 2.69,
+   "server.post_total": 2.22,
+   "  sampl.total": 1.73,
+   "  sampl.set_logits": 0.84,
+   "  sampl.top_k": 0.77,
+   "  server.spec_sample_accept": 1.75,
+   "  sampler clone": 0.33
+  },
+  "steps_in_rep": 955,
+  "graph_rebuild_bug": "draft context alternated inject (embd_row batch) and draft (token batch) graphs in one graph_result slot: draft graph rebuilt and CUDA graphs never reused (0 reused in a 60-token run before fix; 98 reused after; draft build ~257 us per draft call, draft launch 1.31 ms, draft sync 5.86 ms per call). Target graph was reused fine. Fixing the draft context's graph reuse is what the arena backport does.",
+  "no_spec_profile_ms_per_token": {
+   "target sync": 13.64,
+   "target launch": 0.46,
+   "post_total": 0.65,
+   "sampl.total": 0.62,
+   "top_k": 0.27,
+   "set_logits": 0.31,
+   "total per token": 14.5
+  }
+ },
+ "quality": {
+  "deterministic_replay": "14/14 identical content, reasoning, and calls (temperature 0, seed 42): step-penalty baseline vs arena backport (first build 6eb19256) and re-run on final deployed binary 6ca36ae2 vs step-penalty, both 14/14 identical",
+  "captures": "2 runs real (14 cases) + 2 runs syn (30 scenarios) base and candidate; deterministic battery rule pass base 13/14, 13/14; cand 12/14, 12/14 (real, same recurring sampling wobble); syn base 26/30, 27/30; cand 26/30, 26/30",
+  "judge": "agent blind judge 88 randomized A/B pairs (seed 20261225; 53/88 byte-identical in content+calls): 3W/7L/78T (candidate W/L/T). Losses are single-sample sampling wobble: bullet-list answers on meaning_of_life (rule violation) and wrong-tool search_wikipedia on forecast_followup vs base GetLiveContext; wins are tool-call correctness (temperature_weather_call, light_off_named) and a cleaner story. Full verdicts in bench/results/ha_X-judge-results.json and captures in bench/results/ha_X-judge/.",
+  "deterministic_captures": "bench/results/ha_X-judge/base-det.json, cand-det.json (14/14 identical)",
+  "kernel_equivalence": "no arithmetic change (scheduler/arena bookkeeping only); deterministic output identical 14/14"
+ },
+ "stress": {
+  "dir": "bench/results/ha_X-stress-r4 (clean final-binary run) and ha_X-stress-r3",
+  "result": "Final deployed binary 6ca36ae2: 90 s concurrent STT+LLM+TTS at concurrency 2 each on the quiescent stack: STT 195 req/0 err p50 0.92 p95 1.15, LLM 52 req/0 err p50 3.08 p95 5.95 (stream TTFT p50 1.26), TTS 28 req/0 err 243 s audio p50 4.18 p95 13.60; MemAvailable min 1,583,840 kB (~1.55 GB), first 1.67 GB; all three VmSwap 0 in all 264 samples; MainPIDs unchanged (llm 875305, stt 755, tts 828002); 0 kernel OOM lines and 0 unit OOM/restart events in the absolute UTC window; all three active + HEALTHY. Earlier run on the first build (X-stress, 6eb19256): STT 195/0 err, LLM 46/0 err, TTS 28/0 err, MemAvailable min 1,516,136 kB, VmSwap 0, 0 events inside the 90 s window; that run was followed by an operator-caused OOM from overlapping port-8081 probe servers launched 28 s after the window (not part of the stress; TTS restarted and recovered; see report caveats).",
+  "caveat": "Do not overlap probe servers with the live stack: a 8081 probe server launched on top of the resident stack (plus the service restart) drove MemAvailable to ~0 and OOM-killed TTS at 07:38:56Z; the stress run itself was clean through its window."
+ },
+ "deploy": {
+  "binary_before": "/opt/smalltalk/llama.cpp/bin/llama-server md5 52dc9c9ed40969619748623def30ba9a (backup at /opt/smalltalk/llama.cpp/bin/llama-server.bak-exp07)",
+  "binary_after": "/opt/smalltalk/llama.cpp/bin/llama-server md5 6ca36ae2aa79da857e2d0e3af77e3431 (root:root 0755; final)",
+  "service": "smalltalk-llm restart -> self-test PASSED, all three active + HEALTHY, /health ok; deterministic replay 14/14 on the final binary; clean stress on the final binary (ha_X-stress-r4)"
+ },
+ "all_labels": [
+  "X-s2-A1",
+  "X-s2-A2",
+  "X-s2-B1",
+  "X-s2-B2",
+  "X-s3-A2",
+  "X-s3-A3",
+  "X-s3-B1",
+  "X-s3-B4",
+  "X-s4-A1",
+  "X-s4-A4",
+  "X-s4-B2",
+  "X-s4-B3",
+  "X-s5-A1",
+  "X-s5-A4",
+  "X-s5-A5",
+  "X-s5-B2",
+  "X-s5-B3",
+  "X-s5-B6",
+  "X-s6-A1",
+  "X-s6-A4",
+  "X-s6-A5",
+  "X-s6-B2",
+  "X-s6-B3",
+  "X-s6-B6",
+  "X-s7-A1",
+  "X-s7-A4",
+  "X-s7-A5",
+  "X-s7-A8",
+  "X-s7-B2",
+  "X-s7-B3",
+  "X-s7-B6",
+  "X-s7-B7",
+  "X-s8-A1",
+  "X-s8-A4",
+  "X-s8-B2",
+  "X-s8-B3",
+  "X-s9-A1",
+  "X-s9-A4",
+  "X-s9-A5",
+  "X-s9-B2",
+  "X-s9-B3",
+  "X-s9-B6",
+  "X-s10-A1",
+  "X-s10-A4",
+  "X-s10-B2",
+  "X-s10-B3"
+ ],
+ "final_binary_confirmation": {
+  "note": "Third paired confirmation run on the exact final deployed binary md5 6ca36ae2aa79da857e2d0e3af77e3431 vs prior deployed binary step-penalty (md5 52dc9c9e...), ABBA order, 5 reps/block, fresh server/block, shipped flags (X-s10).",
+  "baseline": {
+   "labels": [
+    "X-s10-A1",
+    "X-s10-A4"
+   ],
+   "block_means": [
+    114.02,
+    108.94
+   ],
+   "mean_block_mean_tok_s": 111.48,
+   "total_s": 29.61,
+   "accuracy": "114/130 (87.7%): A1 58/65 (89.2%), A4 56/65 (86.2%)"
+  },
+  "candidate": {
+   "labels": [
+    "X-s10-B2",
+    "X-s10-B3"
+   ],
+   "block_means": [
+    120.7,
+    120.32
+   ],
+   "mean_block_mean_tok_s": 120.51,
+   "total_s": 27.7,
+   "accuracy": "114/130 (87.7%): B2 58/65 (89.2%), B3 56/65 (86.2%)"
+  },
+  "delta_pct": 8.1,
+  "detail": "X-s10-A1 114.02 tok/s (89.2% acc, acceptance 0.3054, meanlen 3.423, peak 5820 MB, VmSwap 0); X-s10-B2 120.70 (89.2%, 0.2990, 3.388, 5817, 0); X-s10-B3 120.32 (86.2%, 0.3048, 3.385, 5824, 80 kB transient); X-s10-A4 108.94 (86.2%, 0.2863, 3.259, 5818, 0). Pooled candidate 120.51 vs baseline 111.48 = +8.10%; all candidate block means above both baseline block means. TTFT 0.234-0.235 both sides; accuracy identical 114/130 both sides."
+ }
+}
