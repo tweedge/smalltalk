@@ -38,7 +38,7 @@
     "Kcur(11x)": 0.4,
     "Vcur(11x)": 0.33
    },
-   "note": "Serialized (per-node event sync) sums, NOT real step time: real verify_bench medians are 18.24/18.53/19.26 ms (q8_0 KV, ha_AA-verify-bench.txt) and 17.38/17.68/17.96 ms (F16 KV, ha_AA-verify-bench-f16.txt) at 512/2048/4096 depth; the ~1.67 ms serialized FA difference corresponds to ~0.9-1.3 ms real q8_0->F16 conversion per step. The MUL_MAT breakdown is the serialized share, led by the Q5_K result_output head (3.67 ms), ffn_down (3.51 ms over 24), ffn_up/ffn_gate (3.41 ms each), ffn_down (3.51 ms over 24), conv.in_proj (1.55 ms), total ~1005 MB of weights, ~51 GB/s serialized effective; implied serialized per-group rates: 7680x2048 8.85 MB each ~62 GB/s, 2048x2048 2.36 MB each ~33-37 GB/s; standalone bench_q5k2 Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8.",
+   "note": "Serialized (per-node event sync) sums, NOT real step time: real verify_bench medians are 18.24/18.53/19.26 ms (q8_0 KV, ha_AA-verify-bench.txt) and 17.38/17.68/17.96 ms (F16 KV, ha_AA-verify-bench-f16.txt) at 512/2048/4096 depth; the ~1.67 ms serialized FA difference corresponds to ~0.9-1.3 ms real q8_0->F16 conversion per step. The MUL_MAT breakdown is the serialized share, led by the Q5_K result_output head (3.67 ms), ffn_down (3.51 ms over 24), ffn_up/ffn_gate (3.41 ms each), conv.in_proj (1.55 ms), total ~1005 MB of weights, ~51 GB/s serialized effective; implied serialized per-group rates: 7680x2048 8.85 MB each ~62 GB/s, 2048x2048 2.36 MB each ~33-37 GB/s; standalone bench_q5k2 Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8.",
    "serialized_f16_graph_sum_ms": 23.02
   },
   "host_timers": {
