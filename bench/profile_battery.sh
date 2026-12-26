@@ -5,14 +5,14 @@
 #
 # This exists so model/quant/spec comparisons are apples-to-apples: it mirrors
 # services/2-llm-llama.cpp-smalltalk-managed/serve.sh's flags exactly
-# (ngl 99, np 1, fa on, b/ub, q8_0 KV, cache-reuse, jinja, metrics) and only
+# (ngl 99, np 1, fa on, b/ub, f16 KV, cache-reuse, jinja, metrics) and only
 # varies what the caller asks for.
 #
 # Usage:
 #   bench/profile_battery.sh MODEL_PATH ALIAS LABEL [REPS] -- [extra llama-server args]
 #
 # Env (defaults match serve.sh):
-#   PORT=8080 CTX=16384 N_BATCH=1024 UBATCH=256 KV_TYPE=q8_0 CACHE_REUSE=256
+#   PORT=8080 CTX=16384 N_BATCH=1024 UBATCH=256 KV_TYPE=f16 CACHE_REUSE=256
 #   THREADS=$(nproc) LLAMA_BIN=/opt/smalltalk/llama.cpp/bin/llama-server
 #   OUT_DIR=bench/results BATTERY=bench/ha_battery.json RAISE_NICE=0
 #
@@ -38,7 +38,7 @@ PORT="${PORT:-8080}"
 CTX="${CTX:-16384}"
 N_BATCH="${N_BATCH:-1024}"
 UBATCH="${UBATCH:-256}"
-KV_TYPE="${KV_TYPE:-q8_0}"
+KV_TYPE="${KV_TYPE:-f16}"
 CACHE_REUSE="${CACHE_REUSE:-256}"
 THREADS="${THREADS:-$(nproc)}"
 LLAMA_BIN="${LLAMA_BIN:-/opt/smalltalk/llama.cpp/bin/llama-server}"

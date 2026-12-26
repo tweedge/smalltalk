@@ -43,7 +43,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
 
 Tuning lives in `/etc/smalltalk/llm.env`, `/etc/smalltalk/stt.env`, and `/etc/smalltalk/tts.env`. `bootstrap.sh` writes them once and preserves local edits on re-runs. The usual knobs are `KOKORO_VOICE` and `KOKORO_SPEED` in `tts.env`, and `REASONING_BUDGET` in `llm.env` (default 160 tokens). See [Configuration](docs/CONFIG.md) for every variable.
 
-The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding/output head, LiquidAI's official DFlash2-Q4_0 drafter, `draft-dflash2,ngram-mod` speculation (`SPEC_N_MAX=7`, `SPEC_NGRAM_MATCH=8`), and 16k context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
+The LLM ships as one fixed configuration: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding/output head, LiquidAI's official DFlash2-Q4_0 drafter with a derived draft-only Q4_0 output head, `draft-dflash2,ngram-mod` speculation (`SPEC_N_MAX=7`, `SPEC_NGRAM_MATCH=8`), 16k f16 KV context. The model shootout, RAM and power numbers, and rejected experiments are in [Performance notes](docs/PERFORMANCE.md).
 
 ```bash
 journalctl -u smalltalk-llm -f       # logs

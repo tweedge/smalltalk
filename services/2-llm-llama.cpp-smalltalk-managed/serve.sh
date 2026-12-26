@@ -2,9 +2,9 @@
 # smalltalk LLM service (native): configure + launch llama-server, self-test, serve.
 # One shipped model: LFM3-1.7B QAD-Q4_0 with a derived Q5_K tied embedding
 # (token_embd.weight re-quantized from Q6_K at bootstrap) + LiquidAI's
-# DFlash2-Q4_0 drafter, with draft-dflash2,ngram-mod speculative decoding.
-# There is no profile switch; environment overrides remain a tuning knob but
-# the stack itself is fixed.
+# DFlash2-Q4_0 drafter with a derived draft-only Q4_0 output head, with
+# draft-dflash2,ngram-mod speculative decoding. There is no profile switch;
+# environment overrides remain a tuning knob but the stack itself is fixed.
 set -uo pipefail
 
 log() { echo "[smalltalk-llm] $*"; }
@@ -16,7 +16,7 @@ SPEC="${SPEC:-auto}"              # auto|on|off
 THREADS="${THREADS:-$(nproc)}"
 N_BATCH="${N_BATCH:-1024}"        # logical batch (prefill chunk)
 UBATCH="${UBATCH:-256}"           # physical batch — bounds CUDA workspace peak
-KV_TYPE="${KV_TYPE:-q8_0}"        # KV cache type (f16 = 0.5GiB @32k, q8_0 = 0.25GiB)
+KV_TYPE="${KV_TYPE:-f16}"         # KV cache type (f16 = ~0.5GiB @32k, q8_0 = ~0.25GiB)
 CACHE_REUSE="${CACHE_REUSE:-256}"
 PRIO="${PRIO:-2}"                  # 2 = high (prio sweep: all levels equal on this box)
 LOG_REQUESTS="${LOG_REQUESTS:-off}"      # on = log chat requests for battery sampling
@@ -49,6 +49,16 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 #     accepts ~3.3-3.5 tokens per verify step on the representative battery
 #     (~2.4 for the older community DSpark-Q8_0 drafter), and its n_max also
 #     widens the LFM3 recurrent rollback snapshot window (n_rs_seq = n_max).
+#     The shipped GGUF is derived at bootstrap from the official file by
+#     appending a draft-only Q4_0 output head (spliced from a Q4_0 copy of the
+#     target's tied embedding): the official file has no output.weight and
+#     borrows the target's Q5_K head, which is the draft pass's largest matmul
+#     (Q4_0 is ~0.6 ms/draft faster; acceptance within noise, outputs unchanged in quality/rule checks).
+# KV_TYPE=f16: the verify step's 8-column attention dequantizes a q8_0 KV
+# cache to F16 on every call (~0.9-1.3 ms/step, P2-03 verify_bench), more than
+# the ~125 MB extra RAM costs on the phase-2 relaxed-memory budget. Paired
+# with the draft-only Q4_0 head it moves the representative battery ~+3.2%
+# (+4.1% weighted, -6.2% per verify step) over q8_0 KV + stock DFlash2-Q4_0.
 #   * ngram-mod carries HA's templated tool-JSON/phrasing where the drafter
 #     drifts, and is quality-neutral.
 # SPEC_N_MAX=7: with draft-dflash2, n_max 7 is the measured optimum on the
@@ -72,7 +82,7 @@ REASONING_BUDGET_MESSAGE="${REASONING_BUDGET_MESSAGE:-[budget reached — answer
 # LFM3-1.7B-QAD-Q4_0 so Home Assistant and clients are unaffected.
 M=/var/lib/smalltalk/models
 MODEL_PATH="${MODEL_PATH:-$M/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf}"
-DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DFlash2-Q4_0.gguf}"
+DRAFT_PATH="${DRAFT_PATH:-$M/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf}"
 CTX="${CTX:-16384}"
 REASONING_BUDGET="${REASONING_BUDGET:-160}"
 SPEC_TYPE="${SPEC_TYPE:-draft-dflash2,ngram-mod}"
