@@ -218,9 +218,11 @@ derive_model() {
 # output.weight and borrows the target's tied Q5_K head for the draft pass;
 # that head is the draft pass's largest matmul (Q5_K 2.80 ms vs Q4_0 2.19 ms at
 # N=8 on Orin). The Q4_0 head is spliced from a throwaway Q4_0 requantization
-# of the pinned upstream QAD-Q4_0 file's tied token_embd.weight (same bytes as
-# a fresh quantize of the shipped target's Q5_K copy; deterministic, verified
-# by SHA-256 of the derived drafter).
+# of the pinned upstream QAD-Q4_0 file's tied token_embd.weight (the upstream
+# Q6_K -> Q4_0 requantization, byte-identical to the ha_V embQ4_0 candidate;
+# NOT the same bytes as requantizing the shipped embQ5_K copy, which measured
+# 302.10 tok/s vs 308.87 on the warm probe). Output is deterministic and
+# verified by SHA-256 of the derived drafter.
 derive_draft_head() {
     # derive_draft_head <official-draft> <upstream-target> <dest> <sha256>
     local draft="$1" target="$2" dest="$3" sha="$4"
