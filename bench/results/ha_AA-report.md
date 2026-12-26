@@ -6,13 +6,13 @@ Goal: find a quality-preserving, reproducible **>= +2.5%** paired representative
 
 ## TL;DR
 
-- **Profile of the shipped 8-column verify graph (temporary env-gated per-node profiler, serialized so read shares, not absolute totals):** verify graph ~25.3 ms serialized = `MUL_MAT` 19.60 ms + `FLASH_ATTN_EXT` 3.25 ms + other ~2.4 ms. The GEMMs are at Orin's memory ceiling (Q4_0 few-row MMQ ~59–73 GB/s in the standalone bench), led by the Q5_K `result_output` head (3.67 ms at 128000×2048×8), `ffn_up` + `ffn_gate` (24 calls each, 3.41 ms each), `conv.in_proj` (13 calls, 1.55 ms), `conv.out_proj` (0.91 ms), `attn.out_proj` (0.79 ms), Q/K/V projections (0.71/0.40/0.33 ms).
-- **The measurable inefficiency is the q8_0 KV attention conversion.** With q8_0 KV the 8-column MMA `FLASH_ATTN_EXT` takes 3.25 ms vs 1.58 ms with F16 KV (the same graph on the same box, F16 KV), i.e. **~1.67 ms/step of per-call q8_0→F16 conversion** before the F16 MMA kernel. A narrow fused in-kernel dequant (cp.async staging of raw 136 B q8_0 rows + tile-loader dequant into the swizzled F16 tiles) cuts 0.2–0.9 ms/step depending on depth (verify_bench 512/2048/4096: 18.07→17.83, 18.43→17.98, 19.13→18.32 ms; 4096 spec-off n_tok=1 flat 15.21→15.19, since single-column decode uses the vec kernel).
+- **Profile of the shipped 8-column verify graph (temporary env-gated per-node profiler; per-node CUDA-event timing serializes launches, so it is NOT a real step time — read shares/structure only; real total `verify_bench` step 18.07-19.13 ms):** serialized graph sum 25.28 ms = `MUL_MAT` 19.60 ms + `FLASH_ATTN_EXT` 3.25 ms + other ~2.4 ms (`ha_AA-prof-verify-q8.txt`, graph 17, 345 nodes). Serialized GEMM shares are led by the Q5_K `result_output` head (3.67 ms), `ffn_up` + `ffn_gate` (24 calls each, 3.41 ms each), `conv.in_proj` (13 calls, 1.55 ms), `conv.out_proj` (0.91 ms), `attn.out_proj` (0.79 ms), Q/K/V projections (0.71/0.40/0.33 ms). The GEMMs are at Orin's memory ceiling in the standalone microbench (`bench_q5k2`/`bench_few`: Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8; in-graph serialized per-group effective ~62 GB/s for the 7680x2048 FFN pair, ~33-37 GB/s for the 2048x2048 projections where launch/tail overhead is visible).
+- **The measurable inefficiency is the q8_0 KV attention conversion.** In the serialized per-node capture the 8-column MMA `FLASH_ATTN_EXT` takes 3.25 ms with q8_0 KV vs 1.58 ms with F16 KV (same graph), and the real `verify_bench` step shows q8_0 KV 17.9/18.5/19.3 ms vs F16 KV ~17.4/17.5/17.9 ms at 512/2048/4096 depth, i.e. **~0.5-1.3 ms/step of per-call q8_0→F16 conversion** before the F16 MMA kernel. A narrow fused in-kernel dequant (cp.async staging of raw 136 B q8_0 rows + tile-loader dequant into the swizzled F16 tiles) cuts 0.2–0.9 ms/step depending on depth (verify_bench 512/2048/4096: 18.07→17.83, 18.43→17.98, 19.13→18.32 ms; 4096 spec-off n_tok=1 flat 15.21→15.19, since single-column decode uses the vec kernel).
 - **Fused q8_0 MMA FA result:** deterministic 14-case temp-0 replay **14/14 byte-identical** to baseline (text, reasoning, tool calls); warm deterministic probe **+0.84%** (base 300.13/299.05, cand 301.69/302.48 tok/s, identical acceptance 0.86224 and mean len 6.63); temp-0 greedy representative battery **weighted +1.81%** (base 103.47/145.85/103.89/145.88, cand 105.11/148.40/105.53/149.07; ms/tok 3.543→3.490; identical acceptance 0.3156 and mean len 3.524; total 25.66→25.28 s); sampled 5-rep blocks too noisy to resolve a ~2% delta. Below the ≥ +2.5% gate — rejected, patch archived.
 - **Native q8_0 tile FA kernel on SM 8.7 (routing the 8-column q8_0 verify path to v1.2.0's compiled tile kernel): slower** — verify_bench 2048: 18.80–19.00 ms vs base 18.43–18.59 (tile dequant is SIMT, no tensor cores). Rejected.
 - **Draft-only Q4_0 output head (M2): measured, not built** — Q5_K head N=8 2.80 ms (64.4 GB/s) vs Q4_0 2.19 ms (67.3 GB/s), ~0.6 ms/draft pass (~2%) before acceptance/provenance work (new derived drafter GGUF, +147 MB, pinned hash). Too small alone and would change draft proposals.
 - **Host side is clean:** `llama_decode` steady state ~0.40 ms/step (loop 0.22 + initbatch 0.08 + balloc 0.02); inject steady-state 0.23–0.44 ms/call; draft decode host 0.65–0.79 ms/call; `sched_reserve`/sync 0.01 ms. P2-02's 2.42 ms/step inject was **prefill chunk injects** (256-token prompt chunks: 50–81 ms each, ~20 per battery rep) billed inside `common_speculative_process`; it is prompt-processing cost, not decode overhead.
-- **Not attempted (documented):** LFM3 short-conv fusion (~1.1 ms/step of small kernels across 13 layers, ~4%), fused gate+up in `mmq-few`, upstream #34307 grouped MMVQ, #34747 small-K MMVQ — each individually ~1–2% and none clears the gate alone on the profile.
+- **Not attempted (documented):** LFM3 short-conv fusion (~1.1 ms serialized share of small kernels across 13 layers), fused gate+up in `mmq-few`, upstream #34307 grouped MMVQ, #34747 small-K MMVQ — each individually ~1–2% and none clears the gate alone on the profile.
 
 ## Profile findings
 
@@ -20,19 +20,23 @@ Temporary builds (not committed; `/home/tweedge/llama120` restored to the clean 
 
 Verify graph (q8_0 KV, 8-column batch), serialized totals ~25.3 ms:
 
-| op / group | ms | calls | note |
-|---|---|---|---|
-| `MUL_MAT` total | 19.60 | 198 | Q4_0 few-row MMQ + Q5_K head |
-| -> `result_output` (Q5_K head 128000×2048×8) | 3.67 | 1 | 180 MB read, ~49 GB/s in-graph |
-| -> `ffn_up` / `ffn_gate` (7680×2048×8) | 3.41 / 3.41 | 24 each | 14.2 MB each, ~42 GB/s in-graph |
-| -> `conv.in_proj` (6144×2048×8) | 1.55 | 13 | 12.6 MB each |
-| -> `conv.out_proj` (2048×2048×8) | 0.91 | 13 | |
-| -> `attn.out_proj` (2048×2048×8) | 0.79 | 11 | |
-| -> `Qcur`/`Kcur`/`Vcur` | 0.71 / 0.40 / 0.33 | 11 each | 512×2048 etc. |
-| `FLASH_ATTN_EXT` (q8_0 KV) | 3.25 | 11 | F16 KV same graph: 1.58 ms → **~1.67 ms q8→F16 conversion** |
-| other (`MUL`, `GLU`, `SET_ROWS`, `CONCAT`, `CPY`, `SSM_CONV`, `UNARY`, `GET_ROWS`...) | ~2.4 | | short-conv chain ~1.1 ms |
+Verify graph (q8_0 KV, 8-column batch, `verify_bench` target-only capture, graph 17, 345 executed nodes; **serialized** per-node sum 25.28 ms — not a real step time, see caveat above), same graph with F16 KV beside it (301 nodes, 23.02 ms serialized):
 
-Standalone `verify_bench` (target-only decode, fixed prefill depth, `swa_full=false`, `RS_SEQ=7`, q8_0 KV, 3×40 batches, median ms/decode): baseline 18.07 / 18.43 / 19.13 ms at 512 / 2048 / 4096 depth; F16 KV 17.4–17.9 ms; spec-off single-column (n_tok=1) 15.21 ms.
+| op / group | serialized ms | calls | bytes/call and implied rate | note |
+|---|---|---|---|---|
+| `MUL_MAT` total | 19.60 | 198 | ~793 MB of weights, ~40 GB/s effective (serialized) | Q4_0 few-row MMQ + Q5_K head; standalone microbench: Q4_0 59–73 GB/s, Q5_K head 64 GB/s at N=8 |
+| -> `result_output` (Q5_K head 128000×2048×8) | 3.67 | 1 | 180.22 MB, ~49 GB/s | tied head read once per step |
+| -> `ffn_up` / `ffn_gate` (7680×2048×8) | 3.41 / 3.41 | 24 each | 8.85 MB each, ~62 GB/s | Q4_0 |
+| -> `conv.in_proj` (6144×2048×8) | 1.55 | 13 | 7.08 MB each, ~59 GB/s | Q4_0, 3×n_embd output |
+| -> `conv.out_proj` (2048×2048×8) | 0.91 | 13 | 2.36 MB each, ~34 GB/s | Q4_0; small shape, launch/tail visible |
+| -> `attn.out_proj` (2048×2048×8) | 0.79 | 11 | 2.36 MB each, ~33 GB/s | Q4_0 |
+| -> `Qcur`/`Kcur`/`Vcur` | 0.71 / 0.40 / 0.33 | 11 each | 2.36 / 0.59 / 0.59 MB, ~37/16/20 GB/s | Q4_0 |
+| `FLASH_ATTN_EXT` (q8_0 KV) | 3.25 | 11 | — | F16 KV same graph: 1.58 ms → **~1.67 ms q8→F16 conversion** |
+| other (`MUL`, `GLU`, `SET_ROWS`, `CONCAT`, `CPY`, `SSM_CONV`, `UNARY`, `GET_ROWS`...) | ~2.4 | | | short-conv chain ~1.1 ms |
+
+Standalone `verify_bench` (target-only decode, fixed prefill depth, `swa_full=false`, `RS_SEQ=7`, q8_0 KV, 3×40 batches, median ms/decode — the real step timing): baseline 18.07 / 18.43 / 19.13 ms at 512 / 2048 / 4096 depth; F16 KV 17.4–17.9 ms; spec-off single-column (n_tok=1) 15.21 ms. Fused-q8 candidate: 17.83 / 17.98 / 18.32 ms.
+
+The target-side profile capture comes from `verify_bench` (`ha_AA-prof-verify-q8.txt` / `ha_AA-prof-verify-f16.txt`, graph 17); the server-side per-node capture in `ha_AA-prof-draft/` aborted at 0.05 s because per-node event synchronization breaks CUDA graph capture during drafting (see `ha_AA-prof-draft/NOTE.txt`) and is not used for numbers.
 
 Host timers (steady state, one battery rep): `llama_decode` ~0.40 ms/step; `LLAMA_PROCESS` inject small (n_chunk ≤ 16) 0.23–0.44 ms/call; inject large (n_chunk = 256 prompt chunks) 50–81 ms/call, 2–17 per 200 calls; `dflash2_decode` host 0.65–0.79 ms/call; `sched_reserve` 0.01 ms (family sync); sampling/accept unchanged from P2-02. The large inject calls are prompt chunk processing for the 3650-token `meaning_of_life_call` prompt (and ~100–600-token prompts), not decode overhead; P2-02's T_PROF average of 2.42 ms/step includes them. No host-side decode lever remains.
 
@@ -61,7 +65,7 @@ Note: verify_bench numbers come from `verify_bench_fusedq8c` (linked to the pre-
 - **Native q8_0 tile FA on SM 8.7:** routing the 8-column q8_0 verify path to v1.2.0's compiled q8_0 tile kernel (`verify_bench_q8tile2`) measured 18.80–19.00 ms vs baseline 18.43–18.59 at 2048 depth (−1.5–2.5%). The tile kernel dequantizes in SIMT (no tensor cores) and is compute-bound on Orin. Rejected.
 - **Draft-only Q4_0 output head (M2 idea):** microbench at the actual draft shape (M=128000, K=2048, N=8): Q5_K 2.80 ms (64.4 GB/s) vs Q4_0 2.19 ms (67.3 GB/s) → ~0.6 ms/draft pass (~2% of step) before acceptance revalidation; would need a derived drafter GGUF (bootstrap quantization + pinned hash + ~147 MB) and changes draft proposals/acceptance. Not built (below gate alone, provenance-heavy); could stack with the fused-q8 patch in a follow-up.
 - **Host-side decode/inject cuts:** none left (see host timers above).
-- **LFM3 short-conv fusion (M6), fused gate+up in `mmq-few`, upstream #34307 grouped MMVQ, #34747 small-K MMVQ:** not attempted this pass; profile shows the short-conv chain ~1.1 ms/step (13 layers × ~6 small kernels) and the FFN GEMMs at the Orin bandwidth ceiling (~59–73 GB/s in the standalone microbench), each estimated ~1–2% individually.
+- **LFM3 short-conv fusion (M6), fused gate+up in `mmq-few`, upstream #34307 grouped MMVQ, #34747 small-K MMVQ:** not attempted this pass; profile shows the short-conv chain ~1.1 ms serialized share (13 layers × ~6 small kernels) and the FFN GEMMs at the Orin bandwidth ceiling (~59–73 GB/s in the standalone microbench), each estimated ~1–2% individually.
 
 ## Shipping changes and provenance
 
