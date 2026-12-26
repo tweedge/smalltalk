@@ -19,7 +19,7 @@
   "--prio 2"
  ],
  "profile_findings": {
-  "note": "Temporary env-gated per-node GPU profiler (P203_PROF, cudaEvent per node, serializes launches so the sums are inflated - read shares/structure only; real step timing is verify_bench) and host-phase timers (P203_SP/P203_CS/P203_INJ/P203_DPROF/P203_SY3, not committed). The verify-graph table comes from the target-only verify_bench capture ha_AA-prof-verify-q8.txt / ha_AA-prof-verify-f16.txt (graph 17, 345 / 301 nodes, serialized totals 25.28 / 23.02 ms). The server-side profiled run in ha_AA-prof-draft/ aborted at 0.05 s because per-node event synchronization breaks CUDA graph capture during drafting (see ha_AA-prof-draft/NOTE.txt); its numbers are not used. Source tree restored afterwards.",
+  "note": "Temporary env-gated per-node GPU profiler (P203_PROF, cudaEvent per node, serializes launches so the sums are inflated - read shares/structure only; real step timing is verify_bench) and host-phase timers (P203_SP/P203_CS/P203_INJ/P203_DPROF/P203_SY3, not committed). The verify-graph table comes from the target-only verify_bench capture ha_AA-prof-verify-q8.txt / ha_AA-prof-verify-f16.txt (graph 17, 345 / 301 nodes, serialized totals 25.28 / 23.02 ms). The server-side profiled run in ha_AA-prof-draft/ aborted ~5.6 s after server start (log timestamp 0.05.601, ~1.5 s after the model loaded at 0.04.142) because per-node event synchronization breaks CUDA graph capture during drafting (see ha_AA-prof-draft/NOTE.txt); its numbers are not used. Source tree restored afterwards.",
   "verify_graph": {
    "serialized_graph_sum_ms": 25.28,
    "MUL_MAT_ms": 19.6,
@@ -37,7 +37,7 @@
     "Kcur(11x)": 0.4,
     "Vcur(11x)": 0.33
    },
-   "note": "Serialized (per-node event sync) sums, NOT real step time: real verify_bench step is 18.07-19.13 ms (q8_0 KV) and ~17.4-17.9 ms (F16 KV); the ~1.67 ms serialized FA difference corresponds to ~0.5-1.3 ms real q8_0->F16 conversion per step (q8_0 KV 17.9/18.5/19.3 vs F16 KV ~17.4/17.5/17.9 ms at 512/2048/4096 depth). The MUL_MAT breakdown is the serialized share, led by the Q5_K result_output head (3.67 ms), ffn_up/ffn_gate (3.41 ms each), conv.in_proj (1.55 ms). Implied serialized per-group rates: 7680x2048 8.85 MB each ~62 GB/s, 2048x2048 2.36 MB each ~33-37 GB/s; standalone bench_q5k2 Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8.",
+   "note": "Serialized (per-node event sync) sums, NOT real step time: real verify_bench medians are 18.24/18.53/19.26 ms (q8_0 KV, ha_AA-verify-bench.txt) and 17.38/17.68/17.96 ms (F16 KV, ha_AA-verify-bench-f16.txt) at 512/2048/4096 depth; the ~1.67 ms serialized FA difference corresponds to ~0.9-1.3 ms real q8_0->F16 conversion per step. The MUL_MAT breakdown is the serialized share, led by the Q5_K result_output head (3.67 ms), ffn_up/ffn_gate (3.41 ms each), ffn_down (3.51 ms over 24), conv.in_proj (1.55 ms), total ~1005 MB of weights, ~51 GB/s serialized effective; implied serialized per-group rates: 7680x2048 8.85 MB each ~62 GB/s, 2048x2048 2.36 MB each ~33-37 GB/s; standalone bench_q5k2 Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8.",
    "serialized_f16_graph_sum_ms": 23.02
   },
   "host_timers": {
@@ -54,23 +54,50 @@
   "deterministic_replay": "ha_AA-det (temp 0, 14-case representative battery): base vs candidate 14/14 byte-identical text/reasoning/tool calls (first build fusedq8c had a V dequant offset bug - 0/14 identical, empty output; fixed offsets -> 14/14).",
   "verify_bench_rs_seq7_ms": {
    "512": {
-    "base": 18.07,
+    "base": 18.24,
     "cand": 17.83
    },
    "2048": {
-    "base": 18.43,
-    "cand": 17.98
+    "base": 18.53,
+    "cand": 18.06
    },
    "4096": {
-    "base": 19.13,
-    "cand": 18.32
+    "base": 19.26,
+    "cand": 18.36
    },
    "4096_spec_off_n_tok1": {
-    "base": 15.21,
+    "base": 15.22,
     "cand": 15.19,
     "note": "flat: single-column decode uses the vec FA kernel, not MMA"
    },
-   "note": "median ms/decode, 3 reps x 40 batches, 512/2048/4096 prefill depth, RS_SEQ=7, swa_full=false (server config). verify_bench_fusedq8c was linked against the pre-fix fusedq8c library (the fixed build llama-server-fusedq8d was rebuilt later); the V-dequant fix changed only address arithmetic (same loop bounds and instruction count), so these timings are representative of the fixed kernel. All battery, probe and deterministic-replay numbers above ran on the fixed binary (llama-server-fusedq8d, md5 9ad5c014605d6a783aca19f7f05e3466)."
+   "note": "median ms/decode, 3 reps x 40 batches, 512/2048/4096 prefill depth, RS_SEQ=7, swa_full=false (server config); baseline min values in verify_bench_rs_seq7_ms_min. F16 KV capture in ha_AA-verify-bench-f16.txt (medians 17.38/17.68/17.96 ms). verify_bench_fusedq8c was linked against the pre-fix fusedq8c library; the V-dequant fix changed only address arithmetic (same loop bounds and instruction count), so these timings are representative of the fixed kernel. All battery, probe and deterministic-replay numbers ran on the fixed binary (llama-server-fusedq8d, md5 9ad5c014605d6a783aca19f7f05e3466).",
+   "verify_bench_rs_seq7_ms_min": {
+    "512": {
+     "base": 18.07,
+     "cand": 17.83
+    },
+    "2048": {
+     "base": 18.43,
+     "cand": 17.98
+    },
+    "4096": {
+     "base": 19.13,
+     "cand": 18.32
+    }
+   },
+   "note_2": "The per-node profile table uses ha_AA-prof-verify-q8.txt / -f16.txt graph 17 (serialized sums 25.28 / 23.02 ms, NOT step time); the server prof-draft capture is an aborted run (ha_AA-prof-draft/NOTE.txt).",
+   "f16_kv_control": {
+    "512": {
+     "base": 17.38
+    },
+    "2048": {
+     "base": 17.68
+    },
+    "4096": {
+     "base": 17.96
+    },
+    "note": "ha_AA-verify-bench-f16.txt: q8_0 KV costs ~0.9-1.3 ms/step vs F16 KV on the 8-column verify path"
+   }
   },
   "warm_deterministic_probe": {
    "base": [
@@ -140,7 +167,7 @@
  "rejected_variants": [
   {
    "name": "native q8_0 tile FA kernel on SM 8.7 (BEST_FATTN_KERNEL_TILE for q8_0 8-col)",
-   "result": "slower: verify_bench q8tile2 18.80-19.00 ms vs base 18.43-18.59 at 2048 depth (-1.5-2.5%); tile kernel dequantizes in SIMT (no tensor cores) and is compute-bound on Orin",
+   "result": "slower: verify_bench_q8tile2 at 2048 depth 18.999 ms median (18.74 min) vs baseline 18.525 ms median (18.43 min) (-2.5% median / -1.7% min); tile kernel dequantizes in SIMT (no tensor cores) and is compute-bound on Orin",
    "decision": "reject"
   },
   {
