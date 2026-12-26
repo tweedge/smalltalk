@@ -20,7 +20,7 @@ Every environment variable, bootstrap flag, and runtime config file for smalltal
 
 It rewrites `/etc/sysctl.d/90-smalltalk.conf` (sets `vm.swappiness=10`) on every run.
 
-If an existing `/etc/smalltalk/llm.env` contains a legacy `LLM_MODEL=` line or lacks `REASONING_BUDGET_MESSAGE=`, `bootstrap.sh` rewrites it with the current defaults; it appends `LOG_REQUESTS=off` to files that predate the logging proxy. A legacy CTranslate2 `stt.env` is rewritten for whisper.cpp. The systemd units also set `MemorySwapMax=0` and run as the `smalltalk` user in the `video` and `render` groups.
+If an existing `/etc/smalltalk/llm.env` contains a legacy `LLM_MODEL=` line or lacks `REASONING_BUDGET_MESSAGE=`, `bootstrap.sh` rewrites it with the current defaults; it appends `LOG_REQUESTS=off` to files that predate the logging proxy and heals a legacy `KV_TYPE=q8_0` line to `KV_TYPE=f16`. A legacy CTranslate2 `stt.env` is rewritten for whisper.cpp. The systemd units also set `MemorySwapMax=0` and run as the `smalltalk` user in the `video` and `render` groups.
 
 Restart the matching service after editing an env file.
 
@@ -30,7 +30,7 @@ Restart the matching service after editing an env file.
 
 - `PORT=8080`, `HOST=0.0.0.0`: OpenAI-compatible HTTP listen address.
 - `MODEL_PATH=/var/lib/smalltalk/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf`: target model (derived at bootstrap from the pinned upstream `LFM3-1.7B-QAD-Q4_0.gguf` by requantizing only its tied `token_embd.weight` from Q6_K to Q5_K; all other tensors are byte-identical).
-- `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DFlash2-Q4_0.gguf`: LiquidAI's official matched DFlash2 drafter (232 MB); must stay paired with the target model family.
+- `DRAFT_PATH=/var/lib/smalltalk/models/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf`: the derived matched DFlash2 drafter (379 MB). It is LiquidAI's official `LFM3-1.7B-DFlash2-Q4_0.gguf` (232 MB, pinned by SHA-256 in `bootstrap.sh`) with a draft-only Q4_0 `output.weight` appended by `deps/derive-draft-head.py` (spliced from a Q4_0 requantization of the pinned upstream `LFM3-1.7B-QAD-Q4_0.gguf`'s tied `token_embd.weight`, hash-verified `17387242…29bc2`). The official file has no `output.weight` and llama.cpp then borrows the target's Q5_K head for the draft pass; the draft-only Q4_0 head is faster (Q5_K 2.80 ms vs Q4_0 2.19 ms at N=8 on Orin). The official file stays on disk as the derivation source; both must stay paired with the target model family.
 - `ALIAS=LFM3-1.7B-QAD-Q4_0`: model id returned by `/v1/models` and accepted by requests. It stays `LFM3-1.7B-QAD-Q4_0` even though the target file is the derived `-embQ5_K` GGUF, so Home Assistant and existing clients do not change.
 - `CTX=16384`: context ceiling in tokens.
 - `REASONING_BUDGET=160`: cap on LFM3's thinking pass. `0` or `off` disables thinking; the shipped value keeps the wrap-up inside a voice-length answer.
@@ -41,7 +41,7 @@ Restart the matching service after editing an env file.
 - `SPEC_NGRAM_MATCH=8`: `ngram-mod` lookup key length (`--spec-ngram-mod-n-match`; llama.cpp's default 24). A 24-token key rarely matches short HA turns; 7-8 is the measured flat optimum on both DSpark and DFlash2 (3-6 and 10+ regress; 8 raised the old DSpark battery from 70.1 to 75.1 tok/s). Note: the LFM3-1.7B GGUF embeds `general.sampling.penalty_repeat=1.1`/`top_k=50`/`temp=0.1`, which llama.cpp uses as request defaults when the request sends no sampling override (as HA does); `deps/patches/sampler-penalties-index.patch` makes the CPU penalties pass over that default cheap.
 - `SPEC_EXTRA`: extra flags passed only when speculation is enabled.
 - `N_BATCH=1024`, `UBATCH=256`: logical and physical batch sizes.
-- `KV_TYPE=q8_0`: KV-cache quantization.
+- `KV_TYPE=f16`: KV-cache precision (`f16` or `q8_0`). Shipped `f16`: the 8-column verify attention dequantized a q8_0 cache to F16 every call (~0.9-1.3 ms/step); f16 fits the ~1.3-1.5 GB memory headroom (~+125 MB peak) and is ~+1.85% paired on the representative battery. `q8_0` is the smaller-RAM fallback.
 - `CACHE_REUSE=256`: prompt-cache reuse window for the Home Assistant prefix.
 - `THREADS`: CPU threads; defaults to `$(nproc)`.
 - `PRIO=2`: llama-server process priority (`--prio`).

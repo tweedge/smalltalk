@@ -1,0 +1,263 @@
+{
+  "label": "AB-kv-B4-r3",
+  "model": "LFM3-1.7B-QAD-Q4_0",
+  "base_url": "http://127.0.0.1:8080",
+  "battery": "real",
+  "started": "2026-12-25T22:26:32",
+  "cases": [
+    {
+      "id": "meaning_of_life_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.166,
+      "latency_s": 3.645,
+      "reasoning_chars": 868,
+      "content": "The question of the meaning of life is one of humanity's oldest and most profound philosophical inquiries. There isn\u2019t a single, universally agreed-upon answer; instead, different traditions and think",
+      "calls": [],
+      "tok_s": 102.92416760079452,
+      "prompt_n": 139,
+      "predicted_n": 359,
+      "pass": false,
+      "fail": "127 words > 120"
+    },
+    {
+      "id": "meaning_of_life_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.22,
+      "latency_s": 1.69,
+      "reasoning_chars": 347,
+      "content": "According to Wikipedia, there\u2019s no single agreed\u2011upon meaning of life. The concept refers to whether human existence has inherent significance or purpose, and thinkers from many cultures and tradition",
+      "calls": [],
+      "tok_s": 112.98358334921456,
+      "prompt_n": 242,
+      "predicted_n": 167,
+      "pass": true
+    },
+    {
+      "id": "temperature_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.18,
+      "latency_s": 1.827,
+      "reasoning_chars": 838,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "name": "Weather Station Outdoor Temperature"
+          }
+        }
+      ],
+      "tok_s": 118.47095912265877,
+      "prompt_n": 138,
+      "predicted_n": 196,
+      "pass": true
+    },
+    {
+      "id": "temperature_retry_timing",
+      "n_messages": 4,
+      "timing_only": true,
+      "ttft_s": 0.146,
+      "latency_s": 2.294,
+      "reasoning_chars": 817,
+      "content": "Outdoor temperature isn\u2019t available right now from the local weather station. Let me know if you\u2019d like a forecast or help with something else!",
+      "calls": [],
+      "tok_s": 93.60016987732325,
+      "prompt_n": 102,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "temperature_weather_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.149,
+      "latency_s": 1.919,
+      "reasoning_chars": 831,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "name": "Weather Station Outdoor Temperature",
+            "domain": "weather"
+          }
+        }
+      ],
+      "tok_s": 114.15112252371178,
+      "prompt_n": 102,
+      "predicted_n": 203,
+      "pass": true
+    },
+    {
+      "id": "temperature_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.152,
+      "latency_s": 1.854,
+      "reasoning_chars": 877,
+      "content": "",
+      "calls": [
+        {
+          "name": "homeassistant__GetLiveContext",
+          "args": {
+            "name": "Weather Station Outdoor Temperature"
+          }
+        }
+      ],
+      "tok_s": 114.59836212494747,
+      "prompt_n": 106,
+      "predicted_n": 196,
+      "pass": true
+    },
+    {
+      "id": "forecast_followup_call",
+      "n_messages": 10,
+      "timing_only": false,
+      "ttft_s": 0.388,
+      "latency_s": 2.031,
+      "reasoning_chars": 824,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "weather forecast"
+          }
+        }
+      ],
+      "tok_s": 115.6899290698956,
+      "prompt_n": 482,
+      "predicted_n": 191,
+      "pass": false,
+      "fail": "tool search_wikipedia not in ['homeassistant__GetLiveContext']"
+    },
+    {
+      "id": "forecast_followup_answer",
+      "n_messages": 12,
+      "timing_only": false,
+      "ttft_s": 0.154,
+      "latency_s": 1.997,
+      "reasoning_chars": 761,
+      "content": "I don\u2019t have a live forecast device or data available right now\u2014only the current outdoor temperature (45\u202f\u00b0F, cloudy). You may want to check your local weather app or ask me again later for an updated ",
+      "calls": [],
+      "tok_s": 118.33779904721789,
+      "prompt_n": 106,
+      "predicted_n": 219,
+      "pass": true
+    },
+    {
+      "id": "timer_capability_answer",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.186,
+      "latency_s": 2.064,
+      "reasoning_chars": 729,
+      "content": "Yes, I can set timers on your Home Assistant system. I have tools to start, pause, increase, decrease, cancel, and check the status of any timer you create. Just let me know what name or area and how ",
+      "calls": [],
+      "tok_s": 125.20919259251761,
+      "prompt_n": 142,
+      "predicted_n": 236,
+      "pass": true
+    },
+    {
+      "id": "timer_start_call",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.236,
+      "latency_s": 1.847,
+      "reasoning_chars": 654,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassStartTimer",
+          "args": {
+            "minutes": 15,
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 124.84727947839924,
+      "prompt_n": 218,
+      "predicted_n": 202,
+      "pass": true
+    },
+    {
+      "id": "timer_status_call",
+      "n_messages": 6,
+      "timing_only": false,
+      "ttft_s": 0.249,
+      "latency_s": 1.316,
+      "reasoning_chars": 692,
+      "content": "",
+      "calls": [
+        {
+          "name": "intent__HassTimerStatus",
+          "args": {
+            "name": "Reply to emails"
+          }
+        }
+      ],
+      "tok_s": 181.88807320526163,
+      "prompt_n": 260,
+      "predicted_n": 195,
+      "pass": true
+    },
+    {
+      "id": "timer_status_answer",
+      "n_messages": 8,
+      "timing_only": false,
+      "ttft_s": 0.136,
+      "latency_s": 1.741,
+      "reasoning_chars": 721,
+      "content": "I\u2019m not seeing the current remaining time for the \u201cReply to emails\u201d timer right now. Could you check it again, or let me know if you\u2019d like me to start a new one?",
+      "calls": [],
+      "tok_s": 132.1648794276014,
+      "prompt_n": 79,
+      "predicted_n": 213,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_call",
+      "n_messages": 2,
+      "timing_only": false,
+      "ttft_s": 0.183,
+      "latency_s": 0.411,
+      "reasoning_chars": 182,
+      "content": "",
+      "calls": [
+        {
+          "name": "search_wikipedia",
+          "args": {
+            "query": "Jimmy Donaldson"
+          }
+        }
+      ],
+      "tok_s": 286.31712484748107,
+      "prompt_n": 146,
+      "predicted_n": 66,
+      "pass": true
+    },
+    {
+      "id": "wikipedia_jimmy_answer",
+      "n_messages": 4,
+      "timing_only": false,
+      "ttft_s": 0.19,
+      "latency_s": 0.898,
+      "reasoning_chars": 212,
+      "content": "According to Wikipedia, **Jimmy Donaldson** (full name James Stephen \"Jimmy\" Donaldson) is better known as **MrBeast**. He is an American YouTuber, internet personality, entrepreneur, and philanthropi",
+      "calls": [],
+      "tok_s": 196.59286184047693,
+      "prompt_n": 177,
+      "predicted_n": 140,
+      "pass": true
+    }
+  ],
+  "case_acc": 84.6,
+  "scored_cases": 13,
+  "total_s": 25.5,
+  "tok_s_mean": 138.4,
+  "ttft_s_mean": 0.195
+}

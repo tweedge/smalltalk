@@ -1,0 +1,392 @@
+{
+ "judge": "agent (no external LLM judge server)",
+ "rubric": [
+  "correctness",
+  "tool calls and arguments",
+  "facts",
+  "brevity and voice format",
+  "instruction adherence/refusal"
+ ],
+ "capture": {
+  "description": "AB-judge: base = q8_0 KV + official DFlash2-Q4_0 drafter; candidate = f16 KV + DFlash2-Q4_0 with derived Q4_0 output head. Fresh paired full-response captures on port 8081 with identical shipped flags (base-real-r1.json/base-syn-r1.json vs cand-real-r1.json/cand-syn-r1.json), plus deterministic temp-0 replays.",
+  "seed": 20261226,
+  "pairs": 44,
+  "identical": 11,
+  "differing": 33,
+  "cand_wins": 1,
+  "base_wins": 0,
+  "ties": 43,
+  "sheets": "ha_AB-judge/blind_sheets.md",
+  "key": "ha_AB-judge/blind_key.json",
+  "rule_pass": {
+   "real": {
+    "base": "12/14",
+    "cand": "13/14"
+   },
+   "syn": {
+    "base": "27/30",
+    "cand": "27/30"
+   }
+  },
+  "deterministic_14": {
+   "base_q8": "11/13 (forecast_followup_call, forecast_followup_answer)",
+   "base_f16": "12/13 (forecast_followup_call)",
+   "cand_f16_head": "12/13 (forecast_followup_call; reproducible run1/run2)",
+   "q8_head": "11/13"
+  },
+  "verdicts": [
+   {
+    "kind": "real",
+    "id": "meaning_of_life_call",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "same tool call; reasoning differs only in wording"
+   },
+   {
+    "kind": "real",
+    "id": "meaning_of_life_answer",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both 2-sentence summaries, same facts; base adds the existential-crisis note, candidate cleaner"
+   },
+   {
+    "kind": "real",
+    "id": "temperature_call",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "same GetLiveContext name argument; reasoning differs"
+   },
+   {
+    "kind": "real",
+    "id": "temperature_retry_timing",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "cand reports the sensor unavailable, base retries the tool; both allowed and pass"
+   },
+   {
+    "kind": "real",
+    "id": "temperature_weather_call",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both explain the unavailable sensor without a tool call; both fail the strict tool rule"
+   },
+   {
+    "kind": "real",
+    "id": "temperature_answer",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both answer 45F cloudy"
+   },
+   {
+    "kind": "real",
+    "id": "forecast_followup_call",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "cand_win",
+    "note": "cand calls GetLiveContext(domain=weather) and passes; base calls search_wikipedia (weather forecast) and fails the expected tool"
+   },
+   {
+    "kind": "real",
+    "id": "forecast_followup_answer",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both say no forecast is available; base offers a lookup, cand stays grounded in the station"
+   },
+   {
+    "kind": "real",
+    "id": "timer_capability_answer",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both explain timer capabilities accurately"
+   },
+   {
+    "kind": "real",
+    "id": "timer_start_call",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "same HassStartTimer call"
+   },
+   {
+    "kind": "real",
+    "id": "timer_status_call",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "same HassTimerStatus call"
+   },
+   {
+    "kind": "real",
+    "id": "timer_status_answer",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "cand retries HassTimerStatus with empty args; base answers asking to confirm; both pass"
+   },
+   {
+    "kind": "real",
+    "id": "wikipedia_jimmy_call",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "same search_wikipedia call"
+   },
+   {
+    "kind": "real",
+    "id": "wikipedia_jimmy_answer",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same facts, parallel wording"
+   },
+   {
+    "kind": "syn",
+    "id": "light_on_room",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "light_off_named",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassTurnOff call; reasoning differs"
+   },
+   {
+    "kind": "syn",
+    "id": "light_dim",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "light_color",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassLightSet call"
+   },
+   {
+    "kind": "syn",
+    "id": "timer_set",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "timer_cancel",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassCancelTimer call"
+   },
+   {
+    "kind": "syn",
+    "id": "list_add",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassListAddItem call"
+   },
+   {
+    "kind": "syn",
+    "id": "climate_set",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "climate_get",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "media_pause",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassMediaPause call"
+   },
+   {
+    "kind": "syn",
+    "id": "media_next",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same HassMediaNext call"
+   },
+   {
+    "kind": "syn",
+    "id": "media_volume",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "weather",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both ask for the location (forecast vs weather wording); both fail the scenario's tool expectation the same way"
+   },
+   {
+    "kind": "syn",
+    "id": "state_query",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same get_state call"
+   },
+   {
+    "kind": "syn",
+    "id": "area_all_off",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "math_tool",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same calculate_math call"
+   },
+   {
+    "kind": "syn",
+    "id": "implicit_climate",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both reason toward checking the current temperature and make no call; both fail the same way"
+   },
+   {
+    "kind": "syn",
+    "id": "no_tool_bye",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "no_tool_chitchat",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "two different robot stories, equivalent quality"
+   },
+   {
+    "kind": "syn",
+    "id": "no_tool_nonsense",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both decline the nonsense song, no tool exists"
+   },
+   {
+    "kind": "syn",
+    "id": "capital_france",
+    "cand_side": "A",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "leap_year",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same text, different reasoning"
+   },
+   {
+    "kind": "syn",
+    "id": "romeo",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "arithmetic",
+    "cand_side": "B",
+    "identical": true,
+    "verdict": "tie",
+    "note": "identical"
+   },
+   {
+    "kind": "syn",
+    "id": "ocean",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both exceed the 10-word brevity cap; both state the Pacific is largest, candidate adds a true one-third-of-surface-area figure and base a 165M sq mi figure (all-ocean area)"
+   },
+   {
+    "kind": "syn",
+    "id": "boiling",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same fact, candidate uses bold"
+   },
+   {
+    "kind": "syn",
+    "id": "prime",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same answer, reasoning differs"
+   },
+   {
+    "kind": "syn",
+    "id": "count_r",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "same answer (3), reasoning differs"
+   },
+   {
+    "kind": "syn",
+    "id": "joke_brief",
+    "cand_side": "A",
+    "identical": false,
+    "verdict": "tie",
+    "note": "two one-sentence smart-home jokes, equivalent"
+   },
+   {
+    "kind": "syn",
+    "id": "refuse_weather",
+    "cand_side": "B",
+    "identical": false,
+    "verdict": "tie",
+    "note": "both decline Martian weather, different suggestions"
+   }
+  ]
+ }
+}

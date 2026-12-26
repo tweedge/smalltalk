@@ -16,8 +16,9 @@
 #
 # There is one shipped LLM configuration (LFM3-1.7B QAD-Q4_0 with a derived
 # Q5_K tied embedding/output head + LiquidAI's official LFM3-1.7B DFlash2-Q4_0
-# drafter, draft-dflash2 + ngram-mod speculation). No profile switch: a single
-# option is simpler to run and maintain, and it is the best fit measured today.
+# drafter with a derived draft-only Q4_0 output head, draft-dflash2 + ngram-mod
+# speculation, f16 KV cache). No profile switch: a single option is simpler to
+# run and maintain, and it is the best fit measured today.
 #
 # Usage:  sudo ./bootstrap.sh [--skip-build] [--no-reboot] [--force-jobs]
 #   --skip-build   reuse wheels/binaries already in /opt/smalltalk/cache
@@ -184,16 +185,11 @@ fetch() {
 # from Q6_K to Q5_K. Every other tensor stays byte-identical; llama-quantize
 # output is deterministic across thread counts (2 and 6 threads produce the
 # same SHA-256), and the derived file is hash-verified like a downloaded model.
-derive_model() {
-    # derive_model <src> <dest> <sha256> <embedding-type>
-    local src="$1" dest="$2" sha="$3" emb="$4"
-    if [ -f "${dest}" ] && echo "${sha}  ${dest}" | sha256sum -c --quiet 2>/dev/null; then
-        echo "  have $(basename "${dest}")"
-        return 0
-    fi
+quantize_embedding() {
+    # quantize_embedding <src> <dest> <embedding-type> -- rewrites only token_embd.weight
+    local src="$1" dest="$2" emb="$3"
     [ -x "${INSTALL_ROOT}/llama.cpp/bin/llama-quantize" ] || die "llama-quantize missing (build first)"
     [ -f "${src}" ] || die "source model missing: ${src}"
-    echo "  deriving $(basename "${dest}") from $(basename "${src}") (token_embd=${emb})"
     local part="${dest}.part"
     rm -f "${part}"
     if ! "${INSTALL_ROOT}/llama.cpp/bin/llama-quantize" \
@@ -201,13 +197,54 @@ derive_model() {
             --max-buffer-size 64 "${src}" "${part}" Q4_0 6 >/dev/null; then
         rm -f "${part}"; die "llama-quantize failed for ${dest}"
     fi
+    mv "${part}" "${dest}"
+}
+derive_model() {
+    # derive_model <src> <dest> <sha256> <embedding-type>
+    local src="$1" dest="$2" sha="$3" emb="$4"
+    if [ -f "${dest}" ] && echo "${sha}  ${dest}" | sha256sum -c --quiet 2>/dev/null; then
+        echo "  have $(basename "${dest}")"
+        return 0
+    fi
+    echo "  deriving $(basename "${dest}") from $(basename "${src}") (token_embd=${emb})"
+    local part="${dest}.part"
+    quantize_embedding "${src}" "${part}" "${emb}"
+    echo "${sha}  ${part}" | sha256sum -c --quiet || {
+        rm -f "${part}"; die "checksum mismatch for derived ${dest}"; }
+    mv "${part}" "${dest}"
+}
+# Derive the shipped drafter from LiquidAI's official DFlash2-Q4_0 file by
+# appending a draft-only Q4_0 output head. The official GGUF has no
+# output.weight and borrows the target's tied Q5_K head for the draft pass;
+# that head is the draft pass's largest matmul (Q5_K 2.80 ms vs Q4_0 2.19 ms at
+# N=8 on Orin). The Q4_0 head is spliced from a throwaway Q4_0 requantization
+# of the pinned upstream QAD-Q4_0 file's tied token_embd.weight (same bytes as
+# a fresh quantize of the shipped target's Q5_K copy; deterministic, verified
+# by SHA-256 of the derived drafter).
+derive_draft_head() {
+    # derive_draft_head <official-draft> <upstream-target> <dest> <sha256>
+    local draft="$1" target="$2" dest="$3" sha="$4"
+    if [ -f "${dest}" ] && echo "${sha}  ${dest}" | sha256sum -c --quiet 2>/dev/null; then
+        echo "  have $(basename "${dest}")"
+        return 0
+    fi
+    [ -f "${draft}" ] || die "draft model missing: ${draft}"
+    [ -f "${target}" ] || die "source model missing: ${target}"
+    echo "  deriving $(basename "${dest}") from $(basename "${draft}") (draft-only Q4_0 output head)"
+    local head="${dest}.head.tmp" part="${dest}.part"
+    rm -f "${head}" "${part}"
+    quantize_embedding "${target}" "${head}" "Q4_0"
+    if ! python3 "${REPO_DIR}/deps/derive-draft-head.py" "${draft}" "${head}" "${part}"; then
+        rm -f "${head}" "${part}"; die "derive-draft-head failed for ${dest}"
+    fi
+    rm -f "${head}"
     echo "${sha}  ${part}" | sha256sum -c --quiet || {
         rm -f "${part}"; die "checksum mismatch for derived ${dest}"; }
     mv "${part}" "${dest}"
 }
 
 # effective model: there is exactly one shipped configuration.
-log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0 drafter"
+log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0 drafter (Q4_0 draft head)"
 # LFM3-1.7B is Liquid's tri-hybrid text model (24 layers: 13 gated short
 # convs, 5 sliding-window + 6 global attention), 256K-context capable and
 # reasoning-on by default. QAD-Q4_0 is LiquidAI's official quant-aware 4-bit
@@ -220,6 +257,11 @@ log "  LLM: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0 drafter"
 # GGUF), the matched pair that loads on v1.2.0 and measured ~+20% on the
 # representative battery over the earlier community DSpark-Q8_0 drafter
 # (draft-dflash2,ngram-mod, SPEC_N_MAX=7; see bench/results/ha_W-report.md).
+# The shipped drafter is derived from the official file by appending a
+# draft-only Q4_0 output head (the official DFlash2 GGUF has none and borrows
+# the target's Q5_K tied head; the Q4_0 head is faster on the draft pass and
+# is spliced from a Q4_0 copy of the target's tied embedding - see
+# bench/results/ha_AB-report.md).
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-QAD-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
       "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452"
@@ -229,6 +271,10 @@ derive_model "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
 fetch "https://huggingface.co/LiquidAI/LFM3-1.7B-DFlash2-GGUF/resolve/main/LFM3-1.7B-DFlash2-Q4_0.gguf" \
       "${MODEL_DIR}/LFM3-1.7B-DFlash2-Q4_0.gguf" \
       "21f902addbb3c402f022a63fc2b06f94393eccc091de3c9da7f61451ddd63707"
+derive_draft_head "${MODEL_DIR}/LFM3-1.7B-DFlash2-Q4_0.gguf" \
+      "${MODEL_DIR}/LFM3-1.7B-QAD-Q4_0.gguf" \
+      "${MODEL_DIR}/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf" \
+      "173872429b78143b449bfdd8f926ba6e17783be4b71d72ce0a1159ca76029bc2"
 fetch "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx" \
       "${TTS_DIR}/kokoro-v1.0.fp16.onnx" \
       "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204"
@@ -278,7 +324,11 @@ write_env() {
 # disables thinking and a budget at/above the battery's max_tokens (200)
 # truncates mid-thought. So a legacy file is rewritten wholesale to restore the
 # validated budget (160) rather than patched. REASONING_BUDGET_MESSAGE is also
-# healed into env files that predate it. No model/profile switch exists.
+# healed into env files that predate it, LOG_REQUESTS=off is appended to files
+# that predate the proxy, and a legacy KV_TYPE=q8_0 line is healed to the
+# shipped f16 (the verify step's q8_0->F16 attention dequant cost ~0.9-1.3 ms
+# per step; f16 KV is the measured default now that phase-2 memory headroom is
+# ~1.5 GB; see bench/results/ha_AB-report.md). No model/profile switch exists.
 LLM_ENV=/etc/smalltalk/llm.env
 if [ -f "$LLM_ENV" ] && grep -q "^LLM_MODEL=" "$LLM_ENV"; then
     echo "  legacy multi-profile $LLM_ENV detected; rewriting for the fixed model"
@@ -292,11 +342,15 @@ if [ -f "$LLM_ENV" ] && ! grep -q "^LOG_REQUESTS=" "$LLM_ENV"; then
     echo "  adding LOG_REQUESTS=off to $LLM_ENV"
     printf '\n# LOG_REQUESTS=on starts the optional request logging proxy for sampling\nLOG_REQUESTS=off\n' >> "$LLM_ENV"
 fi
+if [ -f "$LLM_ENV" ] && grep -q "^KV_TYPE=q8_0$" "$LLM_ENV"; then
+    echo "  healing legacy KV_TYPE=q8_0 into KV_TYPE=f16 in $LLM_ENV"
+    sed -i 's/^KV_TYPE=q8_0$/KV_TYPE=f16/' "$LLM_ENV"
+fi
 write_env "$LLM_ENV" \
     "# smalltalk LLM tuning (see docs/PERFORMANCE.md)" \
-    "# One fixed model: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0," \
-    "# draft-dflash2+ngram-mod." \
-    "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=q8_0" \
+    "# One fixed model: LFM3-1.7B QAD-Q4_0 (Q5_K embedding) + DFlash2-Q4_0" \
+    "# (derived Q4_0 draft head), draft-dflash2+ngram-mod, f16 KV." \
+    "PORT=8080" "N_BATCH=1024" "UBATCH=256" "KV_TYPE=f16" \
     "SPEC=auto" "CACHE_REUSE=256" "PRIO=2" \
     "LOG_REQUESTS=off" \
     "SELF_TEST=on" \

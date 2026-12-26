@@ -6,7 +6,7 @@ How to build, test, and benchmark smalltalk on a Jetson. For deployment and runt
 
 - `bootstrap.sh`, `clean.sh`: one-shot provisioning and the optional desktop cleanup for a Jetson.
 - `services/`: the three services, one directory each with `serve.sh`, `selftest.py`, `stress.py`, and supporting modules.
-- `deps/`: pinned build scripts for llama.cpp, whisper.cpp, and ONNX Runtime, plus `limit-jobs.sh` and the local llama.cpp patch.
+- `deps/`: pinned build scripts for llama.cpp, whisper.cpp, and ONNX Runtime, plus `limit-jobs.sh`, the llama.cpp patches under `deps/patches/`, and `derive-draft-head.py` (the stdlib GGUF rewriter that appends the draft-only Q4_0 output head to the official DFlash2 drafter).
 - `scripts/`: extra GGUF fetches (`fetch-models.sh`) and the `tegrastats` logger.
 - `bench/`: the Home Assistant benchmark battery, sweep drivers, and archived results.
 - `systemd/`: service units installed by `bootstrap.sh`.
@@ -42,7 +42,7 @@ python3 bench/ha_benchmark.py --base-url http://127.0.0.1:8080 \
 
 Cases are scored on tool call / answer content / brevity; tool calls must name a tool declared in the request, and numeric arguments match exactly. Trajectory-only steps (such as a retry after an unavailable sensor) are marked `timing` and are excluded from the accuracy denominator. The system prompt lists the prompt's own tool names as HA captured them, including `llm__GetDateTime`, which HA did not expose in `tools`; calling it counts as an undeclared tool. Do not edit existing cases to make a sweep look better; add new cases instead.
 
-For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices. `bootstrap.sh` also derives the shipped Q5_K-embedding target from the pinned upstream QAD-Q4_0 file with `llama-quantize` (built by `deps/build-llamacpp.sh`) and verifies its SHA-256. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks. Never edit an archived result file; add a new label instead. The measurements and methodology are in [Performance notes](PERFORMANCE.md).
+For like-for-like sweeps, `bench/profile_battery.sh` starts `llama-server` with `serve.sh`'s exact flags, refuses to run if a server already owns the port, runs a memory watchdog, and writes `mem_<label>.json`. `bench/sweep_frontier.sh` drives the LFM3 quant, spec, and reasoning stages on top of it. `scripts/fetch-models.sh` pulls extra LFM3 GGUFs for quant/drafter matrices. `bootstrap.sh` also derives the shipped Q5_K-embedding target from the pinned upstream QAD-Q4_0 file with `llama-quantize` (built by `deps/build-llamacpp.sh`), derives the shipped Q4_0-draft-head DFlash2 drafter from the pinned official DFlash2-Q4_0 file with `llama-quantize` + `deps/derive-draft-head.py`, and verifies both SHA-256 hashes. The ad-hoc probes `bench/bench_openai.py` and `bench/quality_check.py` remain for quick checks. Never edit an archived result file; add a new label instead. The measurements and methodology are in [Performance notes](PERFORMANCE.md).
 
 ## Testing
 
