@@ -1,0 +1,229 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-03 (2026-12-25/26): retune verify/draft kernels for the DFlash2 8-column verify path on the shipped 6-patch v1.2.0 binary (md5 fd1164669114847bbd7092c1cdc11ff0). HEADLINE: the only real kernel candidate, a fused q8_0 K/V dequant inside the MMA flash-attention kernel (avoiding the per-call q8->f16 cache conversion on the verify path), is byte-identical on deterministic replay (14/14) and +1.81% weighted on the temp-0 greedy representative battery (+0.84% warm deterministic probe, +0.3-0.9 ms/step microbench) - BELOW the >= +2.5% gate. Native q8_0 tile FA on SM 8.7 was slower (-1.5% microbench). No shipped change: deps/patches, deps/build-llamacpp.sh, serve.sh, bootstrap.sh and the deployed binary are untouched.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9; unchanged)",
+ "drafter": "/home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf (sha256 21f902ad...3707; unchanged)",
+ "binary_baseline": "/home/tweedge/hill/bin/llama-server-6patch, md5 fd1164669114847bbd7092c1cdc11ff0 (copy of the deployed /opt/smalltalk/llama.cpp/bin/llama-server = llama.cpp v1.2.0 7b923e60af + 6 patches)",
+ "binary_candidate_fused_q8": "/home/tweedge/campaign/p203/builds/llama-server-fusedq8d, md5 9ad5c014605d6a783aca19f7f05e3466 (v1.2.0 + 6 patches + bench/results/ha_AA-fused-q8-mma-fa.patch; NOT shipped)",
+ "binary_candidate_q8tile": "/home/tweedge/campaign/p203/builds/llama-server-q8tile2 (v1.2.0 + 6 patches with ggml_cuda_get_best_fattn_kernel routing q8_0 Q->ne[1]=8 to the native tile kernel; NOT shipped; verify_bench only)",
+ "patch_candidate": "bench/results/ha_AA-fused-q8-mma-fa.patch, md5 e09acb822ed8e2d6cf29cb8fd657aaa9, 416 lines across ggml/src/ggml-cuda/fattn-mma-f16.cuh, ggml/src/ggml-cuda/fattn.cu and 3 new template-instances/fattn-mma-q-instance-q8_0-ncols1_{2,4,8}-ncols2_4.cu; applies cleanly with git apply --check on v1.2.0 + the 6 shipped patches",
+ "harness": "bench/profile_battery.sh (sampled 5-rep battery blocks, labels AA-0*), /home/tweedge/campaign/q_greedy.py (temp-0 greedy 14-case representative battery, labels g-*), /home/tweedge/hill/fast_bench.py (warm deterministic probe, 200 tokens temp 0, 2 warmups + 5 reps, labels fq8-*), /home/tweedge/campaign/det_battery.py (temp-0 14-case deterministic replay), standalone verify_bench.cpp (target-only decode microbench at fixed prefill depth, swa_full=false, RS_SEQ=7, q8_0 KV)",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "q8_0 KV (type_k=type_v=q8_0)",
+  "-fa on -b 1024 -ub 256 -t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8",
+  "--prio 2"
+ ],
+ "profile_findings": {
+  "note": "Temporary env-gated per-node GPU profiler (P203_PROF, cudaEvent per node, serializes launches so the sums are inflated - read shares/structure only; real step timing is verify_bench) and host-phase timers (P203_SP/P203_CS/P203_INJ/P203_DPROF/P203_SY3, not committed). The verify-graph table comes from the target-only verify_bench capture ha_AA-prof-verify-q8.txt / ha_AA-prof-verify-f16.txt (graph 17, 345 / 301 nodes, serialized totals 25.28 / 23.02 ms). The server-side profiled run in ha_AA-prof-draft/ aborted ~5.6 s after server start (log timestamp 0.05.601, ~1.5 s after the model loaded at 0.04.142) because per-node event synchronization breaks CUDA graph capture during drafting (see ha_AA-prof-draft/NOTE.txt); its numbers are not used. Source tree restored afterwards.",
+  "verify_graph": {
+   "serialized_graph_sum_ms": 25.28,
+   "MUL_MAT_ms": 19.6,
+   "FLASH_ATTN_EXT_q8_ms": 3.25,
+   "FLASH_ATTN_EXT_f16_ms": 1.58,
+   "q8_to_f16_conversion_overhead_ms": 1.67,
+   "MUL_MAT_breakdown_ms": {
+    "result_output(Q5_K head,128000x2048x8)": 3.67,
+    "ffn_down(24x 2048x7680x8)": 3.51,
+    "ffn_up(24x 7680x2048x8)": 3.41,
+    "ffn_gate(24x)": 3.41,
+    "conv.in_proj(13x 6144)": 1.55,
+    "conv.out_proj(13x 2048)": 0.91,
+    "attn.out_proj(11x 2048)": 0.79,
+    "Qcur(11x)": 0.71,
+    "Kcur(11x)": 0.4,
+    "Vcur(11x)": 0.33
+   },
+   "note": "Serialized (per-node event sync) sums, NOT real step time: real verify_bench medians are 18.24/18.53/19.26 ms (q8_0 KV, ha_AA-verify-bench.txt) and 17.38/17.68/17.96 ms (F16 KV, ha_AA-verify-bench-f16.txt) at 512/2048/4096 depth; the ~1.67 ms serialized FA difference corresponds to ~0.9-1.3 ms real q8_0->F16 conversion per step. The MUL_MAT breakdown is the serialized share, led by the Q5_K result_output head (3.67 ms), ffn_down (3.51 ms over 24), ffn_up/ffn_gate (3.41 ms each), conv.in_proj (1.55 ms), total ~1005 MB of weights, ~51 GB/s serialized effective; implied serialized per-group rates: 7680x2048 8.85 MB each ~62 GB/s, 2048x2048 2.36 MB each ~33-37 GB/s; standalone bench_q5k2 Q4_0 ~59-73 GB/s, Q5_K head ~64 GB/s at N=8.",
+   "serialized_f16_graph_sum_ms": 23.02
+  },
+  "host_timers": {
+   "llama_decode_steady_state_ms": "~0.40 ms/step (loop 0.22 + initbatch 0.08 + balloc 0.02; DPROF)",
+   "inject_steady_small_ms_per_call": "0.23-0.44 ms (P203_SP small, n_chunk<=16)",
+   "inject_large_prefill_ms_per_call": "50-81 ms (n_chunk=256 prompt chunks; ~20 calls per battery rep, ~2 s of prompt processing - this is why P2-02 T_PROF showed inject 2.42 ms/step; it is prefill cost, not decode overhead)",
+   "draft_decode_host_ms_per_call": "0.65-0.79 ms",
+   "sched_reserve_steady_ms": 0.01,
+   "conclusion": "no host-side lever left in decode/inject (steady state is sub-ms); the remaining verify/draft cost is GPU GEMMs at the Orin bandwidth ceiling (~59-73 GB/s for Q4_0 few-row MMQ) plus FA q8_0 conversion"
+  }
+ },
+ "candidate_fused_q8_mma_fa": {
+  "what": "Narrow port of the upstream quantized-KV MMA FA idea (unsloth PR #303 / ggml PR #31802) to v1.2.0's type_K/type_V scaffolding: when K/V are q8_0, Q->ne[0]==128, Q->ne[1] in 2..8, GQA ratio 4, mask ne[2]==1, no ALiBi/logit softcap, no kv_rows and n_kv % 256 == 0 on SM 8.7 (ampere_mma_available), route the 8-column verify attention to new MMA template instances (ncols1 2/4/8 x ncols2=4) whose loader stages raw 136 B q8_0 rows with cp.async (8 B) into shared memory and dequantizes them into the swizzled F16 tiles in-kernel (same arithmetic as the tile q8_0 loader), so no f16 copy of the KV cache is built per call (nstages=0 because staging replaces multi-stage prefetch).",
+  "deterministic_replay": "ha_AA-det (temp 0, 14-case representative battery): base vs candidate 14/14 byte-identical text/reasoning/tool calls (first build fusedq8c had a V dequant offset bug - 0/14 identical, empty output; fixed offsets -> 14/14).",
+  "verify_bench_rs_seq7_ms": {
+   "512": {
+    "base": 18.24,
+    "cand": 17.83
+   },
+   "2048": {
+    "base": 18.53,
+    "cand": 18.06
+   },
+   "4096": {
+    "base": 19.26,
+    "cand": 18.36
+   },
+   "4096_spec_off_n_tok1": {
+    "base": 15.22,
+    "cand": 15.19,
+    "note": "flat: single-column decode uses the vec FA kernel, not MMA"
+   },
+   "note": "median ms/decode, 3 reps x 40 batches, 512/2048/4096 prefill depth, RS_SEQ=7, swa_full=false (server config); baseline min values in verify_bench_rs_seq7_ms_min. F16 KV capture in ha_AA-verify-bench-f16.txt (medians 17.38/17.68/17.96 ms). verify_bench_fusedq8c was linked against the pre-fix fusedq8c library; the V-dequant fix changed only address arithmetic (same loop bounds and instruction count), so these timings are representative of the fixed kernel. All battery, probe and deterministic-replay numbers ran on the fixed binary (llama-server-fusedq8d, md5 9ad5c014605d6a783aca19f7f05e3466).",
+   "verify_bench_rs_seq7_ms_min": {
+    "512": {
+     "base": 18.07,
+     "cand": 17.83
+    },
+    "2048": {
+     "base": 18.43,
+     "cand": 17.98
+    },
+    "4096": {
+     "base": 19.13,
+     "cand": 18.32
+    }
+   },
+   "note_2": "The per-node profile table uses ha_AA-prof-verify-q8.txt / -f16.txt graph 17 (serialized sums 25.28 / 23.02 ms, NOT step time); the server prof-draft capture is an aborted run (ha_AA-prof-draft/NOTE.txt).",
+   "f16_kv_control": {
+    "512": {
+     "base": 17.38
+    },
+    "2048": {
+     "base": 17.68
+    },
+    "4096": {
+     "base": 17.96
+    },
+    "note": "ha_AA-verify-bench-f16.txt: q8_0 KV costs ~0.9-1.3 ms/step vs F16 KV on the 8-column verify path"
+   }
+  },
+  "warm_deterministic_probe": {
+   "base": [
+    300.13,
+    299.05
+   ],
+   "cand": [
+    301.69,
+    302.48
+   ],
+   "delta_pct": 0.84,
+   "acceptance_both": "0.86224 (169/196), mean len 6.63",
+   "note": "fast_bench 200 tokens temp 0, order base-1, cand-1, cand-2, base-2 (interleaved); ha_AA-probes"
+  },
+  "greedy_battery_temp0": {
+   "method": "q_greedy.py 14-case representative battery temp 0, weighted tok/s = sum(predicted_n)/sum(predicted_ms) per rep, 2 reps per label, order g-base-1, g-fq8-2, g-fq8-3, g-base-4",
+   "base_weighted": [
+    103.47,
+    145.85,
+    103.89,
+    145.88
+   ],
+   "cand_weighted": [
+    105.11,
+    148.4,
+    105.53,
+    149.07
+   ],
+   "base_mean": 124.77,
+   "cand_mean": 127.03,
+   "delta_pct": 1.81,
+   "ms_per_tok": {
+    "base": 3.543,
+    "cand": 3.49
+   },
+   "total_s": {
+    "base": 25.66,
+    "cand": 25.28
+   },
+   "acceptance": "0.3156 both (3594/11389), mean len 3.524 both, eval tokens 14161 both, restore_ckpt 0 both",
+   "block_pairs": "+1.58% cold (103.68 -> 105.32), +1.97% warm (145.87 -> 148.74)",
+   "files": "ha_AA-greedy-results.txt, ha_AA-greedy/"
+  },
+  "sampled_battery_screen": {
+   "note": "5-rep sampled battery blocks (temp 0.1, unseeded) are too noisy to resolve a ~2% kernel delta: base blocks 127.54 / 136.44 tok/s (sd 17), cand blocks 141.66 / 131.94 (sd 19-22); pooled per-case-weighted tok/s 105.99 -> 109.55 (+3.3%) but block means overlap heavily. Only the temp-0 greedy battery and the probe are used for the verdict.",
+   "blocks": {
+    "AA-0base-1": 127.54,
+    "AA-0fq8-2": 141.66,
+    "AA-0fq8-3": 131.94,
+    "AA-0base-4": 136.44
+   }
+  },
+  "memory": {
+   "base_peak_mb": [
+    5774,
+    5766
+   ],
+   "cand_peak_mb": [
+    5763,
+    5779
+   ],
+   "vmswap_kb": 0,
+   "note": "no measurable change (fused path drops the f16 conversion scratch but it was inside the pre-reserved compute buffer)"
+  },
+  "verdict": "REJECTED for shipping: reproducible, byte-identical, correctness-clean, but +1.81% weighted greedy battery / +0.84% probe / ~0.3-0.9 ms/step is below the >= +2.5% gate. Patch archived for a future stack (e.g. with a draft-only head or another win)."
+ },
+ "rejected_variants": [
+  {
+   "name": "native q8_0 tile FA kernel on SM 8.7 (BEST_FATTN_KERNEL_TILE for q8_0 8-col)",
+   "result": "slower: verify_bench_q8tile2 at 2048 depth 18.999 ms median (18.74 min) vs baseline 18.525 ms median (18.43 min) (-2.5% median / -1.7% min); tile kernel dequantizes in SIMT (no tensor cores) and is compute-bound on Orin",
+   "decision": "reject"
+  },
+  {
+   "name": "draft-only Q4_0 output head (M2 idea)",
+   "result": "measured only (no artifact built): head M=128000 K=2048 N=8 Q5_K 2.80 ms (64.4 GB/s) vs Q4_0 2.19 ms (67.3 GB/s) => ~0.6 ms/draft (~2% of step) before acceptance revalidation; requires a derived drafter GGUF (bootstrap quantization + pinned hash + ~147 MB) and could change draft proposals/acceptance",
+   "decision": "not built (below gate alone and provenance-heavy); candidate to stack with the fused-q8 patch in a follow-up"
+  },
+  {
+   "name": "host-side cuts in decode/inject (sched_reserve/sync family, inject, draft launch)",
+   "result": "steady state sub-ms: llama_decode host ~0.40 ms/step, inject 0.23-0.44 ms/call, draft decode host 0.65-0.79 ms/call, sched_reserve 0.01 ms; the T_PROF 2.4 ms/step inject was dominated by prefill-chunk injects (50-81 ms per 256-token prompt chunk)",
+   "decision": "no lever"
+  },
+  {
+   "name": "M6 LFM3 short-conv fusion / mmq-few fused gate+up / upstream #34307 grouped MMVQ / #34747 small-K MMVQ",
+   "result": "not attempted this pass: profile shows the shortconv chain ~1.1 ms/step (13 layers x ~6 small kernels) and FFN GEMMs at the Orin bandwidth ceiling (~59-73 GB/s); each is estimated ~1-2% individually and none clears the gate alone",
+   "decision": "documented, not attempted"
+  }
+ ],
+ "labels": {
+  "AA-0base-1": {
+   "bin": "baseline",
+   "reps": 5,
+   "tok_s_mean": 127.54,
+   "token_s_weighted": 102.21,
+   "total_s": 26.98,
+   "accuracy_pct": 86.1,
+   "peak_mb": 5774
+  },
+  "AA-0fq8-2": {
+   "bin": "fused_q8",
+   "reps": 5,
+   "tok_s_mean": 141.66,
+   "token_s_weighted": 109.74,
+   "total_s": 25.1,
+   "accuracy_pct": 87.7,
+   "peak_mb": 5763
+  },
+  "AA-0fq8-3": {
+   "bin": "fused_q8",
+   "reps": 5,
+   "tok_s_mean": 131.94,
+   "token_s_weighted": 106.3,
+   "total_s": 25.24,
+   "accuracy_pct": 81.5,
+   "peak_mb": 5779
+  },
+  "AA-0base-4": {
+   "bin": "baseline",
+   "reps": 5,
+   "tok_s_mean": 136.44,
+   "token_s_weighted": 106.82,
+   "total_s": 25.72,
+   "accuracy_pct": 90.8,
+   "peak_mb": 5766
+  }
+ },
+ "shipping": "none: no deps/patches, build-llamacpp.sh, serve.sh, bootstrap.sh, docs defaults or deployed binary changes; deployed binary remains fd1164669114847bbd7092c1cdc11ff0, source tree /home/tweedge/llama120 restored to the 6-patch baseline (clean git, rebuilt binary md5 5b3da2c738fd090d92f2ccd0321b976f because the local build is not the deployed md5; deployed binary untouched)"
+}

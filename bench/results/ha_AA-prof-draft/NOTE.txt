@@ -1,0 +1,15 @@
+Failed profiled server run (NOT used for the report table).
+
+This capture is from a temporary P203_PROF per-node profiler build (not committed).
+The profiler synchronizes a CUDA event after every node, which breaks CUDA graph
+capture during the DFlash2 draft pass: server.log shows
+  CUDA error: operation failed due to a previous error during capture
+in quantize_mmq_few_q8_1_cuda / ggml_cuda_mul_mat_q_few from
+common_speculative_impl_draft_dflash2::draft(), and the server aborts ~5.6 s after server start (log timestamp 0.05.601, ~1.5 s after the model is loaded at 0.04.142).
+prof.txt only holds the partial target-side graphs executed before the abort
+(12 graph headers, interrupted mid-graph).
+
+The verify-graph profile table in ha_AA-report.md comes from the target-only
+verify_bench capture (08:42 local) archived beside this directory as
+ha_AA-prof-verify-q8.txt and ha_AA-prof-verify-f16.txt (graph 17, 345 nodes,
+serialized total 25.28 ms / 23.02 ms). See ha_AA-report.md.

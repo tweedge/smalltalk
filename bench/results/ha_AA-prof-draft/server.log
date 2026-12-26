@@ -1,0 +1,68 @@
+0.00.056.952 I srv  llama_server: initializing ...
+0.00.056.971 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.059.658 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.062.773 I srv    load_model: loading model '/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf'
+0.01.194.115 E llama_init_from_model: failed to initialize the context: dflash requires ctx_other to be set (this warning is normal during memory fitting)
+0.01.328.451 W operator(): failed to measure the memory of the extra model, fitting without it: failed to create llama_context from model
+0.02.910.370 W cmn  set_process_: failed to set process priority 2 : Permission denied (13)
+0.02.910.389 I cmn          init: llama threadpool init, n_threads = 6
+0.03.156.782 I common_speculative_init_result: loading draft model '/home/tweedge/models/LFM3-1.7B-DFlash2-Q4_0.gguf'
+0.03.996.685 W srv    load_model: cache_reuse is not supported by this context, it will be disabled
+0.03.996.708 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.04.006.963 W spec common_specu: ngram_mod n_match=8 is too small - poor quality is possible, see: https://github.com/ggml-org/llama.cpp/pull/19164
+0.04.007.190 I common_speculative_impl_draft_dflash: adding speculative implementation 'draft-dflash2'
+0.04.007.202 I common_speculative_impl_draft_dflash: - n_max=7, n_min=0, p_min=0.00
+0.04.007.203 I common_speculative_impl_draft_dflash: - block_size=16, mask_token_id=124893, n_extract=5
+0.04.021.704 I init: DFlash target features via device buffer
+0.04.142.113 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.04.142.161 I srv  server_run_i: model loaded
+0.04.143.272 I srv  server_on_li: listening on http://127.0.0.1:8081
+0.05.083.589 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.05.083.714 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.05.601.216 E CUDA error: operation failed due to a previous error during capture
+0.05.601.223 E   current device: 0, in function ggml_cuda_kernel_launch at /home/tweedge/llama120/ggml/src/ggml-cuda/common-launch.cuh:76
+0.05.601.224 E   cudaGetLastError()
+/home/tweedge/llama120/ggml/src/ggml-cuda/ggml-cuda.cu:115: CUDA error
+[New LWP 1245844]
+[New LWP 1245845]
+[New LWP 1245846]
+[New LWP 1245847]
+[New LWP 1245848]
+[New LWP 1245849]
+[New LWP 1245850]
+[New LWP 1245851]
+[New LWP 1245852]
+[New LWP 1245865]
+[New LWP 1245866]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffff67216800 in __GI___wait4 (pid=<optimized out>, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
+30	../sysdeps/unix/sysv/linux/wait4.c: No such file or directory.
+#0  0x0000ffff67216800 in __GI___wait4 (pid=<optimized out>, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
+30	in ../sysdeps/unix/sysv/linux/wait4.c
+#1  0x0000aaaaafa47964 in ggml_print_backtrace ()
+#2  0x0000aaaaafa47af8 in ggml_abort ()
+#3  0x0000aaaaaee0d924 in ggml_cuda_error(char const*, char const*, char const*, int, char const*) ()
+#4  0x0000aaaaaefd7fe4 in quantize_mmq_few_q8_1_cuda(void const*, ggml_type, void*, mmq_q8_1_ds_layout, bool, long, long, long, long, long, long, long, CUstream_st*) ()
+#5  0x0000aaaaaee58a88 in ggml_cuda_mul_mat_q_few(ggml_backend_cuda_context&, ggml_tensor const*, ggml_tensor const*, ggml_tensor const*, ggml_tensor*, ggml_cuda_mm_fusion_args_host const*) ()
+#6  0x0000aaaaaee3ac60 in ggml_cuda_mul_mat(ggml_backend_cuda_context&, ggml_tensor const*, ggml_tensor const*, ggml_tensor*) ()
+#7  0x0000aaaaaee3ca58 in ggml_cuda_op_mul_mat(ggml_backend_cuda_context&, ggml_tensor*) ()
+#8  0x0000aaaaaee1a21c in ggml_backend_cuda_graph_compute(ggml_backend*, ggml_cgraph*) ()
+#9  0x0000aaaaafa70d74 in ggml_backend_sched_graph_compute_async ()
+#10 0x0000aaaaaeacdd7c in llama_context::graph_compute(ggml_cgraph*, bool) ()
+#11 0x0000aaaaaead2c8c in llama_context::process_ubatch(llama_ubatch const&, llm_graph_type, llama_memory_context_i*, ggml_status&) ()
+#12 0x0000aaaaaeae00c0 in llama_context::decode(llama_batch_ext const&) ()
+#13 0x0000aaaaae7a045c in common_speculative_impl_draft_dflash2::draft(std::vector<common_speculative_draft_params, std::allocator<common_speculative_draft_params> >&) ()
+#14 0x0000aaaaae788bc4 in common_speculative_draft(common_speculative*) ()
+#15 0x0000aaaaae4d073c in server_queue::yield_to_queue(std::function<void ()>&&) ()
+#16 0x0000aaaaae53385c in server_context_impl::pre_decode() ()
+#17 0x0000aaaaae53d274 in server_context_impl::update_slots() ()
+#18 0x0000aaaaae4cf918 in server_queue::start_loop(long) ()
+#19 0x0000aaaaae4534bc in server_run(common_params&, int, char**, server_role&, server_run_opts const&) ()
+#20 0x0000aaaaae453f38 in llama_server(int, char**) ()
+#21 0x0000ffff671873fc in __libc_start_call_main (main=main@entry=0xaaaaae397eb0 <main>, argc=argc@entry=49, argv=argv@entry=0xfffffe42c268) at ../sysdeps/nptl/libc_start_call_main.h:58
+58	../sysdeps/nptl/libc_start_call_main.h: No such file or directory.
+#22 0x0000ffff671874cc in __libc_start_main_impl (main=0xaaaaae397eb0 <main>, argc=49, argv=0xfffffe42c268, init=<optimized out>, fini=<optimized out>, rtld_fini=<optimized out>, stack_end=<optimized out>) at ../csu/libc-start.c:392
+392	../csu/libc-start.c: No such file or directory.
+#23 0x0000aaaaae444ab0 in _start ()
+[Inferior 1 (process 1245839) detached]
