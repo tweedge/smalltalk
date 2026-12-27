@@ -74,7 +74,7 @@ git submodule update --init --recursive
 #      partially sorting the whole candidate array (upstream PR #32458 extended
 #      to leading penalties), and skip the per-verify-step sampler clone when
 #      no target checkpoint restore can happen (n_draft <= n_rs_seq). Worth
-#      ~+7-8% paired representative-battery decode and ~+14% warm spec probe.
+#      ~+7-8% paired representative-battery decode and ~+14% hot-cache spec probe.
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)"
 PATCH_FILE="${PATCH_DIR}/mmvq-orin-crossover.patch"
 if [ -f "$PATCH_FILE" ] && ! grep -q "SMALLTALK_ORIN_PATCH" ggml/src/ggml-cuda/mmvq.cu; then
