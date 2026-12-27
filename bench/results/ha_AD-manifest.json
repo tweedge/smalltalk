@@ -1,0 +1,70 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-06 (2026-12-27): DFlash2 tree drafting + tree verification prototype for the shipped LFM3 LFM3-1.7B stack (llama.cpp v1.2.0 + 6 patches, md5 fd1164669114847bbd7092c1cdc11ff0, KV_TYPE=f16, derived Q4_0-head DFlash2-Q4_0, Q5_K-embedding target). Prototype works end to end (tree decode matches sequential decode per node within linear-batch noise; commit + second round verified) but does NOT clear the >= +2.5% paired representative-battery gate: paired ABBA chain vs tree7 = 127.62 +/- 12.74 -> 128.33 +/- 11.89 tok/s (+0.56% pooled, +0.71% +/- 4.46% per-rep paired, n=6), weighted 119.4 -> 121.3 (+1.53%), total 26.57 -> 26.20 s, accuracy 67/78 vs 69/78, peak 5822-5826 -> 5949-5952 MB (+~125 MB), VmSwap 0. DFlash2-only warm probe: chain7 95.85 +/- 0.42, tree7 98.63 +/- 0.55 (+2.90%, acceptance 0.190 -> 0.236, mean len 2.33 -> 2.62), tree15 (block 16) 83.82 +/- 0.06 (-12.5%, acceptance 0.134, mean len 2.93; positions 8-15 accept ~0.015 each). Verify microbench (8 rows): linear 18.09 ms vs tree 18.2-19.6 ms; 15 rows linear 23.71 vs tree 23.9-26.2 ms. Deterministic temp-0 battery: 5/14 identical, 9/14 differ (batch-shape numerics/paths; tree verify is exact per node distribution; no quality judge because gate not reached). NOTHING SHIPPED: prototype archived as bench/results/ha_AD-tree-verify-prototype.patch (25 files, 1492 lines, applies cleanly to the 6-patch baseline). Deployed stack untouched: binary md5 fd1164669114847bbd7092c1cdc11ff0, all services active + HEALTHY, VmSwap 0, no stray 8081; /home/tweedge/llama120 restored to clean 6-patch baseline (local rebuilt md5 c7533485acfa698ef039728e4174021a); primary worktree clean.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9; unchanged)",
+ "drafter": "LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf (379,404,096 B, sha256 17387242...29bc2; unchanged; campaign copy /home/tweedge/campaign/p204/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf)",
+ "binary_baseline": "/home/tweedge/hill/bin/llama-server-6patch / deployed /opt/smalltalk/llama.cpp/bin/llama-server, md5 fd1164669114847bbd7092c1cdc11ff0 (llama.cpp v1.2.0 7b923e60af + 6 patches)",
+ "binary_prototype": "/home/tweedge/llama120/build/bin/llama-server built from the 6-patch baseline + ha_AD-tree-verify-prototype.patch (--spec-draft-tree-nodes N; NOT shipped; source restored, local binary rebuilt to c7533485acfa698ef039728e4174021a)",
+ "patch": "bench/results/ha_AD-tree-verify-prototype.patch (25 files, 1492 lines; applies cleanly to the 6-patch baseline; adds llama_batch_ext_set_parent/llama_tree_batch, tree KV mask + pos_relabel/commit_tree, LFM3 short-conv tree windows + snapshot stores, hybrid-iswa commit_tree, DFlash2 lattice coverage gated by dflash2_tree flag, --spec-draft-tree-nodes, common_sampler_sample_and_accept_n_tree, server tree batch/commit/re-injection wiring)",
+ "harness": "bench/profile_battery.sh (KV_TYPE=f16) + bench/ha_benchmark.py on /home/tweedge/bench-v120/ha_real_battery.json; /home/tweedge/hill/fast_bench.py warm probe; det_battery.py; tree_test.cpp and tree_bench.cpp (ha_AD-tools)",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "KV_TYPE=f16",
+  "-fa on -b 1024 -ub 256 -t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/campaign/p204/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --prio 2",
+  "tree runs add --spec-draft-tree-nodes 7 (or 15)"
+ ],
+ "paired_battery": {
+  "note": "Interleaved ABBA chain vs tree7, 3 reps per fresh-server block, same tree-capable binary; tree flag absent for chain. Early single-rep pairs (AD-pair-*, AD-base7-a, AD-tree7-a) ran before the coverage flag gating made chain pay the selector softmax; they are provenance only.",
+  "blocks": [
+   {"label": "AD-AB-A1", "config": "chain", "tok_s_mean": 126.47, "tok_s_sd": 13.05, "total_s": 26.87, "weighted_tok_s": 118.6, "acc": "12/13", "ttft_s": 0.255, "peak_mb": 5826},
+   {"label": "AD-AB-B1", "config": "tree7", "tok_s_mean": 126.50, "tok_s_sd": 9.91, "total_s": 26.20, "weighted_tok_s": 121.0, "acc": "12/13", "ttft_s": 0.256, "peak_mb": 5952},
+   {"label": "AD-AB-B2", "config": "tree7", "tok_s_mean": 130.17, "tok_s_sd": 15.65, "total_s": 26.20, "weighted_tok_s": 121.3, "acc": "12/13", "ttft_s": 0.257, "peak_mb": 5949},
+   {"label": "AD-AB-A2", "config": "chain", "tok_s_mean": 128.77, "tok_s_sd": 15.22, "total_s": 26.27, "weighted_tok_s": 120.3, "acc": "33/39", "ttft_s": 0.255, "peak_mb": 5822}
+  ],
+  "pooled_chain": {"n": 6, "tok_s_mean": 127.62, "tok_s_sd": 12.74, "weighted_tok_s": 119.4, "total_s": 26.57, "acc": "67/78"},
+  "pooled_tree7": {"n": 6, "tok_s_mean": 128.33, "tok_s_sd": 11.89, "weighted_tok_s": 121.3, "total_s": 26.20, "acc": "69/78"},
+  "delta_pooled_tok_s_pct": 0.56,
+  "delta_paired_per_rep_mean_pct": 0.71,
+  "delta_paired_per_rep_sd_pct": 4.46,
+  "delta_weighted_pct": 1.53,
+  "delta_total_pct": -1.38,
+  "per_rep_paired_deltas_pct": [1.59, 5.69, -6.38, 2.07, -2.65, 3.95],
+  "peak_mb_chain": [5822, 5826],
+  "peak_mb_tree7": [5949, 5952],
+  "vmswap_kb": 0,
+  "acceptance": {"chain": [0.275, 0.283], "tree7": [0.345, 0.341], "mean_len_chain": [3.213, 3.279], "mean_len_tree7": [3.630, 3.666], "acc_per_pos_tree7": "(0.711, 0.434, 0.237, 0.118, 0.053, 0.039, 0.026) for tree7 probe"}
+ },
+ "df2_probes": {
+  "note": "draft-dflash2 only (no ngram-mod), prompt 'Write a short paragraph about the history of home automation.', temp 0, 200 tokens, 2 warmups + 3 reps, fresh server on 8081",
+  "chain7": {"tok_s_mean": 95.85, "tok_s_sd": 0.42, "acceptance": 0.1899, "mean_len": 2.33},
+  "tree7": {"tok_s_mean": 98.63, "tok_s_sd": 0.55, "delta_pct": 2.90, "acceptance": 0.2356, "mean_len": 2.62},
+  "tree15": {"tok_s_mean": 83.82, "tok_s_sd": 0.06, "delta_pct": -12.5, "acceptance": 0.1344, "mean_len": 2.93}
+ },
+ "verify_bench_tree": {
+  "note": "tree_bench: 2048 prefill, 40 batches x 3 reps, n_rs_seq 15, commit path each step",
+  "linear8_ms": 18.09,
+  "tree8_chain_ms": 18.23,
+  "tree8_star_ms": 19.18,
+  "linear15_ms": 23.71,
+  "tree15_chain_ms": 23.92,
+  "tree15_star_ms": 26.20,
+  "graph_reallocs": 0
+ },
+ "correctness": {
+  "tree_test": "7-node branched tree, prefixes 20/300/700: all 8 nodes argmax identical to sequential reference; rel max logit diff 1.64-1.80e-2 = linear-batch noise floor 1.40-1.79e-2; post-commit decode diff 1.24-1.33e-2; second-round diff 1.51e-2; commit leaf depth 2 ok",
+  "deterministic_battery": "temp 0 seed 42 14 cases: 5/14 identical (text+reasoning+calls), 9/14 differ; rule accuracy paired battery 67/78 vs 69/78; no quality judge (speed gate not cleared)"
+ },
+ "verdict": "No win; nothing shipped. Tree7 raises acceptance (mean len 3.25 -> 3.65) but verify step cost absorbs it on Orin; tree15 (block 16) is clearly slower; below >= +2.5% paired battery gate. Follow-ups: wide 15-node depth-7 tree at block 8, tree short-conv/mask-overhead cuts.",
+ "archive": {
+  "battery": "bench/results/ha_AD-battery/ (12 ABBA json + mem, early pair/screen json + logs)",
+  "probes": "bench/results/ha_AD-probes/ (df2-chain7/tree7/tree15 + mixed probes)",
+  "det": "bench/results/ha_AD-det/ (base, tree7 json + logs + outs)",
+  "tools": "bench/results/ha_AD-tools/ (tree_test.cpp, tree_bench.cpp, shell harnesses)",
+  "patch": "bench/results/ha_AD-tree-verify-prototype.patch",
+  "report": "bench/results/ha_AD-report.md"
+ }
+}

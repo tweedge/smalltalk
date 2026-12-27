@@ -1,0 +1,1492 @@
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -4249,6 +4249,16 @@
+         }
+     ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_LOOKUP, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_N_MAX"));
+     add_opt(common_arg(
++        {"--spec-draft-tree-nodes"}, "N",
++        string_format("DFlash2: verify a best-first draft tree with this many nodes instead of a chain (0 = chain) (default: %d)", params.speculative.draft.tree_nodes),
++        [](common_params & params, int value) {
++            if (value < 0) {
++                throw std::invalid_argument("invalid value");
++            }
++            params.speculative.draft.tree_nodes = value;
++        }
++    ).set_spec().set_examples({LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_TREE_NODES"));
++    add_opt(common_arg(
+         {"--spec-draft-n-min"}, "N",
+         string_format("minimum number of draft tokens to use for speculative decoding (default: %d)", params.speculative.draft.n_min),
+         [](common_params & params, int value) {
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -1667,6 +1667,20 @@
+     }
+ }
+ 
++bool common_memory::seq_commit_path(llama_seq_id seq_id, llama_pos pos_next, int32_t leaf) const {
++    if (leaf >= 0) {
++        if (!llama_memory_seq_commit_path(ctx_tgt, seq_id, pos_next, leaf)) {
++            return false;
++        }
++        return !ctx_dft || llama_memory_seq_rm(llama_get_memory(ctx_dft), seq_id, pos_next, -1);
++    }
++    common_context_seq_rm(ctx_tgt, seq_id, pos_next, -1);
++    if (ctx_dft) {
++        common_context_seq_rm(ctx_dft, seq_id, pos_next, -1);
++    }
++    return true;
++}
++
+ void common_memory::seq_cp(llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) const {
+     common_context_seq_cp(ctx_tgt, seq_id_src, seq_id_dst, p0, p1);
+     if (ctx_dft) {
+@@ -2252,6 +2266,15 @@
+     return true;
+ }
+ 
++bool common_batch::set_parent(int32_t idx, int32_t parent) {
++    if (idx < 0 || idx >= size() ||
++            (idx == 0 ? parent != -1 : !has_parents() || parent < 0 || parent >= idx)) {
++        return false;
++    }
++    tokens[idx].parent = parent;
++    return true;
++}
++
+ bool common_batch::set_embd(int32_t idx, llama_embd embd) {
+     if (idx < 0 || idx >= size() || tokens[idx].embd.data != nullptr) {
+         return false;
+@@ -2298,6 +2321,7 @@
+ llama_batch_ext * common_batch::get_sub_batch(int32_t off, int32_t n) {
+     GGML_ASSERT(batch && "common_batch was not initialized with a context");
+     GGML_ASSERT(off >= 0 && n >= 0 && off + n <= size());
++    GGML_ASSERT(!has_parents() || (off == 0 && n == size()));
+ 
+     llama_batch_ext * res = batch.get();
+     llama_batch_ext_clear(res);
+@@ -2338,6 +2362,9 @@
+         if (t.output) {
+             llama_batch_ext_set_output_logits(res, idx, true);
+         }
++        if (t.parent != -2 && !llama_batch_ext_set_parent(res, idx, t.parent)) {
++            GGML_ABORT("%s: failed to set the parent of the entry at index %d\n", __func__, i);
++        }
+         if (t.state.data) {
+             llama_batch_ext_set_embd_state(res, idx, t.state); // contexts without a state input ignore it
+         }
+--- a/common/common.h
++++ b/common/common.h
+@@ -350,6 +350,7 @@
+ struct common_params_speculative_draft {
+     int32_t n_max = 3; // maximum number of tokens to draft during speculative decoding
+     int32_t n_min = 0; // minimum number of draft tokens to use for speculative decoding
++    int32_t tree_nodes = 0; // DFlash2: verify a best-first draft tree of this many nodes (0 = chain)
+ 
+     float p_split = 0.1f; // speculative decoding split probability
+     float p_min   = 0.0f; // minimum speculative decoding probability (greedy)
+@@ -430,7 +431,18 @@
+                    t == COMMON_SPECULATIVE_TYPE_DRAFT_LILICORR;
+         });
+ 
+-        return needs_rs_seq ? draft.n_max : 0u;
++        if (!needs_rs_seq) {
++            return 0u;
++        }
++
++        uint32_t n = draft.n_max;
++        const bool has_dflash2 = std::any_of(types.begin(), types.end(), [&](auto t) {
++            return t == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH2 || t == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH;
++        });
++        if (has_dflash2 && draft.tree_nodes > 0) {
++            n = std::max(n, (uint32_t) draft.tree_nodes);
++        }
++        return n;
+     }
+ };
+ 
+@@ -1114,6 +1126,9 @@
+     void seq_rm (llama_seq_id seq_id, llama_pos p0, llama_pos p1) const;
+     void seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, llama_pos delta) const;
+     void seq_cp (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) const;
++
++    // commit the accepted tree path (leaf = row in the verification batch, -1 for linear)
++    bool seq_commit_path(llama_seq_id seq_id, llama_pos pos_next, int32_t leaf) const;
+ };
+ 
+ //
+@@ -1136,6 +1151,7 @@
+         int32_t      attn_scope = 0; // see llama_batch_ext_set_attn_scope()
+         int32_t      embd_row = -1; // see add_embd_row(), -1 if none
+         int32_t      state_row = -1; // see set_embd_state_row(), -1 if none
++        int32_t      parent = -2; // see llama_batch_ext_set_parent(), -2 if unset
+     };
+ 
+     std::vector<token> tokens; // mirror of the entries, tokens[i] describes batch index i
+@@ -1154,6 +1170,7 @@
+     // content type of the batch, all entries carry the same combination
+     bool has_token() const { return !tokens.empty() && tokens[0].id != LLAMA_TOKEN_NULL; }
+     bool has_embd () const { return !tokens.empty() && tokens[0].embd.data != nullptr; }
++    bool has_parents() const { return !tokens.empty() && tokens[0].parent == -1; }
+ 
+     void clear();
+ 
+@@ -1167,6 +1184,7 @@
+     bool add_seq(int32_t idx, llama_seq_id seq_id);
+ 
+     bool set_output(int32_t idx, bool value);
++    bool set_parent(int32_t idx, int32_t parent);
+ 
+     // attach a token embedding to the entry at idx, can only be set once per entry
+     bool set_embd(int32_t idx, llama_embd embd);
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -980,6 +980,50 @@
+     return result;
+ }
+ 
++common_sampler_tree_result common_sampler_sample_and_accept_n_tree(
++        struct common_sampler * gsmpl, struct llama_context * ctx,
++        const std::vector<int> & idxs, const llama_tokens & draft,
++        const std::vector<int32_t> & parents, bool grammar_first) {
++    GGML_ASSERT(parents.size() == draft.size() + 1);
++    GGML_ASSERT(idxs.size()    == draft.size() + 1);
++    GGML_ASSERT(parents[0] == -1);
++
++    common_sampler_tree_result res;
++    res.tokens.reserve(idxs.size());
++    res.path.reserve(idxs.size());
++
++    const llama_vocab * vocab = llama_model_get_vocab(llama_get_model(ctx));
++
++    int32_t node = 0;
++    while (true) {
++        const llama_token id = common_sampler_sample(gsmpl, ctx, idxs[node], grammar_first);
++
++        common_sampler_accept(gsmpl, id, true);
++
++        res.tokens.push_back(id);
++        res.path.push_back(node);
++
++        if (llama_vocab_is_eog(vocab, id) || res.tokens.size() >= parents.size()) {
++            break;
++        }
++
++        // follow a child of node whose token matches the sample
++        int32_t child = -1;
++        for (int32_t i = node + 1; i < (int32_t) parents.size(); ++i) {
++            if (parents[i] == node && draft[i - 1] == id) {
++                child = i;
++                break;
++            }
++        }
++        if (child < 0) {
++            break;
++        }
++        node = child;
++    }
++
++    return res;
++}
++
+ std::vector<llama_token> common_sampler_sample_and_accept_n(struct common_sampler * gsmpl, struct llama_context * ctx, const llama_tokens & draft, bool grammar_first) {
+     std::vector<int> idxs(draft.size() + 1);
+     for (size_t i = 0; i < idxs.size(); ++i) {
+--- a/common/sampling.h
++++ b/common/sampling.h
+@@ -88,6 +88,19 @@
+ // as above, but verifies by rejection sampling; draft_q holds the draft's candidates per token
+ std::vector<llama_token> common_sampler_sample_and_accept_n_rejection(struct common_sampler * gsmpl, struct llama_context * ctx, const std::vector<int> & idxs, const llama_tokens & draft, const std::vector<std::vector<llama_token_data>> & draft_q, bool grammar_first = false);
+ 
++// Tree verification: idxs has one row per node (root row first, then draft rows), parents has size draft.size()+1
++// with parents[0] = -1. Samples at the current node and follows a matching child while one exists.
++// tokens contains the accepted draft tokens plus the final sampled token; path holds the row index
++// in idxs that each token was sampled at (the last one is the node whose state to commit).
++struct common_sampler_tree_result {
++    llama_tokens tokens;
++    std::vector<int32_t> path;
++};
++common_sampler_tree_result common_sampler_sample_and_accept_n_tree(
++        struct common_sampler * gsmpl, struct llama_context * ctx,
++        const std::vector<int> & idxs, const llama_tokens & draft,
++        const std::vector<int32_t> & parents, bool grammar_first = false);
++
+ // assume idxs == [ 0, 1, 2, ..., draft.size() ]
+ std::vector<llama_token> common_sampler_sample_and_accept_n(struct common_sampler * gsmpl, struct llama_context * ctx, const llama_tokens & draft, bool grammar_first = false);
+ 
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -17,6 +17,7 @@
+ #include <fstream>
+ #include <iomanip>
+ #include <map>
++#include <queue>
+ #include <random>
+ #include <cinttypes>
+ 
+@@ -212,6 +213,10 @@
+ 
+     virtual void accept(llama_seq_id seq_id, uint16_t n_accepted, bool is_other) = 0;
+ 
++    // (optional) notify the drafter that an explicit tree path was committed and refresh its context
++    virtual bool commit_tree(llama_seq_id /*seq_id*/, const common_speculative_draft_params & /*dp*/,
++            const std::vector<int32_t> & /*rows*/, const llama_tokens & /*accepted*/) { return true; }
++
+     // (optional) serialize/restore per-seq internal state (e.g. eagle3's deferred boundary).
+     virtual bool get_state(llama_seq_id /*seq_id*/, std::vector<uint8_t> & /*data*/) const { return false; }
+     virtual void set_state(llama_seq_id /*seq_id*/, const std::vector<uint8_t> & /*data*/) {}
+@@ -1192,6 +1197,10 @@
+     }
+ 
+     bool process(const common_batch & batch_in) override {
++        return inject_features(batch_in, nullptr);
++    }
++
++    bool inject_features(const common_batch & batch_in, const std::vector<int32_t> * selected_rows) {
+         if (batch_in.size() <= 0) {
+             return true;
+         }
+@@ -1266,7 +1275,7 @@
+                         const int32_t   row        = i_batch_beg[seq_id] + offset + i;
+                         const llama_pos p          = batch_in.tokens[row].pos[0];
+                         const llama_pos pos_arr[4] = { p, p, p, 0 };
+-                        batch_inject.add_embd_row(row, pos_arr, seq_id, false);
++                        batch_inject.add_embd_row(selected_rows ? selected_rows->at(row) : row, pos_arr, seq_id, false);
+                     }
+ 
+                     const int32_t rc = llama_process(ctx_dft, LLAMA_PROCESS_TYPE_DECODE, batch_inject.get());
+@@ -1289,7 +1298,8 @@
+                     }
+                     for (int32_t i = 0; i < n_chunk; ++i) {
+                         float       * dst = features_buf.data() + (size_t) i * n_embd_enc + k * (size_t) n_embd_tgt;
+-                        const float * src = layer + (size_t) (i_batch_beg[seq_id] + offset + i) * n_embd_tgt;
++                        const int32_t row = i_batch_beg[seq_id] + offset + i;
++                        const float * src = layer + (size_t) (selected_rows ? selected_rows->at(row) : row) * n_embd_tgt;
+                         std::memcpy(dst, src, (size_t) n_embd_tgt * sizeof(float));
+                     }
+                 }
+@@ -1691,6 +1701,39 @@
+             /* .dev_features     = */ true,
+             /* .nextn_masked     = */ false,
+         });
++
++        if (this->params.tree_nodes > block_size - 1) {
++            LOG_WRN("%s: tree_nodes=%d exceeds the draft block size %d -- clamping to %d\n",
++                    __func__, this->params.tree_nodes, block_size, block_size - 1);
++            this->params.tree_nodes = block_size - 1;
++        }
++        if (this->params.tree_nodes > 0) {
++            auto * model_tgt = llama_get_model(this->params.ctx_tgt);
++            char arch[64] = {};
++            const bool lfm3 = llama_model_meta_val_str(model_tgt, "general.architecture", arch, sizeof(arch)) >= 0 && strcmp(arch, "lfm3") == 0;
++            if (n_seq != 1) {
++                LOG_WRN("%s: --spec-draft-tree-nodes requires one slot (n_parallel=1) -- disabling tree drafting\n", __func__);
++                this->params.tree_nodes = 0;
++            } else if (this->params.probabilistic) {
++                LOG_WRN("%s: --spec-draft-tree-nodes requires greedy drafting (--spec-draft-sampling greedy) -- disabling tree drafting\n", __func__);
++                this->params.tree_nodes = 0;
++            } else if (!lfm3) {
++                LOG_WRN("%s: --spec-draft-tree-nodes is only supported for LFM3 targets -- disabling tree drafting\n", __func__);
++                this->params.tree_nodes = 0;
++            } else if (llama_n_rs_seq(this->params.ctx_tgt) < (uint32_t) this->params.tree_nodes) {
++                LOG_WRN("%s: --spec-draft-tree-nodes=%d needs n_rs_seq >= %d (got %u) -- disabling tree drafting\n",
++                        __func__, this->params.tree_nodes, this->params.tree_nodes, llama_n_rs_seq(this->params.ctx_tgt));
++                this->params.tree_nodes = 0;
++            }
++        }
++        if (this->params.tree_nodes > 0) {
++            // the noise block must cover every tree position
++            this->params.n_max = std::max(this->params.n_max, this->params.tree_nodes);
++            this->n_max = std::max(this->n_max, this->params.tree_nodes);
++            llama_set_dflash2_tree(this->params.ctx_dft, true);
++            LOG_INF("%s: DFlash2 tree drafting enabled, %d nodes (block %d)\n",
++                    __func__, this->params.tree_nodes, this->params.n_max + 1);
++        }
+     }
+ 
+     void begin(llama_seq_id seq_id, const llama_tokens & prompt) override {
+@@ -1768,13 +1811,100 @@
+                 dflash2_rng[seq_id].seed(dp.seed == LLAMA_DEFAULT_SEED ? std::random_device{}() : dp.seed ^ 0x85ebca6bu);
+             }
+ 
++            const int32_t top_k = selector_top_k;
++
++            if (params.tree_nodes > 0 && !sample) {
++                // best-first draft tree over the selector lattice: node score = parent score + transition
++                // log-probability + log(top-k coverage of the position), matching Liquid's df2_tree
++                int32_t n_nodes = std::min(params.tree_nodes, block_size - 1);
++                if (dp.n_max > 0) {
++                    n_nodes = std::min(n_nodes, dp.n_max);
++                }
++                struct node {
++                    int32_t parent;
++                    int32_t cand;   // candidate index within the parent's step
++                    int32_t pos;    // block position 1..n_draft
++                    float   score;
++                    llama_token token;
++                };
++                struct heap_item {
++                    int32_t pos;       // block position of this candidate
++                    int32_t pred_cand; // candidate index at pos-1 (unused for pos 1)
++                    int32_t cand;      // candidate index at pos
++                    int32_t parent;    // tree node index (-1 = root)
++                    float   score;
++                };
++                struct heap_cmp {
++                    bool operator()(const heap_item & a, const heap_item & b) const {
++                        return a.score < b.score;
++                    }
++                };
++                std::priority_queue<heap_item, std::vector<heap_item>, heap_cmp> heap;
++
++                auto cand_token = [&](int32_t pos, int32_t cand) -> llama_token {
++                    const float * row = lattice + (size_t) (beg + pos) * n_embd_dec;
++                    return (llama_token) row[cand];
++                };
++                // transition log-probability + coverage for candidate `cand` at `pos` given predecessor cand at pos-1
++                auto transition = [&](int32_t pos, int32_t pred_cand, int32_t cand) -> float {
++                    const float * row = lattice + (size_t) (beg + pos) * n_embd_dec;
++                    const float * scores = row + top_k + (size_t) pred_cand * top_k;
++                    float m = scores[0];
++                    for (int32_t k = 1; k < top_k; ++k) {
++                        if (scores[k] > m) m = scores[k];
++                    }
++                    double sum = 0.0;
++                    for (int32_t k = 0; k < top_k; ++k) {
++                        sum += std::exp((double) scores[k] - m);
++                    }
++                    const float lp = scores[cand] - m - (float) std::log(sum);
++                    const float cov = row[top_k + (size_t) top_k * top_k];
++                    return lp + cov;
++                };
++                auto push_children = [&](int32_t pos, int32_t pred_cand, int32_t parent, float parent_score) {
++                    if (pos >= n_block_tokens) {
++                        return;
++                    }
++                    for (int32_t c = 0; c < top_k; ++c) {
++                        const float sc = parent_score + transition(pos, pred_cand, c);
++                        heap.push({ pos, pred_cand, c, parent, sc });
++                    }
++                };
++
++                push_children(1, 0, -1, 0.0f);
++
++                std::vector<node> nodes;
++                nodes.reserve(n_nodes);
++                while ((int32_t) nodes.size() < n_nodes && !heap.empty()) {
++                    const heap_item it = heap.top();
++                    heap.pop();
++                    const int32_t idx = (int32_t) nodes.size();
++                    const llama_token tok = cand_token(it.pos, it.cand);
++                    // record the node even if it is EOG (so a match can be verified), but do not expand it
++                    nodes.push_back({ it.parent, it.cand, it.pos, it.score, tok });
++                    const bool eog = llama_vocab_is_eog(llama_model_get_vocab(llama_get_model(ctx_dft)), tok);
++                    if (!eog && it.pos + 1 < n_block_tokens) {
++                        push_children(it.pos + 1, it.cand, idx, it.score);
++                    }
++                }
++
++                if (nodes.size() >= (size_t) params.n_min) {
++                    dp.parents.reserve(nodes.size() + 1);
++                    dp.parents.push_back(-1);
++                    for (const auto & nd : nodes) {
++                        result.push_back(nd.token);
++                        dp.parents.push_back(nd.parent < 0 ? 0 : nd.parent + 1);
++                    }
++                }
++                continue;
++            }
++
+             std::vector<float>   probs;
+             std::vector<int32_t> sorted_idx;
+ 
+             int32_t predecessor = 0;
+             for (int32_t i = 1; i < n_block_tokens; ++i) {
+                 const float * row = lattice + (size_t) (beg + i) * n_embd_dec;
+-                const int32_t top_k = selector_top_k;
+                 const float * scores = row + top_k + (size_t) predecessor * top_k;
+ 
+                 predecessor = (int32_t) std::distance(scores,
+@@ -1823,12 +1953,31 @@
+ 
+             if (result.size() < (size_t) params.n_min) {
+                 result.clear();
++                dp.parents.clear();
+                 if (sample) {
+                     dp.result_q->clear();
+                 }
+             }
+         }
+     }
++
++    // after an explicit tree path is committed, re-inject the accepted target features so the next draft
++    // block attends to them (the verification batch carried features for every tree node)
++    bool commit_tree(llama_seq_id seq_id, const common_speculative_draft_params & dp,
++            const std::vector<int32_t> & rows, const llama_tokens & accepted_tokens) override {
++        if (seq_id < 0 || seq_id >= (llama_seq_id) n_seq || rows.empty()) {
++            return true;
++        }
++        auto * ctx_dft = params.ctx_dft;
++        common_batch accepted(ctx_dft);
++        for (size_t i = 0; i < rows.size(); ++i) {
++            // rows[0] is the root (pending token); rows[1..] are the accepted drafts
++            const llama_token id = i == 0 ? dp.id_last : accepted_tokens[i - 1];
++            accepted.add(id, dp.pos0 + (llama_pos) i, seq_id, false);
++        }
++        // map the accepted rows of the original verification batch to the compacted batch
++        return inject_features(accepted, &rows);
++    }
+ };
+ 
+ // LiliCorr: walks the lattice of the scorer over the top-k candidates of the block, which reads the
+@@ -3076,6 +3225,10 @@
+             case COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH2:
+             case COMMON_SPECULATIVE_TYPE_DRAFT_LILICORR:
+                 n_max = std::max(n_max, std::max(0, spec->draft.n_max));
++                if (spec->draft.tree_nodes > 0 &&
++                        (type == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH || type == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH2)) {
++                    n_max = std::max(n_max, spec->draft.tree_nodes);
++                }
+                 break;
+             case COMMON_SPECULATIVE_TYPE_NGRAM_SIMPLE:
+                 n_max = std::max(n_max, (int32_t) spec->ngram_simple.size_m);
+@@ -3258,6 +3411,8 @@
+         if (params_spec.backend_sampling) {
+             result.n_outputs_max_per_seq = per_seq;
+         }
++        result.n_outputs_max_per_seq = std::max(result.n_outputs_max_per_seq, 1 + std::max(params_spec.n_max, params_spec.tree_nodes));
++        result.n_outputs_max        = std::max(result.n_outputs_max, params.n_parallel * result.n_outputs_max_per_seq);
+     }
+ 
+     return result;
+@@ -3592,7 +3747,8 @@
+ bool common_speculative_process(common_speculative * spec, const common_batch & batch) {
+     bool result = true;
+ 
+-    if (spec == nullptr) {
++    // explicit tree verification batches refresh the draft context through commit_tree() instead
++    if (spec == nullptr || batch.has_parents()) {
+         return result;
+     }
+ 
+@@ -3617,6 +3773,7 @@
+             GGML_ASSERT(!dp.drafting || dp.result->empty());
+ 
+             if (dp.drafting) {
++                dp.parents.clear();
+                 n_drafting++;
+             }
+         }
+@@ -3657,6 +3814,10 @@
+                         if (dp.result_q && !dp.result_q->empty()) {
+                             dp.result_q->resize(dp.n_max);
+                         }
++
++                        if (!dp.parents.empty()) {
++                            dp.parents.resize(result.size() + 1);
++                        }
+                     }
+                 }
+ 
+@@ -3693,6 +3854,18 @@
+     }
+ }
+ 
++bool common_speculative_commit_tree(common_speculative * spec, llama_seq_id seq_id,
++        const common_speculative_draft_params & dp, const std::vector<int32_t> & rows, const llama_tokens & accepted) {
++    if (spec == nullptr) {
++        return true;
++    }
++    common_speculative_impl * impl = spec->impl_last[seq_id];
++    if (impl == nullptr) {
++        return true;
++    }
++    return impl->commit_tree(seq_id, dp, rows, accepted);
++}
++
+ void common_speculative_accept(common_speculative * spec, llama_seq_id seq_id, uint16_t n_accepted) {
+     common_speculative_impl * impl = spec->impl_last[seq_id];
+ 
+--- a/common/speculative.h
++++ b/common/speculative.h
+@@ -79,6 +79,10 @@
+     // the target's temp and seed, read only when the drafter samples probabilistically
+     float    temp = 1.0f;
+     uint32_t seed = LLAMA_DEFAULT_SEED;
++
++    // explicit tree parents: size result->size() + 1, parents[0] = -1 (the pending token), parents[i] >= 0
++    // refers to an earlier row. Empty for chain drafts.
++    std::vector<int32_t> parents = {};
+ };
+ 
+ common_speculative_draft_params & common_speculative_get_draft_params(common_speculative * spec, llama_seq_id seq_id);
+@@ -95,6 +99,12 @@
+ // informs the speculative context that n_accepted tokens were accepted by the target model
+ void common_speculative_accept(common_speculative * spec, llama_seq_id, uint16_t n_accepted);
+ 
++// notify the drafter that an explicit tree path was committed: rows are the committed node rows in the
++// verification batch (rows[0] is the root, rows[1..] the accepted drafts) and accepted holds the sampled
++// tokens along the path (the last one is the pending next token)
++bool common_speculative_commit_tree(common_speculative * spec, llama_seq_id seq_id,
++        const common_speculative_draft_params & dp, const std::vector<int32_t> & rows, const llama_tokens & accepted);
++
+ // (optional) get/set internal state
+ bool common_speculative_get_state(common_speculative * spec, llama_seq_id seq_id, std::vector<uint8_t> & data);
+ void common_speculative_set_state(common_speculative * spec, llama_seq_id seq_id, const std::vector<uint8_t> & data);
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -796,6 +796,15 @@
+                  llama_pos p0,
+                  llama_pos p1);
+ 
++    // Commit the accepted path of a tree verification batch ending at row `leaf`
++    // (relative to the verification batch) whose last token is at position pos_next - 1.
++    // For ordinary linear decoding, pass leaf = -1 to remove the suffix starting at pos_next.
++    LLAMA_API bool llama_memory_seq_commit_path(
++            struct llama_context * ctx,
++                    llama_seq_id   seq_id,
++                       llama_pos   pos_next,
++                         int32_t   leaf);
++
+     // Copy all tokens that belong to the specified sequence to another sequence
+     // p0 < 0 : [0,  p1]
+     // p1 < 0 : [p0, inf)
+@@ -1106,6 +1115,13 @@
+                                                int32_t   idx,
+                                        const llama_pos * pos);
+ 
++    // Optional parent links for speculative tree decoding. Set row 0 to -1, then each
++    // subsequent row to an earlier row. Leave all parents unset for ordinary decoding.
++    LLAMA_API bool llama_batch_ext_set_parent(
++                                struct llama_batch_ext * batch,
++                                               int32_t   idx,
++                                               int32_t   parent);
++
+     // TODO: implement get_embeddings() and get_logits() for llama_batch_ext
+ 
+     // Return values are the same as llama_decode()
+@@ -1189,6 +1205,9 @@
+     // If masked == false, output the embeddings for all tokens in the batch regardless of batch.logits
+     LLAMA_API void llama_set_embeddings_nextn(struct llama_context * ctx, bool value, bool masked);
+ 
++    // DFlash2 draft context: also return per-position top-k coverage in the selector lattice
++    LLAMA_API bool llama_set_dflash2_tree(struct llama_context * ctx, bool value);
++
+     // Select which appended NextN block the DECODER_MTP graph runs (offset past
+     // the trunk: il = n_layer() + offset). Used by the speculative NextN driver to
+     // chain multiple trained NextN heads. Default 0 (first head).
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -1549,6 +1549,15 @@
+     }
+ }
+ 
++bool llm_arch_supports_tree_decode(const llm_arch & arch) {
++    switch (arch) {
++        case LLM_ARCH_LFM3:
++            return true;
++        default:
++            return false;
++    }
++}
++
+ bool llm_arch_supports_rs_rollback(const llm_arch & arch) {
+     switch (arch) {
+         case LLM_ARCH_KIMI_K3:
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -1064,5 +1064,8 @@
+ bool llm_arch_is_diffusion      (const llm_arch & arch);
+ bool llm_arch_supports_sm_tensor(const llm_arch & arch);
+ bool llm_arch_supports_rs_rollback(const llm_arch & arch);
++
++// architectures whose graph has an explicit tree verification path (parent links in the batch)
++bool llm_arch_supports_tree_decode(const llm_arch & arch);
+ bool llm_arch_supports_mixed_batch(const llm_arch & arch);
+ bool llm_arch_mmid_down_bf16(const llm_arch & arch);
+--- a/src/llama-batch.cpp
++++ b/src/llama-batch.cpp
+@@ -1527,6 +1527,15 @@
+     return true;
+ }
+ 
++bool llama_batch_ext::set_parent(int32_t idx, int32_t parent) {
++    if (idx < 0 || idx >= (int32_t) tokens.size() ||
++            (idx == 0 ? parent != -1 : !has_parents() || parent < 0 || parent >= idx)) {
++        return false;
++    }
++    tokens[idx].parent = parent;
++    return true;
++}
++
+ // llama_batch_ext C API
+ 
+ llama_batch_ext * llama_batch_ext_init(llama_context * ctx) {
+@@ -1618,6 +1627,10 @@
+     return batch->set_attn_scope(idx, scope);
+ }
+ 
++bool llama_batch_ext_set_parent(llama_batch_ext * batch, int32_t idx, int32_t parent) {
++    return batch && batch->set_parent(idx, parent);
++}
++
+ // llama_batch_compat
+ 
+ void llama_batch_compat::init(llama_batch_ext & dst, const llama_batch & batch_inp, size_t n_embd_row) {
+--- a/src/llama-batch.h
++++ b/src/llama-batch.h
+@@ -6,6 +6,7 @@
+ #include "llama-cparams.h"
+ 
+ #include <array>
++#include <limits>
+ #include <vector>
+ #include <set>
+ #include <bitset>
+@@ -13,6 +14,19 @@
+ #include <unordered_map>
+ #include <unordered_set>
+ 
++// Physical cache positions in a tree batch are root + node index. Model
++// positions and attention visibility follow the parent links instead.
++// LFM3 shortconv layers also need the committed history and per-node snapshots.
++struct llama_tree_batch {
++    static constexpr int max_nodes = 32; // max batch rows including the root
++    int n_nodes = 0;
++    llama_seq_id seq_id;
++    llama_pos root;
++    std::array<int32_t, max_nodes> parent;
++    std::array<int32_t, max_nodes> depth;
++    std::array<uint32_t, max_nodes> ancestors;
++};
++
+ // keep this struct lightweight
+ struct llama_ubatch {
+     bool equal_seqs() const {
+@@ -87,6 +101,7 @@
+ 
+     // the llama_ubatch pointers above point to this data if set. otherwise - point to external non-owning data
+     std::shared_ptr<data_t> data;
++    std::shared_ptr<const llama_tree_batch> tree = nullptr;
+ };
+ 
+ // a span of a ubatch, see llama_batch_ext_set_pool_span()
+@@ -137,6 +152,7 @@
+         bool         output = false; // TODO: have dedicated output flags
+         int32_t      span = 0; // see llama_batch_ext_set_pool_span()
+         int32_t      attn_scope = 0; // see llama_batch_ext_set_attn_scope()
++        int32_t      parent = -2; // -2 implicit, -1 tree root, otherwise an earlier batch row
+         std::unordered_set<llama_seq_id> seq_ids;
+         std::array<llama_pos, GGML_MROPE_SECTIONS> pos = {0, 0, 0, 0};
+     };
+@@ -174,6 +190,8 @@
+     bool set_span(int32_t idx, int32_t span);
+     bool set_span_type(int32_t span, int32_t type);
+     bool set_attn_scope(int32_t idx, int32_t scope);
++    bool set_parent(int32_t idx, int32_t parent);
++    bool has_parents() const { return !tokens.empty() && tokens.front().parent == -1; }
+ };
+ 
+ // a helper for sanitizing, fulfilling and splitting a batch
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -6,7 +6,10 @@
+ #include "llama-impl.h"
+ #include "llama-batch.h"
+ #include "llama-io.h"
++#include "llama-kv-cache.h"
+ #include "llama-memory.h"
++#include "llama-memory-hybrid.h"
++#include "llama-memory-hybrid-iswa.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
+ #include "llama-moe-cache.h"
+@@ -213,6 +216,7 @@
+     cparams.embeddings              = params.embeddings;
+     cparams.embeddings_nextn        = false;
+     cparams.embeddings_nextn_masked = false;
++    cparams.dflash2_tree            = false;
+     cparams.offload_kqv             = params.offload_kqv;
+     cparams.no_perf                 = params.no_perf;
+ 
+@@ -1644,6 +1648,17 @@
+     cparams.embeddings = value;
+ }
+ 
++void llama_context::set_dflash2_tree(bool value) {
++    LLAMA_LOG_DEBUG("%s: value = %d\n", __func__, value);
++
++    if (cparams.dflash2_tree != value) {
++        // changes the selector graph shape
++        sched_need_reserve = true;
++    }
++
++    cparams.dflash2_tree = value;
++}
++
+ void llama_context::set_embeddings_nextn(bool value, bool masked) {
+     LLAMA_LOG_DEBUG("%s: value = %d, masked = %d\n", __func__, value, masked);
+ 
+@@ -2426,7 +2441,112 @@
+     return false; // all sequences use backend sampling
+ }
+ 
+-int llama_context::decode(const llama_batch_ext & batch_inp) {
++static bool decode_tree_info(const llama_context & ctx, const llama_memory_i * mem, const llama_batch_ext & batch, std::shared_ptr<llama_tree_batch> & tree) {
++    const size_t n = batch.tokens.size();
++    const auto & cparams = ctx.get_cparams();
++    const auto & hparams = ctx.get_model().hparams;
++    if (n == 0 || n > (size_t) llama_tree_batch::max_nodes || n > cparams.n_ubatch || !cparams.causal_attn ||
++            cparams.ctx_type != LLAMA_CONTEXT_TYPE_DEFAULT || hparams.n_pos_per_embd() != 1) {
++        return false;
++    }
++    const auto & first = batch.tokens.front();
++    if (first.seq_ids.size() != 1) {
++        return false;
++    }
++    tree = std::make_shared<llama_tree_batch>();
++    tree->n_nodes = (int) n;
++    tree->seq_id = *first.seq_ids.begin();
++    tree->root = first.pos[0];
++    if (tree->seq_id < 0 || (uint32_t) tree->seq_id >= cparams.n_seq_max || tree->root < 0 ||
++        tree->root > INT32_MAX - (int) n || tree->root - 1 != mem->seq_pos_max(tree->seq_id)) {
++        return false;
++    }
++    for (int i = 0; i < tree->n_nodes; ++i) {
++        const auto & token = batch.tokens[i];
++        const int p = token.parent;
++        if (!token.output || token.id == LLAMA_TOKEN_NULL || token.has_embd ||
++            token.seq_ids != first.seq_ids || token.pos[0] != tree->root + i ||
++            (i > 0 && (p < 0 || p >= i))) {
++            return false;
++        }
++        tree->parent[i] = p;
++        tree->depth[i] = i == 0 ? 0 : tree->depth[p] + 1;
++        tree->ancestors[i] = (i == 0 ? 0u : tree->ancestors[p]) | (1u << i);
++    }
++    return true;
++}
++
++int llama_context::decode(const llama_batch_ext & batch) {
++    if (!batch.has_parents()) {
++        return decode(batch, nullptr);
++    }
++
++    if (!memory) {
++        return -1;
++    }
++
++    // Supported: hybrid-iswa (LFM3 with SWA + shortconv) and plain kv cache without SWA
++    const auto * hp = &model.hparams;
++    const auto * hyb = dynamic_cast<llama_memory_hybrid_iswa *>(memory.get());
++    const auto * kv  = dynamic_cast<llama_kv_cache *>(memory.get());
++    if (hyb) {
++        if (!llm_arch_supports_tree_decode(model.arch)) {
++            return -1;
++        }
++    } else if (!kv || !hp->causal_attn || hp->n_swa || hp->use_alibi || hp->n_rel_attn_bkts || hp->f_attn_temp_scale != 0.0f || cparams.ctx_other) {
++        return -1;
++    }
++
++    std::shared_ptr<llama_tree_batch> tree;
++    if (!decode_tree_info(*this, memory.get(), batch, tree)) {
++        LLAMA_LOG_ERROR("%s: invalid tree batch\n", __func__);
++        return -1;
++    }
++
++    if ((int) (tree->n_nodes - 1) > (int) cparams.n_rs_seq) {
++        LLAMA_LOG_ERROR("%s: tree has %d nodes but only %u recurrent snapshots are allocated\n", __func__, tree->n_nodes - 1, cparams.n_rs_seq);
++        return -1;
++    }
++
++    const int ret = decode(batch, tree);
++    if (ret == 0) {
++        pending_tree = tree;
++    }
++    return ret;
++}
++
++bool llama_context::seq_commit_path(llama_seq_id seq_id, llama_pos pos_next, int32_t leaf) {
++    if (seq_id < 0 || (uint32_t) seq_id >= cparams.n_seq_max || pos_next < 0) {
++        return false;
++    }
++    if (!pending_tree) {
++        return leaf == -1 && llama_memory_seq_rm(memory.get(), seq_id, pos_next, -1);
++    }
++    const auto & tree = *pending_tree;
++    if (seq_id != tree.seq_id || leaf < 0 || leaf >= tree.n_nodes || pos_next != tree.root + tree.depth[leaf] + 1) {
++        return false;
++    }
++    bool ok = false;
++    if (auto * hyb = dynamic_cast<llama_memory_hybrid_iswa *>(memory.get())) {
++        ok = hyb->commit_tree(tree, leaf);
++    } else if (auto * kv = dynamic_cast<llama_kv_cache *>(memory.get())) {
++        ok = kv->commit_tree(tree, leaf);
++    }
++    if (!ok) {
++        return false;
++    }
++    pending_tree.reset();
++    return true;
++}
++
++int llama_context::decode(const llama_batch_ext & batch_inp, const std::shared_ptr<const llama_tree_batch> & tree) {
++    if (pending_tree) {
++        if (memory->seq_pos_max(pending_tree->seq_id) >= 0) {
++            LLAMA_LOG_ERROR("%s: commit the previous tree before decoding again\n", __func__);
++            return -1;
++        }
++        pending_tree.reset();
++    }
+     if (!memory) {
+         LLAMA_LOG_DEBUG("%s: cannot decode batches with this context (calling encode() instead)\n", __func__);
+         return encode(batch_inp);
+@@ -2655,7 +2775,11 @@
+     }
+ 
+     do {
+-        const auto & ubatch = mctx->get_ubatch();
++        auto ubatch = mctx->get_ubatch();
++        if (tree && tree->depth[tree->n_nodes - 1] != tree->n_nodes - 1) {
++            GGML_ASSERT(ubatch.n_tokens == (uint32_t) tree->n_nodes && ubatch.n_seqs_unq == 1);
++            ubatch.tree = tree;
++        }
+ 
+         // count the outputs in this ubatch
+         {
+@@ -5072,6 +5196,14 @@
+     ctx->set_embeddings_nextn(value, masked);
+ }
+ 
++bool llama_set_dflash2_tree(llama_context * ctx, bool value) {
++    if (!ctx) {
++        return false;
++    }
++    ctx->set_dflash2_tree(value);
++    return true;
++}
++
+ bool llama_set_embeddings_nextn_dev(llama_context * ctx, bool value) {
+     return ctx->set_embeddings_nextn_dev(value);
+ }
+@@ -5241,6 +5373,10 @@
+     return mem->seq_rm(seq_id, p0, p1);
+ }
+ 
++bool llama_memory_seq_commit_path(llama_context * ctx, llama_seq_id seq_id, llama_pos pos_next, int32_t leaf) {
++    return ctx && ctx->seq_commit_path(seq_id, pos_next, leaf);
++}
++
+ void llama_memory_seq_cp(
+         llama_memory_t mem,
+           llama_seq_id seq_id_src,
+@@ -5514,7 +5650,7 @@
+ 
+ int32_t llama_process(llama_context * ctx, llama_process_type type, llama_batch_ext * batch) {
+     switch (type) {
+-        case LLAMA_PROCESS_TYPE_ENCODE: return ctx->encode(*batch);
++        case LLAMA_PROCESS_TYPE_ENCODE: return batch->has_parents() ? -1 : ctx->encode(*batch);
+         case LLAMA_PROCESS_TYPE_DECODE: return ctx->decode(*batch);
+     }
+     return -1;
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -123,6 +123,7 @@
+ 
+     void set_embeddings (bool value);
+     void set_embeddings_nextn(bool value, bool masked);
++    void set_dflash2_tree(bool value);
+     void set_embeddings_layer_inp(uint32_t lid, bool enable);
+     void set_embeddings_layer_inp_dev(bool value);
+ 
+@@ -163,6 +164,8 @@
+ 
+     int encode(const llama_batch_ext & batch_inp);
+     int decode(const llama_batch_ext & batch_inp);
++    int decode(const llama_batch_ext & batch_inp, const std::shared_ptr<const llama_tree_batch> & tree);
++    bool seq_commit_path(llama_seq_id seq_id, llama_pos pos_next, int32_t leaf);
+ 
+     // compat version
+     int encode(const llama_batch & batch_inp);
+@@ -244,6 +247,8 @@
+             int64_t                          t_loop_start);
+ 
+ private:
++    std::shared_ptr<const llama_tree_batch> pending_tree;
++
+     //
+     // output
+     //
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -36,6 +36,7 @@
+     bool embeddings;
+     bool embeddings_nextn;        // also extract the hidden state before the final output norm
+     bool embeddings_nextn_masked; // extract for only rows where batch.logits != 0
++    bool dflash2_tree;            // DFlash2 selector also emits per-position top-k coverage for tree drafting
+     bool causal_attn;
+     bool offload_kqv;
+     bool flash_attn;
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -271,6 +271,16 @@
+     if (ubatch->pos && pos) {
+         const int64_t n_tokens = ubatch->n_tokens;
+ 
++        if (ubatch->tree) {
++            GGML_ASSERT(n_pos_per_embd == 1);
++            std::array<llama_pos, llama_tree_batch::max_nodes> logical;
++            for (int i = 0; i < ubatch->tree->n_nodes; ++i) {
++                logical[i] = ubatch->tree->root + ubatch->tree->depth[i];
++            }
++            ggml_backend_tensor_set(pos, logical.data(), 0, n_tokens*sizeof(llama_pos));
++            return;
++        }
++
+         const bool has_embd = ubatch->is_mixed() || ubatch->token == nullptr;
+         if (rope_section_order == LLAMA_ROPE_SECTION_ORDER_TYXZ || !has_embd) {
+             ggml_backend_tensor_set(pos, ubatch->pos, 0, n_tokens*n_pos_per_embd*ggml_element_size(pos));
+@@ -572,7 +582,33 @@
+     }
+ }
+ 
++void llm_graph_input_rs::set_input_tree(const llama_ubatch * ubatch) {
++    if (!ubatch->tree) {
++        return;
++    }
++    const auto & tree = *ubatch->tree;
++    if (tree_conv_rows) {
++        GGML_ASSERT(tree_snapshot_rows != nullptr);
++        const int width = (int) (tree_conv_rows->ne[0] / tree.n_nodes);
++        std::vector<int32_t> rows(tree_conv_rows->ne[0]);
++        std::vector<int32_t> slots(tree.n_nodes);
++        for (int node = 0; node < tree.n_nodes; ++node) {
++            slots[node] = tree.n_nodes - 1 - node;
++            int ancestor = node;
++            for (int k = width - 1; k >= 0; --k) {
++                // Indices below width-1 select the committed convolution history
++                rows[(size_t) node*width + k] = width - 1 + ancestor;
++                ancestor = ancestor >= 0 ? tree.parent[ancestor] : ancestor - 1;
++            }
++        }
++        ggml_backend_tensor_set(tree_conv_rows, rows.data(), 0, rows.size()*sizeof(int32_t));
++        ggml_backend_tensor_set(tree_snapshot_rows, slots.data(), 0, slots.size()*sizeof(int32_t));
++    }
++}
++
+ void llm_graph_input_rs::set_input(const llama_ubatch * ubatch) {
++    set_input_tree(ubatch);
++
+     const int64_t n_rs = mctx->get_n_rs();
+ 
+     if (s_copy) {
+@@ -1444,6 +1480,8 @@
+         }
+     }
+ 
++    inp_rs->set_input_tree(ubatch);
++
+     inp_rs->set_input_rep(mctx->get_recr(), ubatch);
+ }
+ 
+@@ -4483,6 +4521,13 @@
+     const auto * mctx_cur = static_cast<const llama_memory_hybrid_iswa_context *>(mctx);
+ 
+     auto inp_rs = build_rs_inp_impl(ctx0, ubatch, hparams, cparams, mctx_cur->get_recr());
++    if (ubatch.tree) {
++        GGML_ASSERT(hparams.n_shortconv_l_cache > 1);
++        inp_rs->tree_conv_rows     = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, ubatch.n_tokens*hparams.n_shortconv_l_cache);
++        inp_rs->tree_snapshot_rows = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, ubatch.n_tokens);
++        ggml_set_input(inp_rs->tree_conv_rows);
++        ggml_set_input(inp_rs->tree_snapshot_rows);
++    }
+ 
+     // build iswa attention input
+     const auto * attn_ctx = mctx_cur->get_attn();
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -343,6 +343,10 @@
+ 
+     ggml_tensor * s_copy;  // I32 [n_rs]
+ 
++    // tree decode inputs (LFM3 shortconv)
++    ggml_tensor * tree_conv_rows     = nullptr; // I32 [n_tokens * n_shortconv_l_cache]
++    ggml_tensor * tree_snapshot_rows = nullptr; // I32 [n_tokens]
++
+     // views of s_copy, computed once per graph
+     // and shared across layers which use build_rs
+     ggml_tensor * s_copy_main; // I32 [n_seqs]
+@@ -360,6 +364,7 @@
+     ggml_tensor * rep_cols_p = nullptr;
+ 
+     void set_input_rep(const llama_memory_recurrent_context * mctx, const llama_ubatch * ubatch);
++    void set_input_tree(const llama_ubatch * ubatch);
+ 
+     const llama_memory_recurrent_context * mctx;
+ 
+@@ -938,6 +943,7 @@
+     bool allow_reuse(const llm_graph_params & other) const {
+         // first check the ubatch
+         bool can_reuse_ubatch =
++            bool(ubatch.tree)   == bool(other.ubatch.tree) &&
+             ubatch.equal_seqs() == other.ubatch.equal_seqs() &&
+             ubatch.n_tokens     == other.ubatch.n_tokens &&
+             ubatch.n_seq_tokens == other.ubatch.n_seq_tokens &&
+@@ -1001,6 +1007,7 @@
+             cparams.embeddings              == other.cparams.embeddings              &&
+             cparams.embeddings_nextn        == other.cparams.embeddings_nextn        &&
+             cparams.embeddings_nextn_masked == other.cparams.embeddings_nextn_masked &&
++            cparams.dflash2_tree            == other.cparams.dflash2_tree            &&
+             cparams.causal_attn             == other.cparams.causal_attn             &&
+             layer_inp_dev == other.layer_inp_dev &&
+             layer_inp_src == other.layer_inp_src &&
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -434,6 +434,30 @@
+     }
+ }
+ 
++bool llama_kv_cache::commit_tree(const llama_tree_batch & tree, int accepted) {
++    const uint32_t stream = seq_to_stream[tree.seq_id];
++    auto & cells = v_cells[stream];
++    const auto & positions = cells.seq_pos_get(tree.seq_id);
++    std::array<uint32_t, llama_tree_batch::max_nodes> indices;
++    auto it = positions.lower_bound({tree.root, 0});
++    for (int node = 0; node < tree.n_nodes; ++node, ++it) {
++        if (it == positions.end() || it->first != tree.root + node || cells.seq_count(it->second) != 1) {
++            return false;
++        }
++        indices[node] = it->second;
++    }
++    for (int node = 0; node < tree.n_nodes; ++node) {
++        const uint32_t cell = indices[node];
++        if ((tree.ancestors[accepted] & (1u << node)) == 0) {
++            cells.rm(cell);
++            v_heads[stream] = std::min(v_heads[stream], cell);
++        } else if (tree.depth[node] != node) {
++            cells.pos_relabel(cell, tree.root + tree.depth[node]);
++        }
++    }
++    return true;
++}
++
+ bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+     // TODO: refactor [TAG_KV_CACHE_SHARE_CELLS]
+     if (other) {
+@@ -1766,7 +1790,8 @@
+             const uint32_t iq = args.block_uniform ? seq_first[seq_id] : i;
+ 
+                   llama_pos p0 = -1;
+-            const llama_pos p1 = ubatch->pos[iq];
++            // tree batches: the query's logical position is root + depth, not its physical slot
++            const llama_pos p1 = ubatch->tree ? ubatch->tree->root + ubatch->tree->depth[iq] : ubatch->pos[iq];
+ 
+             // for M-RoPE
+             const llama_pos p1_x = is_2d ? ubatch->pos[iq + ubatch->n_tokens*2] : 0;
+@@ -1784,7 +1809,7 @@
+ 
+             auto & idxs = seq_idxs[seq_id];
+ 
+-            if (!alibi) {
++            if (!alibi && !ubatch->tree) {
+                 if (seq_srct.find(seq_id) != seq_srct.end()) {
+                     const uint32_t srct = seq_srct[seq_id];
+ 
+@@ -1840,6 +1865,29 @@
+                 }
+ 
+                 if (causal) {
++                    // tree batch: only ancestors of the query node and earlier prefix cells are visible,
++                    // and logical positions (root + depth) govern causality and SWA
++                    if (ubatch->tree && p0 >= ubatch->tree->root) {
++                        const int candidate = p0 - ubatch->tree->root;
++                        if (candidate >= ubatch->tree->n_nodes ||
++                            !(ubatch->tree->ancestors[iq] & (1u << candidate))) {
++                            goto skip;
++                        }
++                        const llama_pos d0 = ubatch->tree->depth[candidate];
++                        const llama_pos lp0 = ubatch->tree->root + d0;
++                        if (swa) {
++                            const bool in_span = !causal && args.hparams.non_causal_type == LLAMA_NON_CAUSAL_TYPE_SWA_FULL && lp0 >= seq_pos_min[seq_id];
++                            if (!in_span && llama_hparams::is_masked_swa(n_swa, swa_type, lp0, p1)) {
++                                goto skip;
++                            }
++                        }
++                        if (alibi) {
++                            data[idst + c] = llama_cast<T>(static_cast<float>(-std::abs(lp0 - p1)));
++                        } else {
++                            data[idst + c] = mask_keep;
++                        }
++                        continue;
++                    }
+                     // mask future tokens
+                     if (p0 > p1) {
+                         goto skip;
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -161,6 +161,8 @@
+     uint32_t get_n_seq_max() const;
+     uint32_t get_n_stream() const;
+ 
++    bool commit_tree(const llama_tree_batch & tree, int accepted);
++
+     bool get_has_shift() const;
+ 
+     ggml_type type_k() const;
+--- a/src/llama-kv-cells.h
++++ b/src/llama-kv-cells.h
+@@ -565,6 +565,15 @@
+         ext[i] = p;
+     }
+ 
++    // Move the logical position after tree verification. The cached key was
++    // evaluated on this path and needs no RoPE rotation.
++    void pos_relabel(uint32_t i, llama_pos p) {
++        assert(!is_empty(i) && p >= 0);
++        seq_pos_rm(i);
++        pos[i] = p;
++        seq_pos_add(i);
++    }
++
+     // pos[i] = pos[i] + d
+     // sets "has_shift" to true
+     // note: call only if the cell is not empty
+--- a/src/llama-memory-hybrid-iswa.cpp
++++ b/src/llama-memory-hybrid-iswa.cpp
+@@ -204,6 +204,27 @@
+     mem_recr->state_read(io, seq_id, flags);
+ }
+ 
++bool llama_memory_hybrid_iswa::commit_tree(const llama_tree_batch & tree, int accepted) {
++    const int tail = mem_recr->cells[tree.seq_id].tail;
++    if (tail < 0) {
++        return false;
++    }
++    auto & cell = mem_recr->cells[tail];
++    if (cell.pos != tree.root + tree.n_nodes - 1 || cell.seq_id.size() != 1) {
++        return false;
++    }
++    if (!mem_attn->get_base()->commit_tree(tree, accepted)) {
++        return false;
++    }
++    if (!mem_attn->get_swa()->commit_tree(tree, accepted)) {
++        return false;
++    }
++    mem_recr->set_rs_idx(tree.seq_id, tree.n_nodes - 1 - accepted);
++    cell.pos = tree.root + tree.depth[accepted];
++    cell.rs_max = 0; // earlier snapshot planes may belong to siblings
++    return true;
++}
++
+ llama_kv_cache_iswa * llama_memory_hybrid_iswa::get_mem_attn() const {
+     return mem_attn.get();
+ }
+--- a/src/llama-memory-hybrid-iswa.h
++++ b/src/llama-memory-hybrid-iswa.h
+@@ -83,6 +83,8 @@
+     llama_kv_cache_iswa * get_mem_attn() const;
+     llama_memory_recurrent * get_mem_recr() const;
+ 
++    bool commit_tree(const llama_tree_batch & tree, int accepted);
++
+ private:
+     const llama_hparams & hparams;
+ 
+--- a/src/models/dflash2.cpp
++++ b/src/models/dflash2.cpp
+@@ -136,12 +136,25 @@
+ 
+     const int64_t tokens_per_block = n_tokens / n_blocks;
+     const int64_t block_size = std::min<int64_t>(tokens_per_block, hparams.dflash_block_size);
+-    const int64_t row_used   = top_k + top_k * top_k;
++    const bool    tree       = g.cparams.dflash2_tree;
++    const int64_t row_used   = top_k + top_k * top_k + (tree ? 1 : 0);
+ 
+     ggml_tensor * candidates  = ggml_top_k(ctx0, res->t_logits, top_k);
+     ggml_tensor * logits_rows = ggml_reshape_3d(ctx0, res->t_logits, 1, res->t_logits->ne[0], n_tokens);
+     ggml_tensor * unary       = ggml_reshape_2d(ctx0,
+             ggml_get_rows(ctx0, logits_rows, candidates), top_k, n_tokens);
++
++    // log of the top-k probability mass under the full softmax, per block position
++    ggml_tensor * cm_blk = nullptr;
++    if (tree) {
++        ggml_tensor * probs      = ggml_soft_max(ctx0, res->t_logits);
++        ggml_tensor * probs_rows = ggml_reshape_3d(ctx0, probs, 1, probs->ne[0], n_tokens);
++        ggml_tensor * cand_probs = ggml_reshape_2d(ctx0,
++                ggml_get_rows(ctx0, probs_rows, candidates), top_k, n_tokens);
++        ggml_tensor * coverage   = ggml_log(ctx0, ggml_sum_rows(ctx0, cand_probs)); // [1, n_tokens]
++        cm_blk = ggml_reshape_3d(ctx0, coverage, 1, tokens_per_block, n_blocks);
++    }
++
+     ggml_tensor * gate        = g.build_lora_mm(model.dflash_selector_hidden, res->t_embd);
+ 
+     // Everything below indexes [.., tokens_per_block, n_blocks]: the block
+@@ -185,6 +198,11 @@
+         ggml_tensor * row = ggml_concat(ctx0,
+                 ggml_cast(ctx0, cand_run, GGML_TYPE_F32),
+                 ggml_reshape_3d(ctx0, score, top_k * top_k, n_pos, n_blocks), 0);
++        if (tree) {
++            ggml_tensor * cm_run = ggml_cont(ctx0, ggml_view_3d(ctx0, cm_blk, 1, n_pos, n_blocks,
++                        cm_blk->nb[1], cm_blk->nb[2], beg_pos * cm_blk->nb[1]));
++            row = ggml_concat(ctx0, row, cm_run, 0);
++        }
+         return ggml_pad(ctx0, row, n_embd - row_used, 0, 0, 0);
+     };
+ 
+--- a/src/models/lfm-base.cpp
++++ b/src/models/lfm-base.cpp
+@@ -40,6 +40,45 @@
+     auto * conv_rs    = build_rs(inp_recr, conv_state, hparams.n_embd_r(), n_seqs);
+     auto * conv       = ggml_reshape_3d(ctx0, conv_rs, d_conv, n_embd, n_seqs);
+ 
++    auto * conv_kernel = model.layers[il].shortconv.conv;
++
++    if (ubatch.tree) {
++        GGML_ASSERT(cparams.causal_attn);
++        GGML_ASSERT(n_seqs == 1 && ubatch.n_tokens == n_seq_tokens);
++        GGML_ASSERT(inp_recr->tree_conv_rows != nullptr);
++        const int64_t n_nodes = n_seq_tokens;
++        const int64_t n_win   = hparams.n_shortconv_l_cache;
++
++        // combined time axis [committed history (d_conv cols) | node bx rows]
++        auto * hist_src = ggml_concat(ctx0, conv, bx, 0); // {d_conv + n_nodes, n_embd, 1}
++        auto * history  = ggml_cont(ctx0, ggml_transpose(ctx0, hist_src));
++
++        auto * windows = ggml_get_rows(ctx0, history, inp_recr->tree_conv_rows);
++        windows = ggml_reshape_3d(ctx0, windows, n_embd, n_win, n_nodes);
++        auto * conv_x = ggml_cont(ctx0, ggml_permute(ctx0, windows, 1, 0, 2, 3)); // {n_win, n_embd, n_nodes}
++
++        // cache each node's newest d_conv inputs in reverse node order
++        auto * last = ggml_view_3d(ctx0, conv_x, d_conv, n_embd, n_nodes,
++                conv_x->nb[1], conv_x->nb[2], conv_x->nb[0]);
++        auto * rows = ggml_reshape_2d(ctx0, ggml_cont(ctx0, last), d_conv * n_embd, n_nodes);
++        auto * slots = ggml_view_2d(ctx0, conv_state,
++                d_conv * n_embd, n_nodes,
++                (size_t) mctx_recr->get_size() * conv_state->nb[1],
++                (size_t) mctx_recr->get_head() * conv_state->nb[1]);
++        ggml_build_forward_expand(gf, ggml_set_rows(ctx0, slots, rows, inp_recr->tree_snapshot_rows));
++
++        auto * conv_out = ggml_ssm_conv(ctx0, conv_x, conv_kernel);
++        cb(conv_out, "model.layers.{}.conv.conv", il);
++        conv_out = ggml_reshape_3d(ctx0, conv_out, conv_out->ne[0], n_seq_tokens, n_seqs);
++
++        auto * y = ggml_mul(ctx0, c, conv_out);
++        y = ggml_reshape_2d(ctx0, y, y->ne[0], n_seq_tokens * n_seqs);
++        y = build_lora_mm(model.layers[il].shortconv.out_proj, y);
++        cb(y, "model.layers.{}.conv.out_proj", il);
++
++        return y;
++    }
++
+     // causal prepends the state, non-causal pads symmetrically for a centered window
+     if (hparams.causal_attn) {
+         bx = ggml_concat(ctx0, conv, bx, 0);
+@@ -53,8 +92,7 @@
+ 
+     build_conv_state_store(inp_recr, conv_state, bx, d_conv, 0);
+ 
+-    auto * conv_kernel = model.layers[il].shortconv.conv;
+-    auto * conv_out    = ggml_ssm_conv(ctx0, bx, conv_kernel);
++    auto * conv_out = ggml_ssm_conv(ctx0, bx, conv_kernel);
+     cb(conv_out, "model.layers.{}.conv.conv", il);
+ 
+     auto * y = ggml_mul(ctx0, c, conv_out);
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -163,6 +163,7 @@
+         int32_t span_type = 0;
+         int32_t attn_scope = 0;
+         int32_t i_embd = -1; // row in embd, -1 if this is a token
++        int32_t parent = -2; // tree batch parent row (absolute), -2 if unset
+     };
+     std::vector<token> tokens;
+     int32_t n_tokens_alloc = 0;
+@@ -192,6 +193,11 @@
+         return true;
+     }
+ 
++    void set_parent(int32_t idx, int32_t parent) {
++        GGML_ASSERT(idx >= 0 && idx < (int32_t)tokens.size());
++        tokens[idx].parent = parent;
++    }
++
+     // embd_in has n_embd values, pos has GGML_MROPE_SECTIONS values
+     bool add_embd(int32_t id_slot, const float * embd_in, const llama_pos * pos, bool output, bool is_prompt) {
+         if ((int32_t)tokens.size() >= n_tokens_alloc) {
+@@ -248,6 +254,12 @@
+         tokens[idx].attn_scope = scope;
+     }
+ 
++    // absolute batch index of a token's tree parent, or -1 for a tree root
++    int32_t get_parent(int32_t idx) const {
++        GGML_ASSERT(idx >= 0 && idx < (int32_t)tokens.size());
++        return tokens[idx].parent;
++    }
++
+     // render the sub-batch [off, off + n_tokens) into view, index i in view is index off + i here
+     void render(int32_t off, int32_t n_tokens) {
+         GGML_ASSERT(off >= 0 && off < size());
+@@ -264,6 +276,12 @@
+             view.tokens.back().span       = t.span;
+             view.tokens.back().span_type  = t.span_type;
+             view.tokens.back().attn_scope = t.attn_scope;
++            if (t.parent != -2) {
++                const int32_t parent = t.parent < 0 ? -1 : t.parent - off;
++                if (!view.set_parent(i - off, parent)) {
++                    throw std::runtime_error(string_format("invalid tree parent %d at batch index %d (view offset %d)", t.parent, i, off));
++                }
++            }
+         }
+     }
+ };
+@@ -664,6 +682,12 @@
+ 
+             GGML_ASSERT(spec_i_batch.empty());
+ 
++            const auto & dp = common_speculative_get_draft_params(spec, id);
++            const bool tree = !dp.parents.empty();
++            GGML_ASSERT(!tree || dp.parents.size() == spec_draft.size() + 1);
++
++            const int32_t root_row = batch.size();
++
+             spec_i_batch.push_back(batch.size());
+             for (size_t i = 0; i < spec_draft.size(); i++) {
+                 spec_i_batch.push_back(batch.size() + i + 1);
+@@ -672,8 +696,16 @@
+             auto pos0 = prompt.tokens.pos_next();
+ 
+             add_ok &= batch.add(id, sampled, pos0++, true, false);
+-            for (auto token : spec_draft) {
++            if (tree) {
++                batch.set_parent(root_row, -1);
++            }
++            for (size_t i = 0; i < spec_draft.size(); i++) {
++                const auto token = spec_draft[i];
+                 add_ok &= batch.add(this->id, token, pos0++, true, false);
++                if (tree) {
++                    GGML_ASSERT(dp.parents[i + 1] >= 0 && dp.parents[i + 1] <= (int32_t) i);
++                    batch.set_parent(root_row + (int32_t) i + 1, root_row + dp.parents[i + 1]);
++                }
+             }
+         }
+ 
+@@ -4684,6 +4716,23 @@
+             }
+         }
+ 
++        // A tree verification batch must not be split: it needs the whole proposal (root + nodes)
++        int32_t min_batch = 1;
++        for (const auto & slot : slots) {
++            if (slot.spec_i_batch.empty()) {
++                continue;
++            }
++            const auto & dp = common_speculative_get_draft_params(spec.get(), slot.id);
++            if (!dp.parents.empty()) {
++                const int32_t n_tree_rows = (int32_t) slot.spec_i_batch.size();
++                if (off != 0 || (int32_t) batch.view.size() != n_tree_rows ||
++                        slot.spec_i_batch.front() != 0 || slot.spec_i_batch.back() != n_tree_rows - 1) {
++                    throw std::runtime_error("a tree verification batch must occupy the whole decode batch");
++                }
++                min_batch = std::max(min_batch, n_tree_rows);
++            }
++        }
++
+         bool has_output = false;
+         for (int i = off; i < off + batch.view.size(); ++i) {
+             has_output |= batch.tokens[i].output;
+@@ -4703,7 +4752,7 @@
+             {
+                 std::string err;
+ 
+-                if (n_batch == 1 && ret == 1) {
++                if (ret == 1 && (n_batch == 1 || (min_batch > 1 && (int32_t) batch.view.size() <= min_batch))) {
+                     // TODO: try to terminate only the largest active slot/sequence and continue with the rest
+                     //       need to remove the tokens from the current batch too
+                     err = "Context size has been exceeded.";
+@@ -4739,9 +4788,10 @@
+                 }
+             }
+ 
+-            // retry with half the batch size to try to find a free slot in the KV cache
++            // retry with half the batch size to try to find a free slot in the KV cache,
++            // keeping any tree verification batch intact
+             if (!try_clear_idle_slots()) {
+-                n_batch /= 2;
++                n_batch = std::max(min_batch, n_batch / 2);
+             }
+ 
+             SRV_WRN("failed to find free space in the KV cache, retrying with smaller batch size, off = %d, n_batch = %d, ret = %d\n", off, n_batch, ret);
+@@ -4937,6 +4987,9 @@
+                 ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_FULL ||
+                 (ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && n_draft > llama_n_rs_seq(ctx_tgt));
+ 
++            // tree path rows (when the draft was an explicit tree), kept for the commit below
++            std::vector<int32_t> tree_path;
++
+             // verify and try to accept the draft
+             {
+                 // the saved sampler is only restored with a target checkpoint, so do not clone it otherwise
+@@ -4948,12 +5001,28 @@
+                 GGML_ASSERT(spec_i_batch.size() == n_draft + 1);
+                 GGML_ASSERT(slot.spec_draft_q.empty() || (slot.spec_draft_q.size() == slot.spec_draft.size()));
+                 const auto & synth_probs = common_speculative_get_synth_probs(spec.get());
++                const auto & dp = common_speculative_get_draft_params(spec.get(), slot.id);
++                const bool use_tree = !dp.parents.empty();
+ 
+                 // drafters that fill no distribution fall back here
+                 const bool use_rejection = slot.use_spec_rejection() && !slot.spec_draft_q.empty();
+ 
+                 std::vector<llama_token> accepted;
+-                if (!synth_probs.empty()) {
++                if (use_tree) {
++                    GGML_ASSERT(synth_probs.empty());
++                    GGML_ASSERT(!slot.spec_is_replay);
++                    GGML_ASSERT(!use_ckpt_tgt);
++                    GGML_ASSERT(dp.parents.size() == n_draft + 1);
++                    auto res = common_sampler_sample_and_accept_n_tree(
++                            slot.smpl.get(), slot.ctx_tgt, spec_i_batch, slot.spec_draft, dp.parents);
++                    accepted = std::move(res.tokens);
++                    tree_path = std::move(res.path);
++                    // keep the batch rows of the sampled path for token probabilities
++                    for (size_t i = 0; i < tree_path.size(); ++i) {
++                        spec_i_batch[i] = spec_i_batch[tree_path[i]];
++                    }
++                    spec_i_batch.resize(tree_path.size());
++                } else if (!synth_probs.empty()) {
+                     // synthetic acceptance replaces verification entirely, so it comes first
+                     accepted = server_sample_and_accept_synth(
+                             slot.smpl.get(), slot.ctx_tgt, spec_i_batch, slot.spec_draft,
+@@ -4971,7 +5040,7 @@
+                 const uint32_t n_rollback = slot.spec_draft.size() + 1 - accepted.size();
+ 
+                 // check for partial draft acceptance
+-                if (n_rollback > 0) {
++                if (!use_tree && n_rollback > 0) {
+                     if (use_ckpt_tgt) {
+                         GGML_ASSERT(smpl_save != nullptr);
+                         if (trace > 0) {
+@@ -5039,7 +5108,24 @@
+             slot.sampled = ids.back(); // last accepted token
+             SLT_DBG(slot, "add accepted tokens: sampled=%d, ids.size=%zu, n_draft=%zu\n", slot.sampled, ids.size(), n_draft);
+ 
+-            slot.mem.seq_rm(slot.id, slot.prompt.tokens.pos_next(), -1);
++            {
++                const auto & dp = common_speculative_get_draft_params(spec.get(), slot.id);
++                if (!dp.parents.empty()) {
++                    // tree verification batch: keep the accepted ancestor path, relabel its cells and
++                    // commit the recurrent snapshot for the last matched node
++                    const int32_t leaf = tree_path.empty() ? 0 : tree_path.back();
++                    const llama_pos pos_next = slot.prompt.tokens.pos_next();
++                    if (!slot.mem.seq_commit_path(slot.id, pos_next, leaf)) {
++                        throw std::runtime_error("failed to commit the accepted draft tree path");
++                    }
++                    if (!common_speculative_commit_tree(spec.get(), slot.id, dp, tree_path, ids)) {
++                        throw std::runtime_error("failed to update the draft context after tree commit");
++                    }
++                    slot.spec_draft.clear();
++                } else {
++                    slot.mem.seq_rm(slot.id, slot.prompt.tokens.pos_next(), -1);
++                }
++            }
+ 
+             for (size_t i = 0; i < ids.size(); ++i) {
+                 completion_token_output result;
