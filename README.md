@@ -9,6 +9,18 @@ smalltalk is a local voice assistant stack for the **NVIDIA Jetson Orin Nano Sup
 
 It serves one caller: Home Assistant's Assist pipeline through [hass_local_openai_llm](https://github.com/skye-harris/hass_local_openai_llm) or a Home Assistant Voice device, where the gap between "user stops talking" and "assistant starts talking" is the whole experience.
 
+## Performance
+
+Decode speed on the frozen 14-request representative Home Assistant battery (cold and warm) and on the fixed single-prompt probe (hot), measured with the full voice stack resident. Speculative decoding keeps its n-gram table and prompt prefix cache inside the `llama-server` process, so the cache state matters:
+
+| cache state | what it measures | original v0.9.0 | current | total improvement |
+|---|---|---:|---:|---:|
+| **Cold cache** | first pass over the 14 requests on a fresh server (first prompt prefix cold; n-gram table has not seen the battery traffic) | 54.05 tok/s | 115.98 tok/s | **+114.6% (2.15×)** |
+| **Warm cache** | mean of repeats 2-5 on the same server (n-gram table and prompt prefix warmed by the previous pass over the same battery) | 60.74 tok/s | 137.88 tok/s | **+127.0% (2.27×)** |
+| **Hot cache** | one fixed prompt repeated: two warmups then five timed 200-token runs, temperature 0 (fully warm prompt and n-gram caches for that prompt) | 114.48 tok/s | 308.87 tok/s | **+169.8% (2.70×)** |
+
+The five-repeat mean that earlier docs quoted (59.41 → 133.50 tok/s, +124.7%) mixes cold and warm cache and is not a first-pass number. Cold is the conservative first-pass speed, warm is repeated traffic within one server lifetime, and hot is the single-prompt ceiling; real household traffic sits between cold and warm depending on how often phrasing repeats. Methodology, per-change breakdown, and the hot-cache baseline note are in [Performance notes](docs/PERFORMANCE.md#cache-states-and-current-headline).
+
 ## Quick start
 
 On a Jetson Orin Nano Super (8 GB) running JetPack 6.x (L4T r36.x, CUDA 12.6) with about 20 GB of free disk and network access:

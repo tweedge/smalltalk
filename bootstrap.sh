@@ -221,7 +221,7 @@ derive_model() {
 # of the pinned upstream QAD-Q4_0 file's tied token_embd.weight (the upstream
 # Q6_K -> Q4_0 requantization, byte-identical to the ha_V embQ4_0 candidate;
 # NOT the same bytes as requantizing the shipped embQ5_K copy, which measured
-# 302.10 tok/s vs 308.87 on the warm probe). Output is deterministic and
+# 302.10 tok/s vs 308.87 on the hot-cache probe). Output is deterministic and
 # verified by SHA-256 of the derived drafter.
 derive_draft_head() {
     # derive_draft_head <official-draft> <upstream-target> <dest> <sha256>
