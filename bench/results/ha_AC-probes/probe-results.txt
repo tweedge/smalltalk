@@ -1,0 +1,25 @@
+P2-05 warm deterministic spec probe (fast_bench.py, 200 tokens, temp 0, 2 warmups + 5 reps,
+fresh server on port 8081, stack stopped; shipped f16 KV + derived Q4_0-head DFlash2, all flags as serve.sh)
+
+baseline (llama-server-6patch md5 fd1164669114847bbd7092c1cdc11ff0):
+  base-now   309.58 ± 0.69 tok/s (vals 308.55,309.73,309.79,310.45,309.35)
+  base-now2  309.02 ± 0.76 tok/s (vals 309.54,309.92,308.01,308.56,309.08)
+  (P2-04 archive: 308.87 ± 0.63)
+
+candidate #1: upstream PR #31004 backport (CUDA graph cache keyed by first-node shape + frequency-bounded)
+  grkeyed    312.22 ± 0.66 tok/s (vals 312.79,312.07,312.10,312.87,311.26)   +0.85% vs base-now
+  grkeyed2   312.06 ± 0.72 tok/s (vals 312.63,311.76,311.39,311.50,313.01)   +0.80% vs base-now2
+  -> warm probe +0.8-0.9%, but paired battery FLAT (+0.26% mean, -0.28% weighted over 4x5-rep pairs):
+     NOT SHIPPED.
+
+candidate #2: derived draft-only Q3_K output head (344,588,096 B; embQ3_K from pinned upstream QAD-Q4_0 Q3_K)
+  headQ3K    305.72 ± 0.54 tok/s (3 reps: 306.12,305.94,305.10)  -1.1% vs baseline
+  -> slower per byte than Q4_0 (K-quant few-row path); rejected.
+
+candidate #3: top-k radix blocks_per_row 16 (env override P205_TOPK_BPR=16)
+  topk16     309.06 ± 0.30 tok/s (vals 309.17,308.76,309.24,309.38,308.72)  flat vs baseline
+  -> rejected (within noise vs 309.58/309.02; top-k standalone radix measurement said 0.74 ms/call
+     at bpr 64 vs ~0.45 ms at bpr 16, but it sits behind the verify GPU sync in practice).
+
+control: GGML_CUDA_DISABLE_GRAPHS=1
+  base-nograph 276.34 ± 0.28 tok/s  -10.7%: CUDA graphs are load-bearing (rejected as a sanity control only).

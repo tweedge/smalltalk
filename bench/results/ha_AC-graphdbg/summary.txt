@@ -1,0 +1,13 @@
+GGML_CUDA_GRAPH_DEBUG=1 -lv 5 one representative-battery rep on port 8081, shipped config
+(f16 KV, DFlash2 headQ4_0, shipped flags), 1 rep each:
+
+baseline binary llama-server-6patch (md5 fd1164669114847bbd7092c1cdc11ff0):
+  reused=2803  warmup_complete=54  warmup_reset=51
+grkeyed candidate (v1.2.0 + 6 patches + upstream PR #31004 shape-keying/frequency backport, md5 cb833a109ee06b0b5ce951b9aecd76fd):
+  reused=2828  warmup_complete=45  warmup_reset=36
+
+The remaining warmup resets on grkeyed are prefill/prompt-boundary shape changes (k/v cache size steps
+and prefill column counts); the steady verify graph stays captured (reused rises, and the 177 direct-eval
+CUDA path calls in the T_PROF v2 capture cost ~0.78 ms/step of host launch that is hidden behind the
+~17 ms GPU verify sync). That explains why the PR's +3.7-5.2% on multi-GPU DFlash2-7 did not transfer:
+the battery time is GPU-bandwidth-bound, and the paired battery was flat (+0.26% mean, -0.28% weighted).

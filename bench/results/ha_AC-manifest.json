@@ -1,0 +1,276 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-05 (2026-12-26/27): fresh T_PROF profile on the shipped 6-patch v1.2.0 + f16 KV + derived Q4_0-draft-head baseline (md5 fd1164669114847bbd7092c1cdc11ff0) and three remaining medium candidates. No candidate clears the >= +2.5% paired representative-battery gate; NOTHING SHIPPED. (1) Upstream PR #31004 CUDA-graph shape keying + frequency-bounded cache: warm probe +0.8-0.9% (309.58/309.02 -> 312.22/312.06 tok/s), GGML_CUDA_GRAPH_DEBUG warmup_reset 51 -> 36 per battery rep, but paired 4x5-rep battery FLAT (+0.26% pooled, +0.21% +/- 2.37% paired mean, weighted -0.28%, total -0.56%, accuracy 223/260 vs 229/260, peak +~40 MB, VmSwap 0). (2) Derived draft-only Q3_K output head (344,588,096 B): probe 305.72 +/- 0.54 tok/s, -1.1% (K-quant few-row slower per byte than Q4_0). (3) top-k radix blocks_per_row 16 (env override): probe 309.06 +/- 0.30, flat. Fresh profile (2 reps, 1292 target steps): target verify sync 17.10 ms/step + launch 1.21; DFlash2 draft 5.86 (draft_process 0.70 + get_nextn sync 5.91/call); inject 0.37; CPU post 0.81 (sampling 0.71: set_logits 0.61, apply 0.04; clone 0); host decode 1.21+0.50+0.31; sched split_prep 0.245, backend_compute 1.155 (cuda graph launch 0.026/call, direct eval 177 calls = 0.776/step from 51 warmup resets); prefill out of score (cold 3649 tok 2.21 s). Microbenches: 13x short-conv in-graph 0.612 ms, 24x GLU 0.570 ms, D2H 4MB 0.668 ms, top_k 128000x8 k=16 0.74 ms/call (0.88 at bpr64 vs 0.45 at bpr16 standalone), sampler scan 0.08-0.12 ms/call (NEON -25% ~0.05 ms/step). Deployed stack untouched (binary md5 fd1164669114847bbd7092c1cdc11ff0), all services active + HEALTHY, VmSwap 0; /home/tweedge/llama120 restored to clean 6-patch baseline (local rebuilt md5 e8cad1f1b81e04ac39ea1d5fc2e6db8b).",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9; unchanged)",
+ "drafter": "LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf (379,404,096 B, sha256 17387242...29bc2; unchanged; campaign copy /home/tweedge/campaign/p204/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf)",
+ "binary_baseline": "/home/tweedge/hill/bin/llama-server-6patch, md5 fd1164669114847bbd7092c1cdc11ff0 (= deployed /opt/smalltalk/llama.cpp/bin/llama-server; llama.cpp v1.2.0 7b923e60af + 6 patches)",
+ "binary_candidates": {
+  "grkeyed": "/home/tweedge/hill/bin/llama-server-AC-grkeyed, md5 cb833a109ee06b0b5ce951b9aecd76fd (v1.2.0 + 6 patches + PR #31004 backport; NOT shipped)",
+  "tprof2": "/home/tweedge/hill/bin/llama-server-AC-tprof2 (scratch T_PROF instrumentation, NOT committed; source restored)",
+  "headQ3K": "derived draft GGUF /home/tweedge/campaign/p205/heads/LFM3-1.7B-DFlash2-Q4_0-headQ3K.gguf (344,588,096 B, sha256 12ca5f57e52282615acdd9d70d2ba0d7ca62b9438dd0d26a6e99f2d582ddeacd; NOT shipped)",
+  "topk16": "/home/tweedge/hill/bin/llama-server-AC-topk16 (scratch env override P205_TOPK_BPR; NOT shipped)"
+ },
+ "harness": "bench/profile_battery.sh (KV_TYPE=f16) + bench/ha_benchmark.py on /home/tweedge/bench-v120/ha_real_battery.json; /home/tweedge/hill/fast_bench.py warm probe; temporary T_PROF scratch timers; GGML_CUDA_GRAPH_DEBUG=1 -lv 5",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "KV_TYPE=f16",
+  "-fa on -b 1024 -ub 256 -t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached \u2014 answer briefly in spoken form]\"",
+  "-md /home/tweedge/campaign/p204/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --prio 2"
+ ],
+ "profile": {
+  "note": "Temporary env-gated T_PROF scratch build (not committed); 2 representative-battery reps, 1292 target verify steps, 1087 draft steps. Absolute timings include instrumentation overhead; read shares and per-step values.",
+  "per_target_step_ms": {
+   "target_verify_sync": 17.1,
+   "target_verify_launch_and_decode_total": 1.212,
+   "dflash2_draft_pass": 5.86,
+   "dflash2_draft_process": 0.7,
+   "dflash2_get_nextn_sync": 5.91,
+   "inject_small": 0.37,
+   "cpu_post_total": 0.81,
+   "sampling_total": 0.71,
+   "sampling_set_logits": 0.61,
+   "sampling_apply": 0.04,
+   "token_out": 0.03,
+   "spec_clone": 0.0,
+   "host_decode_tgt": 1.212,
+   "host_decode_dft": 0.496,
+   "host_decode_inj": 0.311,
+   "sched_split_prep": 0.245,
+   "sched_backend_compute": 1.155,
+   "cuda_graph_reuse_per_call_ms": 0.026,
+   "cuda_direct_eval_per_call_ms": 5.667,
+   "cuda_direct_evals_per_2reps": 177,
+   "cuda_captures_per_2reps": 68,
+   "prefill_cold_3649tok_s": 2.21,
+   "warm_prompt_ms_per_token": "0.8-1.05"
+  },
+  "graph_debug_one_rep": {
+   "baseline": {
+    "reused": 2803,
+    "warmup_complete": 54,
+    "warmup_reset": 51
+   },
+   "grkeyed": {
+    "reused": 2828,
+    "warmup_complete": 45,
+    "warmup_reset": 36
+   }
+  },
+  "microbenchmarks": {
+   "shortconv_13x_in_graph_ms": 0.612,
+   "glu_24x_in_graph_ms": 0.57,
+   "d2h_4MB_pinned_sync_ms": 0.668,
+   "topk_128000x8_k16_ms": 0.74,
+   "topk_radix_bpr": {
+    "64": 0.462,
+    "32": 0.452,
+    "16": 0.449,
+    "8": 0.481,
+    "128": 0.562
+   },
+   "sampler_scan_ms_per_call": "0.08-0.12 (NEON 0.059 vs 0.080)"
+  }
+ },
+ "paired_battery": {
+  "method": "4 interleaved 5-rep pairs ABBA (A1 B1 B2 A2 A3 B3 B4 A4), base = llama-server-6patch, cand = grkeyed, both f16 KV + headQ4_0 drafter",
+  "pairs": [
+   {
+    "pair": 1,
+    "base": 141.36,
+    "cand": 145.58,
+    "mean_delta_pct": 2.99,
+    "weighted_delta_pct": 2.36,
+    "total_delta_pct": -2.09
+   },
+   {
+    "pair": 2,
+    "base": 132.04,
+    "cand": 128.44,
+    "mean_delta_pct": -2.73,
+    "weighted_delta_pct": -2.81,
+    "total_delta_pct": 0.55
+   },
+   {
+    "pair": 3,
+    "base": 137.74,
+    "cand": 138.82,
+    "mean_delta_pct": 0.78,
+    "weighted_delta_pct": -0.19,
+    "total_delta_pct": -1.28
+   },
+   {
+    "pair": 4,
+    "base": 133.3,
+    "cand": 133.04,
+    "mean_delta_pct": -0.2,
+    "weighted_delta_pct": -0.61,
+    "total_delta_pct": 0.48
+   }
+  ],
+  "pooled": {
+   "base_tok_s": 136.11,
+   "base_sd": 4.27,
+   "cand_tok_s": 136.47,
+   "cand_sd": 7.41,
+   "pooled_delta_pct": 0.26,
+   "paired_delta_pct": 0.21,
+   "paired_sd_pct": 2.37,
+   "base_weighted": 124.69,
+   "cand_weighted": 124.34,
+   "weighted_delta_pct": -0.28,
+   "base_total_s": 24.98,
+   "cand_total_s": 24.84,
+   "total_delta_pct": -0.56,
+   "base_ttft_s": 0.232,
+   "cand_ttft_s": 0.231,
+   "base_acc": "223/260 (85.8%)",
+   "cand_acc": "229/260 (88.1%)",
+   "base_peak_mb": [
+    6033,
+    6048,
+    6041,
+    6047
+   ],
+   "cand_peak_mb": [
+    6077,
+    6084,
+    6076,
+    6088
+   ],
+   "vmswap_kb": 0,
+   "min_available_kb_base": [
+    1466744,
+    1456936,
+    1460072,
+    1448500
+   ],
+   "min_available_kb_cand": [
+    1408516,
+    1401580,
+    1420520,
+    1395348
+   ]
+  },
+  "screen_pair": {
+   "base_tok_s": 123.74,
+   "base_sd": 10.41,
+   "cand_tok_s": 128.32,
+   "cand_sd": 9.56,
+   "mean_delta_pct": 3.7,
+   "weighted_delta_pct": 2.57,
+   "total_delta_pct": -1.99,
+   "note": "1-pair screen; effect shrank to noise over the 4-pair confirm"
+  },
+  "verdict": "REJECTED - probe-only win, paired battery flat"
+ },
+ "probes": {
+  "base_now": {
+   "mean": 309.58,
+   "sd": 0.69,
+   "vals": [
+    308.55,
+    309.73,
+    309.79,
+    310.45,
+    309.35
+   ]
+  },
+  "base_now2": {
+   "mean": 309.02,
+   "sd": 0.76,
+   "vals": [
+    309.54,
+    309.92,
+    308.01,
+    308.56,
+    309.08
+   ]
+  },
+  "grkeyed": {
+   "mean": 312.22,
+   "sd": 0.66,
+   "vals": [
+    312.79,
+    312.07,
+    312.1,
+    312.87,
+    311.26
+   ]
+  },
+  "grkeyed2": {
+   "mean": 312.06,
+   "sd": 0.72,
+   "vals": [
+    312.63,
+    311.76,
+    311.39,
+    311.5,
+    313.01
+   ]
+  },
+  "headQ3K": {
+   "mean": 305.72,
+   "sd": 0.54,
+   "vals": [
+    306.12,
+    305.94,
+    305.1
+   ],
+   "reps": 3,
+   "note": "acceptance 0.547 mean len 5.746 on warm probe (same as baseline), ms/tok 5.193"
+  },
+  "topk16": {
+   "mean": 309.06,
+   "sd": 0.3,
+   "vals": [
+    309.17,
+    308.76,
+    309.24,
+    309.38,
+    308.72
+   ]
+  },
+  "base_nograph": {
+   "mean": 276.34,
+   "sd": 0.28,
+   "vals": [
+    276.06,
+    276.81,
+    276.34,
+    276.25,
+    276.22
+   ],
+   "note": "GGML_CUDA_DISABLE_GRAPHS=1 control"
+  }
+ },
+ "candidates": {
+  "pr31004_graph_shape_keying": {
+   "source": "upstream llama.cpp PR #31004 (first-node pointer + ne[4] key, frequency-bounded graph cache) backported to v1.2.0 in ggml/src/ggml-cuda/common-context.cuh + ggml-cuda.cu (~112 added / 31 removed lines)",
+   "result": "warm probe +0.8-0.9%; GGML_CUDA_GRAPH_DEBUG warmup_reset 51 -> 36 per rep; paired 4x5 battery flat (+0.21% +/- 2.37% paired, weighted -0.28%)",
+   "verdict": "REJECTED (below gate; not shipped)"
+  },
+  "draft_head_Q3_K": {
+   "result": "derived 344,588,096 B head (embQ3_K from pinned upstream QAD-Q4_0); warm probe 305.72 +/- 0.54 tok/s = -1.1%; Q3_K K-quant few-row slower per byte than Q4_0",
+   "verdict": "REJECTED (not shipped)"
+  },
+  "topk_radix_bpr16": {
+   "result": "standalone top_k 0.74 ms/call at shipped bpr 64; isolated radix 0.46 vs 0.45 ms at bpr 16; probe 309.06 +/- 0.30 tok/s flat vs baseline",
+   "verdict": "REJECTED (flat behind GPU sync; not shipped)"
+  }
+ },
+ "quality": "No candidate shipped; no quality capture/blind judge needed. Paired battery accuracy within wobble (223/260 vs 229/260); probes temp 0 deterministic.",
+ "stress": "Not re-run: no RAM-changing candidate shipped; deployed stack untouched (P2-04 ha_AB-stress valid: 0 errors, MemAvailable min 1.34 GB, VmSwap 0).",
+ "decision": "No shipped change. Deployed stack, deps/patches, serve.sh, bootstrap.sh untouched; /home/tweedge/llama120 restored to clean 6-patch baseline.",
+ "labels": [
+  "AC-pair-A1..A4",
+  "AC-pair-B1..B4",
+  "AC-screen-A1",
+  "AC-screen-B1",
+  "AC-prof-v2",
+  "AC-probes",
+  "AC-graphdbg"
+ ]
+}
