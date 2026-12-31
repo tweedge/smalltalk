@@ -1,0 +1,1105 @@
+{
+ "_comment": "Manifest for phase-2 experiment P2-07 (2026-12-30/31): retest of draft-side quantization on the shipped P2-04 stack (llama.cpp v1.2.0 + 6 patches, binary md5 fd1164669114847bbd7092c1cdc11ff0; f16 KV; target LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf sha256 8054bd0d...f0c9; shipped derived drafter LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf sha256 17387242...29bc2 with Q4_0 output head). The old Option 3 / PR #14 candidate (DSpark-Q8_0 -> local Q4_0 from F16, +3.9% paired under the old >=5% gate) is obsolete because experiment 07 replaced DSpark with LiquidAI's official DFlash2-Q4_0 drafter and P2-04 gave it a derived draft-only Q4_0 head, so the meaningful retests are: (a) lower-bit draft heads on top of the official Q4_0 body (Q3_K was already probed -1.1% in P2-05 ha_AC; this round adds IQ4_XS, IQ4_NL, IQ3_S, Q2_K, Q2_0), and (b) quantizing the DFlash2-Q4_0 body itself (Q3_K_M with selector kept Q8_0). HEADLINE: nothing clears the >= +2.5% paired representative-battery gate; NOTHING SHIPPED. Hot-cache probe (5 reps, fresh server, 200 tok, temp 0): baseline Q4_0 head 308.31 +/- 0.45 and 309.10 +/- 0.57 tok/s; Q3_K_M body 306.25 (-0.8%); Q2_K head 310.32 (+0.4%); IQ4_XS head 317.41 / 317.00 (+2.6-2.9%); IQ4_NL head 317.97 (+2.9%); IQ3_S head 297.02 (-3.7%); Q2_0 head 290.07 (-6.0%). The +2.6-2.9% probe gains were an artifact of the ngram-heavy single prompt (slightly shifted draft logits raised draft acceptance; mean len 2.44); on the frozen 14-case representative battery: IQ4_XS head 4x5-rep paired 133.69 +/- 1.92 -> 128.39 +/- 5.59 tok/s = -3.96% paired mean (cold -1.91%, warm -4.38%, weighted -5.09%, total +5.07%, 0/4 pairs faster, accuracy 227/260 vs 234/260, peak 5847-5862 vs 5842-5860 MB, VmSwap 0); IQ4_NL head 2x3-rep paired 130.87 +/- 1.32 -> 126.97 +/- 2.03 = -2.98% paired mean (cold -1.42%, warm -3.62%, weighted -1.44%, total -2.11%, accuracy 62/78 vs 74/78, VmSwap 0); Q2_K head 2x2-rep paired flat (-0.62% +/- 4.39%, weighted +0.01%, total +0.93%). Screen pair (3 reps) baseline vs IQ4_XS 129.27 vs 124.93 tok/s (-3.4% all-five, cold 120.2 vs 111.2, warm 133.8 vs 131.8). The Jetson went unreachable (power-reset failure mode) once mid-run during AF-q2k-A2 (/home/tweedge/campaign/results/AF-q2k-A2/server-AF-q2k-A2.log truncated at memory fitting); the box recovered on a fresh boot and the interrupted A2 block was re-run cleanly (trap restored smalltalk-llm, self-test PASSED, all 3 active + HEALTHY). No stress re-run (RAM unchanged, no candidate shipped); deployed stack/binary/drafter untouched. Float rounding: the 14-case representative battery averages 13 scored cases and has +-5-10% accuracy wobble; the archive files are the source of truth.",
+ "model": "/home/tweedge/models/LFM3-1.7B-QAD-Q4_0-embQ5_K.gguf (sha256 8054bd0d...f0c9; unchanged)",
+ "drafter_baseline": "LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf (379,404,096 B, sha256 173872429b78143b449bfdd8f926ba6e17783be4b71d72ce0a1159ca76029bc2; unchanged; campaign copy /home/tweedge/campaign/p204/LFM3-1.7B-DFlash2-Q4_0-headQ4_0.gguf)",
+ "binary": "/home/tweedge/hill/bin/llama-server-6patch, md5 fd1164669114847bbd7092c1cdc11ff0 (= deployed /opt/smalltalk/llama.cpp/bin/llama-server; v1.2.0 7b923e60af + 6 patches; unchanged)",
+ "harness": "bench/profile_battery.sh (KV_TYPE=f16) + bench/ha_benchmark.py on /home/tweedge/bench-v120/ha_real_battery.json; /home/tweedge/hill/fast_bench.py hot-cache probe (temp 0, 200 tokens, 2 warmups + 5 reps, port 8081, stack stopped/restored in a trap); one heavy job at a time; smalltalk-llm restored after each slot",
+ "host": "jetson-voice.lan (Jetson Orin Nano Super, 8 GB, L4T 36.4.4, MAXN_SUPER, clocks un-pinned)",
+ "common_args": [
+  "CTX=16384",
+  "KV_TYPE=f16",
+  "-fa on -b 1024 -ub 256 -t 6",
+  "--cache-reuse 256",
+  "--reasoning-budget 160",
+  "--reasoning-budget-message \"[budget reached - answer briefly in spoken form]\"",
+  "-md <drafter> --spec-type draft-dflash2,ngram-mod --spec-draft-n-max 7 --spec-draft-n-min 0 --spec-ngram-mod-n-max 7 --spec-ngram-mod-n-match 8 --prio 2"
+ ],
+ "candidate_artifacts": {
+  "DF2-Q3KM-hQ4_0.gguf": {
+   "bytes": 355557184,
+   "sha256": "9891936d147281c6310e50f9b2b963dfc54c7a4dfec9e20a29a6bb86124632ea",
+   "how": "llama-quantize --allow-requantize --tensor-type selector_predecessor.weight=Q8_0 --tensor-type selector_successor.weight=Q8_0 --tensor-type selector_hidden.weight=Q8_0 --max-buffer-size 64 LFM3-1.7B-DFlash2-Q4_0.gguf Q3KM.gguf Q3_K_M 6 (selector kept Q8_0; Q3_K/Q4_K body), then derive_draft_head_stream2.py with the shipped embQ4_0 head (embQ4_0 re-derived byte-identical sha256 5bab61a8...4582)"
+  },
+  "DF2-hQ2_K.gguf": {
+   "bytes": 317964096,
+   "sha256": "e537d6f6ff5f25d28de9e6fbcd33a5c23da1e32664c56b6ca92fdfb7f5e8e877",
+   "how": "llama-quantize --allow-requantize --token-embedding-type Q2_K on pinned upstream QAD-Q4_0 (embQ2_K sha256 cd2cdbad...2633) + streamed head splice onto official DFlash2-Q4_0"
+  },
+  "DF2-hQ2_0.gguf": {
+   "bytes": 305676096,
+   "sha256": "cea10b3131d2b76882fbd1fed8fb54c70d7c13997eda7031735586c5771f5fbd",
+   "how": "token-embedding-type Q2_0 (embQ2_0 sha256 827af3fc...1935) + head splice"
+  },
+  "DF2-hIQ4_XS.gguf": {
+   "bytes": 371212096,
+   "sha256": "514430f3fd2d40c556d54d9c164c7952715f1c862cfab64e136d2a257dff7880",
+   "how": "token-embedding-type IQ4_XS (embIQ4_XS sha256 b5e34cd3...3d0d) + head splice"
+  },
+  "DF2-hIQ4_NL.gguf": {
+   "bytes": 379404096,
+   "sha256": "fa26cc8a7b9ba0571f33b03e60aed29ffe2ac39e8a6af8e6eda2424b694369f1",
+   "how": "token-embedding-type IQ4_NL (embIQ4_NL sha256 e5170c35...e448) + head splice"
+  },
+  "DF2-hIQ3_S.gguf": {
+   "bytes": 344588096,
+   "sha256": "6adbfa53cbeaa43c748d2a2c65370309583743dfd01c4d6e49c883a44e83a7dd",
+   "how": "token-embedding-type IQ3_S (embIQ3_S sha256 fe3a8bff...bb55) + head splice"
+  }
+ },
+ "labels": {
+  "AF-screen-A1": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    120.2,
+    123.9,
+    143.7
+   ],
+   "block_mean_tok_s": 129.27,
+   "block_sd_tok_s": 12.64,
+   "cold_tok_s": 120.2,
+   "warm_tok_s": 133.8,
+   "allfive_tok_s": 129.27,
+   "weighted_tok_s": 118.07,
+   "total_s": 26.3,
+   "ttft_s": 0.255,
+   "accuracy": "36/39",
+   "peak_mb": 5856,
+   "baseline_mb": 5675,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1658832,
+   "log": {
+    "accept_rate": 0.2772,
+    "accepted": 5313,
+    "generated": 19165,
+    "mean_len": 3.28,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-screen-BIXS": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    111.2,
+    133.5,
+    130.1
+   ],
+   "block_mean_tok_s": 124.93,
+   "block_sd_tok_s": 12.01,
+   "cold_tok_s": 111.2,
+   "warm_tok_s": 131.8,
+   "allfive_tok_s": 124.93,
+   "weighted_tok_s": 116.08,
+   "total_s": 26.63,
+   "ttft_s": 0.254,
+   "accuracy": "33/39",
+   "peak_mb": 5840,
+   "baseline_mb": 5655,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1661720,
+   "log": {
+    "accept_rate": 0.2809,
+    "accepted": 5335,
+    "generated": 18990,
+    "mean_len": 3.243,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-A1": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    114.9,
+    140.1,
+    130.9,
+    140.6,
+    148.7
+   ],
+   "block_mean_tok_s": 135.04,
+   "block_sd_tok_s": 12.9,
+   "cold_tok_s": 114.9,
+   "warm_tok_s": 140.07,
+   "allfive_tok_s": 135.04,
+   "weighted_tok_s": 125.42,
+   "total_s": 24.9,
+   "ttft_s": 0.23,
+   "accuracy": "59/65",
+   "peak_mb": 5861,
+   "baseline_mb": 5672,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1645176,
+   "log": {
+    "accept_rate": 0.2971,
+    "accepted": 9185,
+    "generated": 30911,
+    "mean_len": 3.321,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-A2": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    114.5,
+    127.1,
+    141.5,
+    165.3,
+    125.4
+   ],
+   "block_mean_tok_s": 134.76,
+   "block_sd_tok_s": 19.59,
+   "cold_tok_s": 114.5,
+   "warm_tok_s": 139.82,
+   "allfive_tok_s": 134.76,
+   "weighted_tok_s": 122.14,
+   "total_s": 25.5,
+   "ttft_s": 0.231,
+   "accuracy": "52/65",
+   "peak_mb": 5849,
+   "baseline_mb": 5668,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1656972,
+   "log": {
+    "accept_rate": 0.2906,
+    "accepted": 9110,
+    "generated": 31352,
+    "mean_len": 3.34,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-A3": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    113.8,
+    133.2,
+    135.4,
+    140.2,
+    131.8
+   ],
+   "block_mean_tok_s": 130.88,
+   "block_sd_tok_s": 10.07,
+   "cold_tok_s": 113.8,
+   "warm_tok_s": 135.15,
+   "allfive_tok_s": 130.88,
+   "weighted_tok_s": 121.28,
+   "total_s": 26.24,
+   "ttft_s": 0.233,
+   "accuracy": "58/65",
+   "peak_mb": 5847,
+   "baseline_mb": 5664,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1668176,
+   "log": {
+    "accept_rate": 0.2863,
+    "accepted": 9296,
+    "generated": 32472,
+    "mean_len": 3.259,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-A4": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    115.9,
+    131.1,
+    144.0,
+    145.2,
+    134.3
+   ],
+   "block_mean_tok_s": 134.1,
+   "block_sd_tok_s": 11.85,
+   "cold_tok_s": 115.9,
+   "warm_tok_s": 138.65,
+   "allfive_tok_s": 134.1,
+   "weighted_tok_s": 123.66,
+   "total_s": 25.36,
+   "ttft_s": 0.23,
+   "accuracy": "58/65",
+   "peak_mb": 5862,
+   "baseline_mb": 5676,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1655988,
+   "log": {
+    "accept_rate": 0.2927,
+    "accepted": 9203,
+    "generated": 31443,
+    "mean_len": 3.312,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-B1": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    116.2,
+    122.8,
+    136.7,
+    151.8,
+    146.5
+   ],
+   "block_mean_tok_s": 134.8,
+   "block_sd_tok_s": 15.16,
+   "cold_tok_s": 116.2,
+   "warm_tok_s": 139.45,
+   "allfive_tok_s": 134.8,
+   "weighted_tok_s": 121.42,
+   "total_s": 26.1,
+   "ttft_s": 0.231,
+   "accuracy": "59/65",
+   "peak_mb": 5855,
+   "baseline_mb": 5666,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1655564,
+   "log": {
+    "accept_rate": 0.2958,
+    "accepted": 9362,
+    "generated": 31653,
+    "mean_len": 3.369,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-B2": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    115.4,
+    122.9,
+    138.3,
+    146.9,
+    117.6
+   ],
+   "block_mean_tok_s": 128.22,
+   "block_sd_tok_s": 13.75,
+   "cold_tok_s": 115.4,
+   "warm_tok_s": 131.43,
+   "allfive_tok_s": 128.22,
+   "weighted_tok_s": 117.88,
+   "total_s": 26.22,
+   "ttft_s": 0.232,
+   "accuracy": "58/65",
+   "peak_mb": 5860,
+   "baseline_mb": 5677,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1651836,
+   "log": {
+    "accept_rate": 0.2862,
+    "accepted": 9032,
+    "generated": 31555,
+    "mean_len": 3.279,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-B3": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    109.6,
+    137.7,
+    142.7,
+    133.4,
+    123.3
+   ],
+   "block_mean_tok_s": 129.34,
+   "block_sd_tok_s": 13.14,
+   "cold_tok_s": 109.6,
+   "warm_tok_s": 134.28,
+   "allfive_tok_s": 129.34,
+   "weighted_tok_s": 116.89,
+   "total_s": 26.6,
+   "ttft_s": 0.233,
+   "accuracy": "57/65",
+   "peak_mb": 5842,
+   "baseline_mb": 5672,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1681684,
+   "log": {
+    "accept_rate": 0.2832,
+    "accepted": 9073,
+    "generated": 32038,
+    "mean_len": 3.285,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-pair-B4": {
+   "reps": 5,
+   "per_rep_tok_s": [
+    109.1,
+    133.7,
+    127.4,
+    111.5,
+    124.3
+   ],
+   "block_mean_tok_s": 121.2,
+   "block_sd_tok_s": 10.55,
+   "cold_tok_s": 109.1,
+   "warm_tok_s": 124.22,
+   "allfive_tok_s": 121.2,
+   "weighted_tok_s": 111.23,
+   "total_s": 28.22,
+   "ttft_s": 0.232,
+   "accuracy": "60/65",
+   "peak_mb": 5853,
+   "baseline_mb": 5673,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1652260,
+   "log": {
+    "accept_rate": 0.268,
+    "accepted": 9058,
+    "generated": 33795,
+    "mean_len": 3.145,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-nl-A1": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    112.8,
+    134.1,
+    142.9
+   ],
+   "block_mean_tok_s": 129.93,
+   "block_sd_tok_s": 15.48,
+   "cold_tok_s": 112.8,
+   "warm_tok_s": 138.5,
+   "allfive_tok_s": 129.93,
+   "weighted_tok_s": 117.8,
+   "total_s": 27.4,
+   "ttft_s": 0.256,
+   "accuracy": "32/39",
+   "peak_mb": 5869,
+   "baseline_mb": 5682,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1648076,
+   "log": {
+    "accept_rate": 0.2755,
+    "accepted": 5544,
+    "generated": 20124,
+    "mean_len": 3.268,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-nl-A2": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    115.2,
+    134.4,
+    145.8
+   ],
+   "block_mean_tok_s": 131.8,
+   "block_sd_tok_s": 15.46,
+   "cold_tok_s": 115.2,
+   "warm_tok_s": 140.1,
+   "allfive_tok_s": 131.8,
+   "weighted_tok_s": 119.49,
+   "total_s": 26.77,
+   "ttft_s": 0.254,
+   "accuracy": "30/39",
+   "peak_mb": 5859,
+   "baseline_mb": 5677,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1648632,
+   "log": {
+    "accept_rate": 0.2814,
+    "accepted": 5521,
+    "generated": 19620,
+    "mean_len": 3.329,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-nl-B1": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    113.9,
+    128.4,
+    134.3
+   ],
+   "block_mean_tok_s": 125.53,
+   "block_sd_tok_s": 10.5,
+   "cold_tok_s": 113.9,
+   "warm_tok_s": 131.35,
+   "allfive_tok_s": 125.53,
+   "weighted_tok_s": 114.53,
+   "total_s": 27.2,
+   "ttft_s": 0.254,
+   "accuracy": "38/39",
+   "peak_mb": 5865,
+   "baseline_mb": 5684,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1656740,
+   "log": {
+    "accept_rate": 0.2763,
+    "accepted": 5352,
+    "generated": 19368,
+    "mean_len": 3.257,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-nl-B2": {
+   "reps": 3,
+   "per_rep_tok_s": [
+    110.8,
+    132.8,
+    141.6
+   ],
+   "block_mean_tok_s": 128.4,
+   "block_sd_tok_s": 15.86,
+   "cold_tok_s": 110.8,
+   "warm_tok_s": 137.2,
+   "allfive_tok_s": 128.4,
+   "weighted_tok_s": 119.36,
+   "total_s": 25.83,
+   "ttft_s": 0.254,
+   "accuracy": "36/39",
+   "peak_mb": 5863,
+   "baseline_mb": 5681,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1647540,
+   "log": {
+    "accept_rate": 0.2914,
+    "accepted": 5357,
+    "generated": 18381,
+    "mean_len": 3.329,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-q2k-A1": {
+   "reps": 2,
+   "per_rep_tok_s": [
+    112.9,
+    128.7
+   ],
+   "block_mean_tok_s": 120.8,
+   "block_sd_tok_s": 11.17,
+   "cold_tok_s": 112.9,
+   "warm_tok_s": 128.7,
+   "allfive_tok_s": 120.8,
+   "weighted_tok_s": 112.77,
+   "total_s": 27.3,
+   "ttft_s": 0.282,
+   "accuracy": "24/26",
+   "peak_mb": 5855,
+   "baseline_mb": 5678,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1647128,
+   "log": {
+    "accept_rate": 0.2618,
+    "accepted": 3418,
+    "generated": 13054,
+    "mean_len": 3.15,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-q2k-A2": {
+   "reps": 2,
+   "per_rep_tok_s": [
+    114.2,
+    130.8
+   ],
+   "block_mean_tok_s": 122.5,
+   "block_sd_tok_s": 11.74,
+   "cold_tok_s": 114.2,
+   "warm_tok_s": 130.8,
+   "allfive_tok_s": 122.5,
+   "weighted_tok_s": 112.08,
+   "total_s": 28.6,
+   "ttft_s": 0.279,
+   "accuracy": "24/26",
+   "peak_mb": 5772,
+   "baseline_mb": 5597,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1818772,
+   "log": {
+    "accept_rate": 0.2583,
+    "accepted": 3572,
+    "generated": 13831,
+    "mean_len": 3.155,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-q2k-B1": {
+   "reps": 2,
+   "per_rep_tok_s": [
+    111.7,
+    120.9
+   ],
+   "block_mean_tok_s": 116.3,
+   "block_sd_tok_s": 6.51,
+   "cold_tok_s": 111.7,
+   "warm_tok_s": 120.9,
+   "allfive_tok_s": 116.3,
+   "weighted_tok_s": 109.06,
+   "total_s": 29.05,
+   "ttft_s": 0.282,
+   "accuracy": "23/26",
+   "peak_mb": 5798,
+   "baseline_mb": 5625,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1697612,
+   "log": {
+    "accept_rate": 0.261,
+    "accepted": 3546,
+    "generated": 13586,
+    "mean_len": 3.108,
+    "restore_ckpt": 0
+   }
+  },
+  "AF-q2k-B2": {
+   "reps": 2,
+   "per_rep_tok_s": [
+    115.6,
+    135.5
+   ],
+   "block_mean_tok_s": 125.55,
+   "block_sd_tok_s": 14.07,
+   "cold_tok_s": 115.6,
+   "warm_tok_s": 135.5,
+   "allfive_tok_s": 125.55,
+   "weighted_tok_s": 115.8,
+   "total_s": 27.3,
+   "ttft_s": 0.278,
+   "accuracy": "24/26",
+   "peak_mb": 5801,
+   "baseline_mb": 5624,
+   "vmswap_kb": 0,
+   "mem_available_kb": 1697952,
+   "log": {
+    "accept_rate": 0.281,
+    "accepted": 3594,
+    "generated": 12788,
+    "mean_len": 3.274,
+    "restore_ckpt": 0
+   }
+  }
+ },
+ "probes": {
+  "hQ4_0-base": {
+   "mean_tok_s": 308.31,
+   "stdev": 0.45,
+   "vals": [
+    "308.55",
+    "308.57",
+    "308.46",
+    "307.52",
+    "308.44"
+   ],
+   "draft_ms_per_call": 7.4,
+   "draft_mean_acc_len": 2.31,
+   "draft_acc_per_draft": 1.31,
+   "slot_accept_rate": 0.6043,
+   "slot_mean_len": 5.99
+  },
+  "hQ4_0-base-b": {
+   "mean_tok_s": 309.1,
+   "stdev": 0.57,
+   "vals": [
+    "308.51",
+    "309.32",
+    "308.63",
+    "309.13",
+    "309.91"
+   ],
+   "draft_ms_per_call": 7.31,
+   "draft_mean_acc_len": 2.31,
+   "draft_acc_per_draft": 1.31,
+   "slot_accept_rate": 0.6043,
+   "slot_mean_len": 5.99
+  },
+  "Q3KM-hQ4_0": {
+   "mean_tok_s": 306.25,
+   "stdev": 0.59,
+   "vals": [
+    "306.51",
+    "305.50",
+    "305.80",
+    "306.50",
+    "306.94"
+   ],
+   "draft_ms_per_call": 8.1,
+   "draft_mean_acc_len": 2.27,
+   "draft_acc_per_draft": 1.27,
+   "slot_accept_rate": 0.5905,
+   "slot_mean_len": 5.944
+  },
+  "hQ2_K": {
+   "mean_tok_s": 310.32,
+   "stdev": 0.3,
+   "vals": [
+    "310.17",
+    "310.75",
+    "310.45",
+    "310.24",
+    "309.96"
+   ],
+   "draft_ms_per_call": 8.09,
+   "draft_mean_acc_len": 2.34,
+   "draft_acc_per_draft": 1.34,
+   "slot_accept_rate": 0.6129,
+   "slot_mean_len": 5.951
+  },
+  "hIQ4_XS": {
+   "mean_tok_s": 317.41,
+   "stdev": 1.42,
+   "vals": [
+    "318.49",
+    "318.60",
+    "317.01",
+    "317.83",
+    "315.13"
+   ],
+   "draft_ms_per_call": 7.86,
+   "draft_mean_acc_len": 2.44,
+   "draft_acc_per_draft": 1.44,
+   "slot_accept_rate": 0.6158,
+   "slot_mean_len": 6.124
+  },
+  "hIQ4_XS-b": {
+   "mean_tok_s": 317.0,
+   "stdev": 1.5,
+   "vals": [
+    "314.42",
+    "317.89",
+    "317.14",
+    "318.15",
+    "317.41"
+   ],
+   "draft_ms_per_call": 8.14,
+   "draft_mean_acc_len": 2.44,
+   "draft_acc_per_draft": 1.44,
+   "slot_accept_rate": 0.6158,
+   "slot_mean_len": 6.124
+  },
+  "hIQ4_NL": {
+   "mean_tok_s": 317.97,
+   "stdev": 1.18,
+   "vals": [
+    "318.82",
+    "318.02",
+    "319.42",
+    "316.93",
+    "316.69"
+   ],
+   "draft_ms_per_call": 8.08,
+   "draft_mean_acc_len": 2.44,
+   "draft_acc_per_draft": 1.44,
+   "slot_accept_rate": 0.6158,
+   "slot_mean_len": 6.124
+  },
+  "hIQ3_S": {
+   "mean_tok_s": 297.02,
+   "stdev": 0.55,
+   "vals": [
+    "297.27",
+    "297.80",
+    "296.76",
+    "296.91",
+    "296.34"
+   ],
+   "draft_ms_per_call": 8.89,
+   "draft_mean_acc_len": 2.21,
+   "draft_acc_per_draft": 1.21,
+   "slot_accept_rate": 0.5819,
+   "slot_mean_len": 5.767
+  },
+  "hQ2_0": {
+   "mean_tok_s": 290.07,
+   "stdev": 0.45,
+   "vals": [
+    "290.67",
+    "289.62",
+    "290.29",
+    "289.63",
+    "290.17"
+   ],
+   "draft_ms_per_call": 9.83,
+   "draft_mean_acc_len": 1.99,
+   "draft_acc_per_draft": 0.99,
+   "slot_accept_rate": 0.5538,
+   "slot_mean_len": 5.697
+  }
+ },
+ "screening": {
+  "AF-screen-A1": "baseline (shipped headQ4_0 drafter), 3-rep screen",
+  "AF-screen-BIXS": "IQ4_XS draft head (DF2-hIQ4_XS.gguf), 3-rep screen; pooled -3.4% all-five (cold 120.2 -> 111.2, warm 133.8 -> 131.8), accuracy 36/39 vs 33/39"
+ },
+ "paired_battery": {
+  "iq4_xs": {
+   "base": {
+    "n_pairs": 4,
+    "reps_per_block": 5,
+    "allfive_pooled_mean": 133.69,
+    "allfive_pooled_sd": 1.92,
+    "cold_pooled_mean": 114.78,
+    "cold_pooled_sd": 0.88,
+    "warm_pooled_mean": 138.42,
+    "warm_pooled_sd": 2.27,
+    "weighted_pooled_mean": 123.12,
+    "total_pooled_mean": 25.5,
+    "ttft_pooled_mean": 0.231,
+    "accuracy": "227/260",
+    "peak_mb_range": [
+     5847,
+     5862
+    ],
+    "vmswap_kb_max": 0
+   },
+   "cand": {
+    "n_pairs": 4,
+    "reps_per_block": 5,
+    "allfive_pooled_mean": 128.39,
+    "allfive_pooled_sd": 5.59,
+    "cold_pooled_mean": 112.58,
+    "cold_pooled_sd": 3.74,
+    "warm_pooled_mean": 132.34,
+    "warm_pooled_sd": 6.35,
+    "weighted_pooled_mean": 116.86,
+    "total_pooled_mean": 26.79,
+    "ttft_pooled_mean": 0.232,
+    "accuracy": "234/260",
+    "peak_mb_range": [
+     5842,
+     5860
+    ],
+    "vmswap_kb_max": 0
+   },
+   "per_pair": [
+    {
+     "pair": 1,
+     "base_allfive": 135.04,
+     "cand_allfive": 134.8,
+     "delta_allfive_pct": -0.18,
+     "base_cold": 114.9,
+     "cand_cold": 116.2,
+     "delta_cold_pct": 1.13,
+     "base_warm": 140.07,
+     "cand_warm": 139.45,
+     "delta_warm_pct": -0.44,
+     "base_weighted": 125.42,
+     "cand_weighted": 121.42,
+     "delta_weighted_pct": -3.19,
+     "base_total_s": 24.9,
+     "cand_total_s": 26.1,
+     "delta_total_pct": 4.82,
+     "base_accuracy": "59/65",
+     "cand_accuracy": "59/65",
+     "base_peak_mb": 5861,
+     "cand_peak_mb": 5855
+    },
+    {
+     "pair": 2,
+     "base_allfive": 134.76,
+     "cand_allfive": 128.22,
+     "delta_allfive_pct": -4.85,
+     "base_cold": 114.5,
+     "cand_cold": 115.4,
+     "delta_cold_pct": 0.79,
+     "base_warm": 139.82,
+     "cand_warm": 131.43,
+     "delta_warm_pct": -6.0,
+     "base_weighted": 122.14,
+     "cand_weighted": 117.88,
+     "delta_weighted_pct": -3.49,
+     "base_total_s": 25.5,
+     "cand_total_s": 26.22,
+     "delta_total_pct": 2.82,
+     "base_accuracy": "52/65",
+     "cand_accuracy": "58/65",
+     "base_peak_mb": 5849,
+     "cand_peak_mb": 5860
+    },
+    {
+     "pair": 3,
+     "base_allfive": 130.88,
+     "cand_allfive": 129.34,
+     "delta_allfive_pct": -1.18,
+     "base_cold": 113.8,
+     "cand_cold": 109.6,
+     "delta_cold_pct": -3.69,
+     "base_warm": 135.15,
+     "cand_warm": 134.28,
+     "delta_warm_pct": -0.64,
+     "base_weighted": 121.28,
+     "cand_weighted": 116.89,
+     "delta_weighted_pct": -3.62,
+     "base_total_s": 26.24,
+     "cand_total_s": 26.6,
+     "delta_total_pct": 1.37,
+     "base_accuracy": "58/65",
+     "cand_accuracy": "57/65",
+     "base_peak_mb": 5847,
+     "cand_peak_mb": 5842
+    },
+    {
+     "pair": 4,
+     "base_allfive": 134.1,
+     "cand_allfive": 121.2,
+     "delta_allfive_pct": -9.62,
+     "base_cold": 115.9,
+     "cand_cold": 109.1,
+     "delta_cold_pct": -5.87,
+     "base_warm": 138.65,
+     "cand_warm": 124.22,
+     "delta_warm_pct": -10.41,
+     "base_weighted": 123.66,
+     "cand_weighted": 111.23,
+     "delta_weighted_pct": -10.05,
+     "base_total_s": 25.36,
+     "cand_total_s": 28.22,
+     "delta_total_pct": 11.28,
+     "base_accuracy": "58/65",
+     "cand_accuracy": "60/65",
+     "base_peak_mb": 5862,
+     "cand_peak_mb": 5853
+    }
+   ],
+   "paired_mean_pct": {
+    "allfive": {
+     "paired_mean": -3.96,
+     "paired_sd": 4.28,
+     "pooled": -3.97
+    },
+    "cold": {
+     "paired_mean": -1.91,
+     "paired_sd": 3.43,
+     "pooled": -1.92
+    },
+    "warm": {
+     "paired_mean": -4.37,
+     "paired_sd": 4.78,
+     "pooled": -4.39
+    },
+    "weighted": {
+     "paired_mean": -5.09,
+     "paired_sd": 3.31,
+     "pooled": -5.09
+    },
+    "total": {
+     "paired_mean": 5.07,
+     "paired_sd": 4.37,
+     "pooled": 5.04
+    }
+   }
+  },
+  "iq4_nl": {
+   "base": {
+    "n_pairs": 2,
+    "reps_per_block": 3,
+    "allfive_pooled_mean": 130.87,
+    "allfive_pooled_sd": 1.32,
+    "cold_pooled_mean": 114.0,
+    "cold_pooled_sd": 1.7,
+    "warm_pooled_mean": 139.3,
+    "warm_pooled_sd": 1.13,
+    "weighted_pooled_mean": 118.64,
+    "total_pooled_mean": 27.09,
+    "ttft_pooled_mean": 0.255,
+    "accuracy": "62/78",
+    "peak_mb_range": [
+     5859,
+     5869
+    ],
+    "vmswap_kb_max": 0
+   },
+   "cand": {
+    "n_pairs": 2,
+    "reps_per_block": 3,
+    "allfive_pooled_mean": 126.97,
+    "allfive_pooled_sd": 2.03,
+    "cold_pooled_mean": 112.35,
+    "cold_pooled_sd": 2.19,
+    "warm_pooled_mean": 134.27,
+    "warm_pooled_sd": 4.14,
+    "weighted_pooled_mean": 116.94,
+    "total_pooled_mean": 26.52,
+    "ttft_pooled_mean": 0.254,
+    "accuracy": "74/78",
+    "peak_mb_range": [
+     5863,
+     5865
+    ],
+    "vmswap_kb_max": 0
+   },
+   "per_pair": [
+    {
+     "pair": 1,
+     "base_allfive": 129.93,
+     "cand_allfive": 125.53,
+     "delta_allfive_pct": -3.39,
+     "base_cold": 112.8,
+     "cand_cold": 113.9,
+     "delta_cold_pct": 0.98,
+     "base_warm": 138.5,
+     "cand_warm": 131.35,
+     "delta_warm_pct": -5.16,
+     "base_weighted": 117.8,
+     "cand_weighted": 114.53,
+     "delta_weighted_pct": -2.78,
+     "base_total_s": 27.4,
+     "cand_total_s": 27.2,
+     "delta_total_pct": -0.73,
+     "base_accuracy": "32/39",
+     "cand_accuracy": "38/39",
+     "base_peak_mb": 5869,
+     "cand_peak_mb": 5865
+    },
+    {
+     "pair": 2,
+     "base_allfive": 131.8,
+     "cand_allfive": 128.4,
+     "delta_allfive_pct": -2.58,
+     "base_cold": 115.2,
+     "cand_cold": 110.8,
+     "delta_cold_pct": -3.82,
+     "base_warm": 140.1,
+     "cand_warm": 137.2,
+     "delta_warm_pct": -2.07,
+     "base_weighted": 119.49,
+     "cand_weighted": 119.36,
+     "delta_weighted_pct": -0.11,
+     "base_total_s": 26.77,
+     "cand_total_s": 25.83,
+     "delta_total_pct": -3.51,
+     "base_accuracy": "30/39",
+     "cand_accuracy": "36/39",
+     "base_peak_mb": 5859,
+     "cand_peak_mb": 5863
+    }
+   ],
+   "paired_mean_pct": {
+    "allfive": {
+     "paired_mean": -2.98,
+     "paired_sd": 0.57,
+     "pooled": -2.98
+    },
+    "cold": {
+     "paired_mean": -1.42,
+     "paired_sd": 3.39,
+     "pooled": -1.45
+    },
+    "warm": {
+     "paired_mean": -3.62,
+     "paired_sd": 2.19,
+     "pooled": -3.61
+    },
+    "weighted": {
+     "paired_mean": -1.44,
+     "paired_sd": 1.89,
+     "pooled": -1.43
+    },
+    "total": {
+     "paired_mean": -2.12,
+     "paired_sd": 1.97,
+     "pooled": -2.1
+    }
+   }
+  },
+  "q2_k": {
+   "base": {
+    "n_pairs": 2,
+    "reps_per_block": 2,
+    "allfive_pooled_mean": 121.65,
+    "allfive_pooled_sd": 1.2,
+    "cold_pooled_mean": 113.55,
+    "cold_pooled_sd": 0.92,
+    "warm_pooled_mean": 129.75,
+    "warm_pooled_sd": 1.48,
+    "weighted_pooled_mean": 112.42,
+    "total_pooled_mean": 27.95,
+    "ttft_pooled_mean": 0.28,
+    "accuracy": "48/52",
+    "peak_mb_range": [
+     5772,
+     5855
+    ],
+    "vmswap_kb_max": 0
+   },
+   "cand": {
+    "n_pairs": 2,
+    "reps_per_block": 2,
+    "allfive_pooled_mean": 120.92,
+    "allfive_pooled_sd": 6.54,
+    "cold_pooled_mean": 113.65,
+    "cold_pooled_sd": 2.76,
+    "warm_pooled_mean": 128.2,
+    "warm_pooled_sd": 10.32,
+    "weighted_pooled_mean": 112.43,
+    "total_pooled_mean": 28.18,
+    "ttft_pooled_mean": 0.28,
+    "accuracy": "47/52",
+    "peak_mb_range": [
+     5798,
+     5801
+    ],
+    "vmswap_kb_max": 0
+   },
+   "per_pair": [
+    {
+     "pair": 1,
+     "base_allfive": 120.8,
+     "cand_allfive": 116.3,
+     "delta_allfive_pct": -3.73,
+     "base_cold": 112.9,
+     "cand_cold": 111.7,
+     "delta_cold_pct": -1.06,
+     "base_warm": 128.7,
+     "cand_warm": 120.9,
+     "delta_warm_pct": -6.06,
+     "base_weighted": 112.77,
+     "cand_weighted": 109.06,
+     "delta_weighted_pct": -3.29,
+     "base_total_s": 27.3,
+     "cand_total_s": 29.05,
+     "delta_total_pct": 6.41,
+     "base_accuracy": "24/26",
+     "cand_accuracy": "23/26",
+     "base_peak_mb": 5855,
+     "cand_peak_mb": 5798
+    },
+    {
+     "pair": 2,
+     "base_allfive": 122.5,
+     "cand_allfive": 125.55,
+     "delta_allfive_pct": 2.49,
+     "base_cold": 114.2,
+     "cand_cold": 115.6,
+     "delta_cold_pct": 1.23,
+     "base_warm": 130.8,
+     "cand_warm": 135.5,
+     "delta_warm_pct": 3.59,
+     "base_weighted": 112.08,
+     "cand_weighted": 115.8,
+     "delta_weighted_pct": 3.32,
+     "base_total_s": 28.6,
+     "cand_total_s": 27.3,
+     "delta_total_pct": -4.55,
+     "base_accuracy": "24/26",
+     "cand_accuracy": "24/26",
+     "base_peak_mb": 5772,
+     "cand_peak_mb": 5801
+    }
+   ],
+   "paired_mean_pct": {
+    "allfive": {
+     "paired_mean": -0.62,
+     "paired_sd": 4.39,
+     "pooled": -0.6
+    },
+    "cold": {
+     "paired_mean": 0.08,
+     "paired_sd": 1.62,
+     "pooled": 0.09
+    },
+    "warm": {
+     "paired_mean": -1.23,
+     "paired_sd": 6.83,
+     "pooled": -1.19
+    },
+    "weighted": {
+     "paired_mean": 0.01,
+     "paired_sd": 4.67,
+     "pooled": 0.0
+    },
+    "total": {
+     "paired_mean": 0.93,
+     "paired_sd": 7.75,
+     "pooled": 0.81
+    }
+   }
+  }
+ },
+ "probes_note": "Hot-cache single-prompt probe (fast_bench.py, 200 tok, temp 0, 2 warmups + 5 reps) is ngram-heavy and not the scoreboard: IQ4_XS/IQ4_NL showed +2.6-2.9% there because slightly different draft logits raised draft acceptance (mean len 2.44 vs 2.31), but both lost on the representative battery. Q3_K head was already -1.1% in P2-05 (ha_AC-probes/probe-headQ3K); Q4_K/Q5_0 heads were rejected in P2-04 (ha_AB-probes).",
+ "incident": "jetson-voice.lan became unreachable ~00:33 UTC 2026-12-31 during AF-q2k-A2 (server log truncated at memory fitting; kernel zram-thrash power-reset failure mode seen in Option 5). Recovered ~02:36 UTC on a fresh boot (all three services active + HEALTHY, self-test PASSED, VmSwap 0, no stray servers); AF-q2k-A2 was re-run cleanly 02:37-02:38 UTC with smalltalk-llm stopped and trap-restored (server VmSwap 0, all 3 active + HEALTHY after). Deployed binary md5 fd1164669114847bbd7092c1cdc11ff0, target sha256 8054bd0d...f0c9, drafter sha256 17387242...29bc2 verified unchanged.",
+ "decision": "No win. Keep the shipped derived DFlash2-Q4_0 + Q4_0 draft head (P2-04); do not quantize the draft body or draft head below Q4_0. Draft-side quantization is closed."
+}
